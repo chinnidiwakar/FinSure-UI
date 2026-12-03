@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Sure Design System — Polished Functional Tokens (Light & Dark) */
+:root {
+  --color-surface: #fafafa;
+  --color-surface-hover: #f3f4f6;
+  --color-surface-inset: #f4f4f5;
+
+  --color-container: #ffffff;
+  --color-container-hover: #f9fafb;
+  --color-container-inset: #fafafa;
+  --color-container-inset-hover: #f4f4f5;
+
+  --color-text-primary: #111827;
+  --color-text-secondary: #6b7280;
+  --color-text-subdued: #9ca3af;
+  --color-text-inverse: #ffffff;
+
+  --color-divider: rgba(17, 24, 39, 0.06);
+  --color-border-primary: rgba(17, 24, 39, 0.14);
+  --color-border-secondary: rgba(17, 24, 39, 0.09);
+  --color-border-subdued: rgba(17, 24, 39, 0.05);
+
+  --color-success: #078c52;
+  --color-destructive: #e12d39;
+  --color-warning: #d97706;
+  --color-info: #2563eb;
+
+  --shadow-border-xs: 0px 1px 2px 0px rgba(17, 24, 39, 0.04),
+    0px 0px 0px 1px rgba(17, 24, 39, 0.06);
+  --shadow-border-sm: 0px 2px 6px 0px rgba(17, 24, 39, 0.05),
+    0px 0px 0px 1px rgba(17, 24, 39, 0.06);
+  --shadow-border-md: 0px 8px 24px 0px rgba(17, 24, 39, 0.08),
+    0px 0px 0px 1px rgba(17, 24, 39, 0.07);
+}
+
+[data-theme="dark"] {
+  --color-surface: #09090b;
+  --color-surface-hover: #18181b;
+  --color-surface-inset: #18181b;
+
+  --color-container: #111114;
+  --color-container-hover: #18181c;
+  --color-container-inset: #141417;
+  --color-container-inset-hover: #1f1f24;
+
+  --color-text-primary: #fafafa;
+  --color-text-secondary: #a1a1aa;
+  --color-text-subdued: #71717a;
+  --color-text-inverse: #09090b;
+
+  --color-divider: rgba(255, 255, 255, 0.07);
+  --color-border-primary: rgba(255, 255, 255, 0.2);
+  --color-border-secondary: rgba(255, 255, 255, 0.12);
+  --color-border-subdued: rgba(255, 255, 255, 0.06);
+
+  --color-success: #32d583;
+  --color-destructive: #f97066;
+  --color-warning: #fdb022;
+  --color-info: #53b1fd;
+
+  --shadow-border-xs: 0px 1px 2px 0px rgba(0, 0, 0, 0.4),
+    0px 0px 0px 1px rgba(255, 255, 255, 0.07);
+  --shadow-border-sm: 0px 2px 6px 0px rgba(0, 0, 0, 0.45),
+    0px 0px 0px 1px rgba(255, 255, 255, 0.08);
+  --shadow-border-md: 0px 12px 32px 0px rgba(0, 0, 0, 0.6),
+    0px 0px 0px 1px rgba(255, 255, 255, 0.1);
+}
+
+@layer base {
+  body {
+    font-family: "Geist", Inter, system-ui, -apple-system, sans-serif;
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.privacy-blur [data-privacy] {
+  filter: blur(7px);
+  user-select: none;
+  transition: filter 150ms ease;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-secondary);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-primary);
+}

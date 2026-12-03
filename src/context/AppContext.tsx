@@ -1,0 +1,118 @@
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { finosApi } from "@/api/client";
+import type { PersonInfo } from "@/api/types";
+import { currentMonthKey } from "@/lib/format";
+
+export type PeriodOption = "1M" | "3M" | "6M" | "YTD" | "1Y" | "ALL";
+
+interface AppContextValue {
+  user: PersonInfo | null;
+  isLoadingAuth: boolean;
+  refetchAuth: () => Promise<void>;
+  logout: () => Promise<void>;
+  theme: "light" | "dark";
+  toggleTheme: () => void;
+  privacyMode: boolean;
+  togglePrivacyMode: () => void;
+  accountSidebarOpen: boolean;
+  setAccountSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  mobileSidebarOpen: boolean;
+  setMobileSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  period: PeriodOption;
+  setPeriod: (p: PeriodOption) => void;
+  selectedMonth: string;
+  setSelectedMonth: (m: string) => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
+
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    const saved = localStorage.getItem("finsure_theme");
+    if (saved === "dark" || saved === "light") return saved;
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
+
+  const [privacyMode, setPrivacyMode] = useState<boolean>(() => {
+    return localStorage.getItem("finsure_privacy") === "true";
+  });
+
+  const [accountSidebarOpen, setAccountSidebarOpen] = useState<boolean>(() => {
+    const saved = localStorage.getItem("finsure_sidebar");
+    return saved !== "false";
+  });
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  const [period, setPeriod] = useState<PeriodOption>("6M");
+  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey());
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("finsure_theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem("finsure_privacy", String(privacyMode));
+  }, [privacyMode]);
+
+  useEffect(() => {
+    localStorage.setItem("finsure_sidebar", String(accountSidebarOpen));
+  }, [accountSidebarOpen]);
+
+  const { data: user = null, isLoading: isLoadingAuth, refetch } = useQuery({
+    queryKey: ["auth", "me"],
+    queryFn: finosApi.me,
+    retry: false,
+    staleTime: 60_000,
+  });
+
+  const refetchAuth = async () => {
+    await refetch();
+  };
+
+  const logout = async () => {
+    try {
+      await finosApi.logout();
+    } finally {
+      queryClient.setQueryData(["auth", "me"], null);
+      queryClient.clear();
+    }
+  };
+
+  const toggleTheme = () => setTheme((t) => (t === "light" ? "dark" : "light"));
+  const togglePrivacyMode = () => setPrivacyMode((p) => !p);
+
+  return (
+    <AppContext.Provider
+      value={{
+        user,
+        isLoadingAuth,
+        refetchAuth,
+        logout,
+        theme,
+        toggleTheme,
+        privacyMode,
+        togglePrivacyMode,
+        accountSidebarOpen,
+        setAccountSidebarOpen,
+        mobileSidebarOpen,
+        setMobileSidebarOpen,
+        period,
+        setPeriod,
+        selectedMonth,
+        setSelectedMonth,
+      }}
+    >
+      <div className={privacyMode ? "privacy-blur" : ""}>{children}</div>
+    </AppContext.Provider>
+  );
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error("useApp must be used inside AppProvider");
+  return ctx;
+}

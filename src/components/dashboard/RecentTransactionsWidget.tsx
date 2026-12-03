@@ -1,0 +1,88 @@
+import { Link } from "react-router-dom";
+import type { TransactionRead } from "@/api/types";
+import { displayMerchant, effectiveCategory } from "@/api/adapters";
+import { CollapsibleCard, PastelAvatar, SureWellTable } from "@/components/ds/Card";
+import { formatCurrency, formatDate, toNumber } from "@/lib/format";
+import { cn } from "@/lib/cn";
+
+export function RecentTransactionsWidget({
+  transactions,
+}: {
+  transactions: TransactionRead[];
+}) {
+  return (
+    <CollapsibleCard
+      title="Recent Activity"
+      action={
+        <Link
+          to="/transactions"
+          className="text-xs font-medium text-secondary hover:text-primary transition-colors"
+        >
+          View all
+        </Link>
+      }
+    >
+      <SureWellTable
+        header={
+          <div className="grid grid-cols-12 items-center">
+            <span className="col-span-6">Transaction</span>
+            <span className="col-span-3">Category</span>
+            <span className="col-span-3 text-right">Amount</span>
+          </div>
+        }
+      >
+        {transactions.length === 0 ? (
+          <div className="px-4 py-8 text-center text-xs text-secondary">
+            No transactions recorded yet
+          </div>
+        ) : (
+          transactions.slice(0, 8).map((txn) => {
+            const amt = toNumber(txn.amount);
+            const isInflow = amt > 0;
+            const cat = effectiveCategory(txn);
+            const merchant = displayMerchant(txn);
+            return (
+              <Link
+                key={txn.id}
+                to={`/transactions?search=${encodeURIComponent(merchant)}`}
+                className="grid grid-cols-12 items-center px-3.5 py-2.5 text-[13px] hover:bg-container-hover transition-colors"
+              >
+                <div className="col-span-6 flex items-center gap-2.5 min-w-0">
+                  <PastelAvatar label={merchant} size="sm" />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-medium text-primary truncate">{merchant}</span>
+                      {txn.needs_review && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"
+                          title="Needs review"
+                        />
+                      )}
+                    </div>
+                    <div className="text-[11px] text-subdued">
+                      {formatDate(txn.txn_date, "short")}
+                    </div>
+                  </div>
+                </div>
+                <div className="col-span-3 min-w-0">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-container-inset border border-border-subdued text-secondary truncate max-w-full">
+                    {cat}
+                  </span>
+                </div>
+                <div
+                  className={cn(
+                    "col-span-3 text-right font-medium tabular-nums",
+                    isInflow ? "text-success" : "text-destructive"
+                  )}
+                  data-privacy
+                >
+                  {formatCurrency(amt, "INR", { showSign: isInflow })}
+                </div>
+              </Link>
+            );
+          })
+        )}
+      </SureWellTable>
+    </CollapsibleCard>
+  );
+}

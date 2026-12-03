@@ -1,0 +1,129 @@
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import type { MonthlySpendPoint } from "@/api/types";
+import { CollapsibleCard, SureWellTable } from "@/components/ds/Card";
+import { formatCurrency, formatDate, formatMonthKey, toNumber } from "@/lib/format";
+import { cn } from "@/lib/cn";
+
+export function MoneyFlowWidget({
+  monthlySpend,
+  selectedMonth,
+}: {
+  monthlySpend: MonthlySpendPoint[];
+  selectedMonth: string;
+}) {
+  const chartData = useMemo(() => {
+    return monthlySpend.slice(-6).map((m) => ({
+      month: m.month,
+      label: formatDate(`${m.month}-01`, "month"),
+      income: toNumber(m.income ?? m.total_income ?? 0),
+      expenses: Math.abs(toNumber(m.total_spend ?? m.spend ?? 0)),
+    }));
+  }, [monthlySpend]);
+
+  const current =
+    chartData.find((c) => c.month === selectedMonth) ?? chartData[chartData.length - 1];
+  const income = current?.income ?? 0;
+  const expenses = current?.expenses ?? 0;
+  const net = income - expenses;
+
+  return (
+    <CollapsibleCard title="Money In / Out">
+      <div className="space-y-5">
+        <div className="h-44 w-full">
+          {chartData.length === 0 ? (
+            <div className="h-full flex items-center justify-center text-xs text-secondary bg-container-inset rounded-xl">
+              No monthly cashflow data yet
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} barGap={6}>
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 11, fill: "var(--color-text-subdued)" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis hide />
+                <Tooltip
+                  cursor={{ fill: "var(--color-surface-hover)", opacity: 0.4 }}
+                  contentStyle={{
+                    backgroundColor: "var(--color-container)",
+                    border: "1px solid var(--color-border-secondary)",
+                    borderRadius: "10px",
+                    boxShadow: "var(--shadow-border-md)",
+                    fontSize: "12px",
+                  }}
+                  formatter={(val: number, name: string) => [
+                    formatCurrency(val),
+                    name === "income" ? "Income" : "Expenses",
+                  ]}
+                />
+                <Bar dataKey="income" fill="#078C52" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                <Bar dataKey="expenses" fill="#A1A1AA" radius={[4, 4, 0, 0]} maxBarSize={28} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between px-1">
+            <div>
+              <div className="text-[13px] font-medium text-primary">
+                {formatMonthKey(current?.month ?? selectedMonth)}
+              </div>
+              <div className="text-xs text-secondary">Transaction balance</div>
+            </div>
+            <div
+              className={cn(
+                "text-sm font-medium tabular-nums",
+                net >= 0 ? "text-success" : "text-destructive"
+              )}
+              data-privacy
+            >
+              {formatCurrency(net, "INR", { showSign: true })}
+            </div>
+          </div>
+
+          <SureWellTable>
+            <Link
+              to="/transactions"
+              className="flex items-center justify-between px-4 py-3 text-[13px] hover:bg-container-hover transition-colors"
+            >
+              <span className="flex items-center gap-2.5 font-medium text-primary">
+                <span className="w-2 h-2 rounded-full bg-[#078C52]" />
+                Income
+              </span>
+              <span className="flex items-center gap-1.5 font-medium tabular-nums text-success" data-privacy>
+                {formatCurrency(income)}
+                <ChevronRight className="w-3.5 h-3.5 text-subdued" />
+              </span>
+            </Link>
+            <Link
+              to="/transactions"
+              className="flex items-center justify-between px-4 py-3 text-[13px] hover:bg-container-hover transition-colors"
+            >
+              <span className="flex items-center gap-2.5 font-medium text-primary">
+                <span className="w-2 h-2 rounded-full bg-zinc-400" />
+                Expenses
+              </span>
+              <span className="flex items-center gap-1.5 font-medium tabular-nums text-primary" data-privacy>
+                {formatCurrency(expenses)}
+                <ChevronRight className="w-3.5 h-3.5 text-subdued" />
+              </span>
+            </Link>
+          </SureWellTable>
+        </div>
+      </div>
+    </CollapsibleCard>
+  );
+}
