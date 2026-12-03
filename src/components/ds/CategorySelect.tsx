@@ -91,7 +91,7 @@ export function CategorySelect({
           type="button"
           onClick={() => setOpen((o) => !o)}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium border transition-all max-w-full",
+            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold border transition-all duration-200 max-w-full finos-interactive",
             isUncat
               ? "bg-transparent border-dashed border-border-primary text-secondary hover:text-primary hover:bg-surface-hover"
               : "bg-container-inset border-border-secondary text-primary hover:bg-surface-hover"
@@ -112,7 +112,7 @@ export function CategorySelect({
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="w-full flex items-center justify-between gap-2 rounded-lg bg-container border border-border-secondary px-3 py-2 text-xs font-medium text-primary hover:bg-container-hover transition-colors"
+          className="w-full flex items-center justify-between gap-2 rounded-xl bg-container border border-border-secondary px-3 py-2.5 text-xs font-medium text-primary hover:bg-container-hover transition-colors finos-interactive"
         >
           <span className="flex items-center gap-2 truncate">
             {value ? (
@@ -132,7 +132,7 @@ export function CategorySelect({
       )}
 
       {open && (
-        <div className="absolute left-0 mt-1.5 w-60 rounded-xl bg-container shadow-border-md border border-border-secondary z-50 overflow-hidden">
+        <div className="finos-dropdown absolute left-0 mt-2 w-60 rounded-2xl bg-container shadow-border-md border border-border-secondary z-50 overflow-hidden">
           <div className="p-2 border-b border-divider">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-subdued absolute left-2.5 top-1/2 -translate-y-1/2" />

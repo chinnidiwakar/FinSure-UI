@@ -111,7 +111,7 @@ export function DashboardPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 finos-page-enter">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -200,7 +200,7 @@ export function DashboardPage() {
               Reset default
             </button>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          <div className="finos-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
             {widgets.map((w, idx) => (
               <div
                 key={w.id}
@@ -243,7 +243,7 @@ export function DashboardPage() {
       {isLoading ? (
         <div className="space-y-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-72 rounded-2xl bg-container shadow-border-xs animate-pulse" />
+            <div key={i} className="h-72 rounded-2xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
           ))}
         </div>
       ) : (

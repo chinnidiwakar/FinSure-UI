@@ -120,7 +120,7 @@ export function AccountSidebar({
                 <button
                   type="button"
                   onClick={() => toggleGroup(group.key)}
-                  className="w-full flex items-center justify-between px-1.5 py-1.5 text-[13px] font-medium text-primary hover:bg-surface-hover rounded-lg transition-colors"
+                  className="w-full flex items-center justify-between px-2 py-2 text-[13px] font-semibold text-primary hover:bg-surface-hover rounded-xl transition-colors"
                 >
                   <span className="flex items-center gap-1.5 truncate">
                     {isClosed ? (
@@ -136,7 +136,7 @@ export function AccountSidebar({
                 </button>
 
                 {!isClosed && (
-                  <div className="space-y-0.5 pl-1">
+                  <div className="space-y-0.5 pl-1 animate-[finsure-enter_180ms_ease-out_both]">
                     {group.accounts.map((acc) => {
                       const isActive = location.pathname === `/accounts/${acc.id}`;
                       return (
@@ -145,7 +145,7 @@ export function AccountSidebar({
                           to={`/accounts/${acc.id}`}
                           onClick={onNavigate}
                           className={cn(
-                            "flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-[10px] transition-all",
+                            "flex items-center justify-between gap-2.5 px-2.5 py-2.5 rounded-xl transition-all duration-200 finos-interactive",
                             isActive
                               ? cn("bg-container shadow-border-xs", accountOutline(acc.id))
                               : "hover:bg-surface-hover"

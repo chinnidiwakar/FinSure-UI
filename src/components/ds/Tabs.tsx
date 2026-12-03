@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 export interface TabItem<T extends string> {
@@ -21,11 +22,37 @@ export function SegmentedTabs<T extends string>({
   fullWidth?: boolean;
   className?: string;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [indicator, setIndicator] = useState({ left: 4, width: 0 });
+
+  useLayoutEffect(() => {
+    const updateIndicator = () => {
+      const index = items.findIndex((item) => item.id === value);
+      const activeButton = buttonRefs.current[index];
+      const container = containerRef.current;
+      if (!activeButton || !container) return;
+      setIndicator({ left: activeButton.offsetLeft, width: activeButton.offsetWidth });
+    };
+
+    updateIndicator();
+    const observer = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(updateIndicator)
+      : null;
+    if (containerRef.current && observer) observer.observe(containerRef.current);
+    window.addEventListener("resize", updateIndicator);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", updateIndicator);
+    };
+  }, [items, value, fullWidth]);
+
   return (
     <div
+      ref={containerRef}
       role="tablist"
       className={cn(
-        "rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-1 border border-border-subdued",
+        "relative rounded-xl bg-surface-inset p-1 border border-border-secondary shadow-inner",
         fullWidth ? "grid w-full gap-1" : "inline-flex items-center gap-0.5",
         className
       )}
@@ -35,22 +62,28 @@ export function SegmentedTabs<T extends string>({
           : undefined
       }
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-container border border-border-subdued shadow-border-sm transition-[left,width] duration-300 ease-[cubic-bezier(.2,.75,.25,1)]"
+        style={{ left: indicator.left, width: indicator.width }}
+      />
       {items.map((item) => {
         const active = item.id === value;
         return (
           <button
             key={item.id}
+            ref={(node) => { buttonRefs.current[items.findIndex((entry) => entry.id === item.id)] = node; }}
             type="button"
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
             className={cn(
               // Added transition duration and ease for smooth animation
-              "rounded-[7px] transition-all duration-200 ease-in-out flex items-center justify-center gap-1.5 select-none",
+              "relative z-[1] rounded-lg transition-colors duration-200 flex items-center justify-center gap-1.5 select-none",
               size === "xs" ? "px-2.5 py-1.5 text-xs" : "px-3 py-1.5 text-xs",
               active
-                ? "bg-container text-primary font-semibold shadow-border-xs scale-[1.02]" // Subtle scale on active
-                : "text-secondary hover:text-primary font-medium hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors duration-200" // Added explicit transitions
+                ? "text-primary font-semibold"
+                : "text-secondary hover:text-primary font-medium"
             )}
           >
             <span>{item.label}</span>

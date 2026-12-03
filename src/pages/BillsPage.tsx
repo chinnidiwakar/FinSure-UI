@@ -71,7 +71,7 @@ export function BillsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 finos-page-enter">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-medium tracking-tight">Bills & Recurring</h1>
@@ -123,7 +123,7 @@ export function BillsPage() {
           <Card className="p-5 space-y-3">
             <h2 className="text-sm font-medium">Open Bills</h2>
             {loadingBills ? (
-              <div className="h-32 rounded-xl bg-container-inset animate-pulse" />
+              <div className="h-32 rounded-xl bg-container-inset animate-pulse finos-skeleton" />
             ) : openBills.length === 0 ? (
               <div className="py-8 text-center text-xs text-secondary bg-container-inset rounded-xl">
                 No open bills right now.
@@ -204,7 +204,7 @@ export function BillsPage() {
       ) : (
         <div className="space-y-4">
           {loadingRecurring ? (
-            <div className="h-40 rounded-xl bg-container shadow-border-xs animate-pulse" />
+            <div className="h-40 rounded-xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
           ) : (
             <>
               {(recurringData?.candidates ?? []).length > 0 && (

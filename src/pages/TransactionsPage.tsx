@@ -111,7 +111,7 @@ export function TransactionsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 finos-page-enter">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Transactions</h1>
@@ -248,7 +248,7 @@ export function TransactionsPage() {
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-32 rounded-xl bg-container-inset animate-pulse" />
+            <div key={i} className="h-32 rounded-xl bg-container-inset animate-pulse finos-skeleton" />
           ))}
         </div>
       ) : dateGroups.length === 0 ? (

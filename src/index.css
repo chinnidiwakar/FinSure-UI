@@ -4,69 +4,65 @@
 
 /* Sure Design System — Polished Functional Tokens (Light & Dark) */
 :root {
-  --color-surface: #fafafa;
-  --color-surface-hover: #f3f4f6;
-  --color-surface-inset: #f4f4f5;
+  --color-surface: #f5f6f8;
+  --color-surface-hover: #eef1f5;
+  --color-surface-inset: #edf0f4;
 
   --color-container: #ffffff;
   --color-container-hover: #f9fafb;
   --color-container-inset: #fafafa;
   --color-container-inset-hover: #f4f4f5;
 
-  --color-text-primary: #111827;
-  --color-text-secondary: #6b7280;
+  --color-text-primary: #101828;
+  --color-text-secondary: #667085;
   --color-text-subdued: #9ca3af;
   --color-text-inverse: #ffffff;
 
-  --color-divider: rgba(17, 24, 39, 0.06);
+  --color-divider: rgba(16, 24, 40, 0.12);
   --color-border-primary: rgba(17, 24, 39, 0.14);
-  --color-border-secondary: rgba(17, 24, 39, 0.09);
-  --color-border-subdued: rgba(17, 24, 39, 0.05);
+  --color-border-secondary: rgba(16, 24, 40, 0.13);
+  --color-border-subdued: rgba(17, 24, 39, 0.09);
 
   --color-success: #078c52;
   --color-destructive: #e12d39;
   --color-warning: #d97706;
   --color-info: #2563eb;
 
-  --shadow-border-xs: 0px 1px 2px 0px rgba(17, 24, 39, 0.04),
-    0px 0px 0px 1px rgba(17, 24, 39, 0.06);
-  --shadow-border-sm: 0px 2px 6px 0px rgba(17, 24, 39, 0.05),
-    0px 0px 0px 1px rgba(17, 24, 39, 0.06);
-  --shadow-border-md: 0px 8px 24px 0px rgba(17, 24, 39, 0.08),
-    0px 0px 0px 1px rgba(17, 24, 39, 0.07);
+  --shadow-border-xs: 0 1px 2px rgba(16, 24, 40, 0.035), 0 0 0 1px rgba(16, 24, 40, 0.055);
+  --shadow-border-sm: 0 5px 16px rgba(16, 24, 40, 0.055), 0 0 0 1px rgba(16, 24, 40, 0.055);
+  --shadow-border-md: 0 18px 48px rgba(16, 24, 40, 0.13), 0 0 0 1px rgba(16, 24, 40, 0.065);
 }
 
 [data-theme="dark"] {
-  --color-surface: #09090b;
-  --color-surface-hover: #18181b;
-  --color-surface-inset: #18181b;
+  /* AMOLED canvas with deliberately separated charcoal surfaces */
+  --color-surface: #000000;
+  --color-surface-hover: #171717;
+  --color-surface-inset: #101010;
 
-  --color-container: #111114;
-  --color-container-hover: #18181c;
-  --color-container-inset: #141417;
-  --color-container-inset-hover: #1f1f24;
+  --color-container: #080808;
+  --color-container-hover: #141414;
+  --color-container-inset: #111111;
+  --color-container-inset-hover: #1b1b1b;
 
-  --color-text-primary: #fafafa;
-  --color-text-secondary: #a1a1aa;
-  --color-text-subdued: #71717a;
-  --color-text-inverse: #09090b;
+  --color-text-primary: #f5f5f5;
+  --color-text-secondary: #b4b4b4;
+  --color-text-subdued: #858585;
+  --color-text-inverse: #000000;
 
-  --color-divider: rgba(255, 255, 255, 0.07);
-  --color-border-primary: rgba(255, 255, 255, 0.2);
-  --color-border-secondary: rgba(255, 255, 255, 0.12);
-  --color-border-subdued: rgba(255, 255, 255, 0.06);
+  /* Stronger neutral boundaries: visible on OLED without looking outlined */
+  --color-divider: rgba(255, 255, 255, 0.13);
+  --color-border-primary: rgba(255, 255, 255, 0.25);
+  --color-border-secondary: rgba(255, 255, 255, 0.17);
+  --color-border-subdued: rgba(255, 255, 255, 0.11);
 
   --color-success: #32d583;
-  --color-destructive: #f97066;
+  --color-destructive: #ff7770;
   --color-warning: #fdb022;
-  --color-info: #53b1fd;
+  --color-info: #66baff;
 
-  --shadow-border-xs: 0px 1px 2px 0px rgba(0, 0, 0, 0.4),
-    0px 0px 0px 1px rgba(255, 255, 255, 0.07);
-  --shadow-border-sm: 0px 2px 6px 0px rgba(0, 0, 0, 0.45),
-    0px 0px 0px 1px rgba(255, 255, 255, 0.08);
-  --shadow-border-md: 0px 12px 32px 0px rgba(0, 0, 0, 0.6),
-    0px 0px 0px 1px rgba(255, 255, 255, 0.1);
+  --shadow-border-xs: 0 0 0 1px rgba(255, 255, 255, 0.10);
+  --shadow-border-sm: 0 5px 18px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.14);
+  --shadow-border-md: 0 18px 44px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.17);
 }
 
 @layer base {
@@ -101,4 +97,73 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-border-primary);
+}
+
+
+/* FinOS premium interaction system: restrained hover, distinct selection feedback */
+:root {
+  color-scheme: light;
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 320ms;
+  --ease-premium: cubic-bezier(.2,.75,.25,1);
+}
+[data-theme="dark"] { color-scheme: dark; }
+
+html { scroll-behavior: smooth; }
+body { min-width: 320px; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button, a { outline-offset: 3px; }
+:focus-visible { outline: 2px solid rgba(16, 126, 96, .65); outline-offset: 3px; }
+
+@keyframes finsure-enter {
+  from { opacity: 0; transform: translate3d(0, 9px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes finsure-pop {
+  0% { opacity: 0; transform: translateY(5px) scale(.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes finsure-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+.finos-page-enter { animation: finsure-enter 420ms var(--ease-premium) both; }
+.finos-stagger > * { animation: finsure-enter 420ms var(--ease-premium) both; }
+.finos-stagger > *:nth-child(2) { animation-delay: 35ms; }
+.finos-stagger > *:nth-child(3) { animation-delay: 70ms; }
+.finos-stagger > *:nth-child(4) { animation-delay: 105ms; }
+.finos-stagger > *:nth-child(5) { animation-delay: 140ms; }
+.finos-stagger > *:nth-child(6) { animation-delay: 175ms; }
+.finos-surface {
+  transition: background-color var(--motion-base) var(--ease-premium),
+    border-color var(--motion-base) var(--ease-premium),
+    box-shadow var(--motion-base) var(--ease-premium),
+    transform var(--motion-base) var(--ease-premium);
+}
+.finos-card {
+  border: 1px solid var(--color-border-subdued);
+  transition: border-color var(--motion-base) var(--ease-premium),
+    box-shadow var(--motion-base) var(--ease-premium), transform var(--motion-base) var(--ease-premium);
+}
+@media (hover: hover) and (pointer: fine) {
+  .finos-card:hover { border-color: var(--color-border-secondary); box-shadow: var(--shadow-border-sm); }
+
+}
+.finos-interactive { transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
+.finos-interactive:active { transform: none; }
+.finos-nav-icon { transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease, border-color var(--motion-fast) ease; }
+.finos-nav-icon.is-active svg { animation: finsure-icon-select 280ms var(--ease-premium) both; }
+@keyframes finsure-icon-select { 0% { transform: scale(.88); } 65% { transform: scale(1.10); } 100% { transform: scale(1); } }
+.finos-dropdown { animation: finsure-pop 160ms var(--ease-premium) both; transform-origin: top; }
+.finos-skeleton { position: relative; overflow: hidden; }
+.finos-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.26), transparent); animation: finsure-shimmer 1.5s infinite; }
+[data-theme="dark"] .finos-skeleton::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.055), transparent); }
+
+/* Scrollbars stay quiet until interacted with. */
+::-webkit-scrollbar-thumb { background: rgba(125, 139, 158, .28); }
+::-webkit-scrollbar-thumb:hover { background: rgba(125, 139, 158, .48); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }

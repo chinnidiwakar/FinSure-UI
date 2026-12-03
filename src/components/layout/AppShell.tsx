@@ -102,7 +102,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex bg-surface text-primary">
       {/* Desktop Left Icon Rail (84px, Sure style) */}
-      <aside className="hidden lg:flex flex-col justify-between w-[84px] shrink-0 border-r border-divider bg-surface sticky top-0 h-screen py-4">
+      <aside className="hidden lg:flex flex-col justify-between w-[84px] shrink-0 border-r border-divider bg-surface/95 backdrop-blur-xl sticky top-0 h-screen py-4">
         <div className="flex flex-col items-center gap-6">
           {/* Sure-style 2x2 typographic mark */}
           <Link
@@ -131,7 +131,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   // Enhanced transition classes for smoother hover/active state changes
                   className={({ isActive }) =>
                     cn(
-                      "group relative w-full flex flex-col items-center gap-1 py-2 transition-all duration-300 ease-in-out",
+                      "group relative w-full flex flex-col items-center gap-1 py-2 transition-colors duration-200",
                       isActive ? "text-primary" : "text-secondary hover:text-primary"
                     )
                   }
@@ -149,10 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <div
                         className={cn(
                           // Added transition duration and ease for smoother hover/active state changes
-                          "w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 ease-in-out", 
-                          isActive
-                            ? cn("bg-container shadow-border-xs", item.activeRing)
-                            : "group-hover:bg-surface-hover"
+                          cn("finos-nav-icon w-9 h-9 rounded-xl flex items-center justify-center border border-transparent", isActive ? cn("is-active bg-container shadow-border-xs", item.activeRing) : "group-hover:bg-surface-hover group-hover:border-border-subdued")
                         )}
                       >
                         <Icon className="w-4 h-4" />
@@ -187,19 +184,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Desktop Left Account Sidebar (312px, collapsible) */}
       {accountSidebarOpen && (
-        <aside className="hidden lg:block w-[312px] shrink-0 border-r border-divider sticky top-0 h-screen overflow-hidden">
+        <aside className="hidden lg:block w-[312px] shrink-0 border-r border-divider sticky top-0 h-screen overflow-hidden animate-[finsure-enter_260ms_ease-out_both]">
           <AccountSidebar onNewAccount={() => navigate("/accounts?new=1")} />
         </aside>
       )}
 
       {/* Mobile Account Sidebar Drawer */}
       {mobileSidebarOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden flex" style={{ animation: "finsure-pop 180ms ease-out both" }}>
           <div
             className="fixed inset-0 bg-black/40 backdrop-blur-xs"
             onClick={() => setMobileSidebarOpen(false)}
           />
-          <div className="relative w-[300px] max-w-[85vw] h-full bg-surface border-r border-divider z-10 flex flex-col">
+          <div className="relative w-[300px] max-w-[85vw] h-full bg-surface border-r border-divider z-10 flex flex-col shadow-border-md" style={{ animation: "finsure-enter 240ms cubic-bezier(.2,.75,.25,1) both" }}>
             <div className="flex items-center justify-between px-4 py-3 border-b border-divider">
               <span className="font-semibold text-sm">Accounts</span>
               <button
@@ -226,7 +223,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Area (Sure uses clean white/dark container canvas for main) */}
       <div className="flex-1 min-w-0 flex flex-col bg-container pb-16 lg:pb-0">
         {/* Sticky Top Bar */}
-        <header className="sticky top-0 z-20 bg-container/90 backdrop-blur border-b border-divider px-4 lg:px-10 py-3 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 bg-container/85 backdrop-blur-xl border-b border-divider px-4 lg:px-10 py-3.5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -284,13 +281,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div >
         </header>
 
-        <main className="flex-1 px-4 lg:px-10 py-7 max-w-[1200px] w-full mx-auto">
+        <main className="flex-1 px-4 lg:px-10 py-7 lg:py-8 max-w-[1280px] w-full mx-auto">
           {children}
         </main>
       </div >
 
       {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-divider flex items-center justify-around py-1.5 px-2">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/90 backdrop-blur-xl border-t border-divider flex items-center justify-around py-2 px-2 shadow-[0_-8px_24px_rgba(16,24,40,0.04)]">
         {NAV_ITEMS.slice(0, 5).map((item) => {
           const Icon = item.icon;
           return (
@@ -301,7 +298,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               // Added transition duration for mobile nav items
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors duration-200",
+                  "flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-medium transition-colors duration-200",
                   isActive ? "text-primary" : "text-secondary hover:text-primary"
                 )
               }

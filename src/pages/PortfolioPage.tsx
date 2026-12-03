@@ -18,8 +18,8 @@ export function PortfolioPage() {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="h-36 rounded-xl bg-container shadow-border-xs animate-pulse" />
-        <div className="h-72 rounded-xl bg-container shadow-border-xs animate-pulse" />
+        <div className="h-36 rounded-xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
+        <div className="h-72 rounded-xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
       </div>
     );
   }
@@ -32,7 +32,7 @@ export function PortfolioPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 finos-page-enter">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-medium tracking-tight">Portfolio</h1>

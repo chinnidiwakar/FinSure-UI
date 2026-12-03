@@ -69,7 +69,7 @@ export function AccountsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 finos-page-enter">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-medium tracking-tight">Accounts</h1>
@@ -90,7 +90,7 @@ export function AccountsPage() {
       {isLoading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-32 rounded-xl bg-container shadow-border-xs animate-pulse" />
+            <div key={i} className="h-32 rounded-xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
           ))}
         </div>
       ) : (

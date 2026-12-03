@@ -52,7 +52,7 @@ export function AccountDetailPage() {
   };
 
   if (isLoading) {
-    return <div className="h-64 rounded-xl bg-container shadow-border-xs animate-pulse" />;
+    return <div className="h-64 rounded-xl bg-container shadow-border-xs animate-pulse finos-skeleton" />;
   }
 
   if (!account) {
@@ -67,7 +67,7 @@ export function AccountDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 finos-page-enter">
       <div className="flex items-center gap-3">
         <Link
           to="/accounts"

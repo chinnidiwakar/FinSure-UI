@@ -10,7 +10,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={cn("bg-container rounded-xl shadow-border-xs", className)}>
+    <div className={cn("finos-card bg-container rounded-2xl shadow-border-xs", className)}>
       {children}
     </div>
   );
@@ -31,7 +31,7 @@ export function CollapsibleCard({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <Card className={cn("p-6", className)}>
+    <Card className={cn("p-5 sm:p-6", className)}>
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
@@ -47,7 +47,7 @@ export function CollapsibleCard({
         </button>
         {action}
       </div>
-      {open && <div className="mt-4">{children}</div>}
+      {open && <div className="mt-4 animate-[finsure-enter_180ms_ease-out_both]">{children}</div>}
     </Card>
   );
 }
@@ -62,7 +62,7 @@ export function InsetWell({
   return (
     <div
       className={cn(
-        "bg-container-inset rounded-xl p-1 border border-border-subdued",
+        "bg-container-inset rounded-2xl p-1.5 border border-border-subdued",
         className
       )}
     >
@@ -79,7 +79,7 @@ export function InsetCard({
   className?: string;
 }) {
   return (
-    <div className={cn("bg-container rounded-[10px] shadow-border-xs", className)}>
+    <div className={cn("finos-card bg-container rounded-[14px] shadow-border-xs", className)}>
       {children}
     </div>
   );
@@ -101,7 +101,7 @@ export function SureWellTable({
   return (
     <div
       className={cn(
-        "bg-container-inset rounded-xl p-1 border border-border-subdued",
+        "bg-container-inset rounded-2xl p-1.5 border border-border-subdued",
         className
       )}
     >
