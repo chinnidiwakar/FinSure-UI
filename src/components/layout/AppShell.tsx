@@ -113,11 +113,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="flex items-center gap-0.5">
               <span className="text-emerald-600 dark:text-emerald-400">f</span>
               <span className="text-amber-500">i</span>
-            </div>
+            </div >
             <div className="flex items-center gap-0.5 -mt-0.5">
               <span className="text-primary">n</span>
               <span className="text-primary">s</span>
-            </div>
+            </div >
           </Link>
 
           <nav className="flex flex-col items-center gap-2 w-full">
@@ -128,9 +128,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.to}
                   to={item.to}
                   end={item.end}
+                  // Enhanced transition classes for smoother hover/active state changes
                   className={({ isActive }) =>
                     cn(
-                      "group relative w-full flex flex-col items-center gap-1 py-1.5 transition-colors",
+                      "group relative w-full flex flex-col items-center gap-1 py-2 transition-all duration-300 ease-in-out",
                       isActive ? "text-primary" : "text-secondary hover:text-primary"
                     )
                   }
@@ -147,14 +148,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       )}
                       <div
                         className={cn(
-                          "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
+                          // Added transition duration and ease for smoother hover/active state changes
+                          "w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 ease-in-out", 
                           isActive
                             ? cn("bg-container shadow-border-xs", item.activeRing)
                             : "group-hover:bg-surface-hover"
                         )}
                       >
                         <Icon className="w-4 h-4" />
-                      </div>
+                      </div >
                       <span
                         className={cn(
                           "text-[11px] leading-none",
@@ -169,7 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-        </div>
+        </div >
 
         <div className="flex flex-col items-center gap-3">
           <button
@@ -180,7 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             {user?.name ? user.name.slice(0, 2).toUpperCase() : "FS"}
           </button>
-        </div>
+        </div >
       </aside>
 
       {/* Desktop Left Account Sidebar (312px, collapsible) */}
@@ -207,7 +209,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <X className="w-4 h-4" />
               </button>
-            </div>
+            </div >
             <div className="flex-1 overflow-hidden">
               <AccountSidebar
                 onNavigate={() => setMobileSidebarOpen(false)}
@@ -216,9 +218,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   navigate("/accounts?new=1");
                 }}
               />
-            </div>
+            </div >
           </div>
-        </div>
+        </div >
       )}
 
       {/* Main Content Area (Sure uses clean white/dark container canvas for main) */}
@@ -248,8 +250,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="font-medium text-primary truncate">
                 {getBreadcrumb(location.pathname)}
               </span>
-            </div>
-          </div>
+            </div >
+          </div >
 
           <div className="flex items-center gap-1">
             <button
@@ -279,13 +281,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <LogOut className="w-4 h-4" />
             </button>
-          </div>
+          </div >
         </header>
 
         <main className="flex-1 px-4 lg:px-10 py-7 max-w-[1200px] w-full mx-auto">
           {children}
         </main>
-      </div>
+      </div >
 
       {/* Mobile Bottom Navigation */}
       <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-divider flex items-center justify-around py-1.5 px-2">
@@ -296,10 +298,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               key={item.to}
               to={item.to}
               end={item.end}
+              // Added transition duration for mobile nav items
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors",
-                  isActive ? "text-primary" : "text-secondary"
+                  "flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors duration-200",
+                  isActive ? "text-primary" : "text-secondary hover:text-primary"
                 )
               }
             >
@@ -309,6 +312,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
-    </div>
+    </div >
   );
 }

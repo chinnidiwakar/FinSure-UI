@@ -45,11 +45,12 @@ export function SegmentedTabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(item.id)}
             className={cn(
-              "rounded-[7px] transition-all flex items-center justify-center gap-1.5 select-none",
+              // Added transition duration and ease for smooth animation
+              "rounded-[7px] transition-all duration-200 ease-in-out flex items-center justify-center gap-1.5 select-none",
               size === "xs" ? "px-2.5 py-1.5 text-xs" : "px-3 py-1.5 text-xs",
               active
-                ? "bg-container text-primary font-semibold shadow-border-xs"
-                : "text-secondary hover:text-primary font-medium hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+                ? "bg-container text-primary font-semibold shadow-border-xs scale-[1.02]" // Subtle scale on active
+                : "text-secondary hover:text-primary font-medium hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition-colors duration-200" // Added explicit transitions
             )}
           >
             <span>{item.label}</span>
