@@ -91,7 +91,7 @@ export function CategorySelect({
           type="button"
           onClick={() => setOpen((o) => !o)}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium border transition-all max-w-full",
+            "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium border transition-all max-w-full",
             isUncat
               ? "bg-transparent border-dashed border-border-primary text-secondary hover:text-primary hover:bg-surface-hover"
               : "bg-container-inset border-border-secondary text-primary hover:bg-surface-hover"
@@ -101,7 +101,7 @@ export function CategorySelect({
             <CircleDashed className="w-3 h-3 text-subdued shrink-0" />
           ) : (
             <span
-              className="w-2 h-2 rounded-full shrink-0"
+              className="w-2 h-2 rounded-lg shrink-0"
               style={{ backgroundColor: color }}
             />
           )}
@@ -118,7 +118,7 @@ export function CategorySelect({
             {value ? (
               <>
                 <span
-                  className="w-2 h-2 rounded-full shrink-0"
+                  className="w-2 h-2 rounded-lg shrink-0"
                   style={{ backgroundColor: color }}
                 />
                 <span className="truncate">{value}</span>
@@ -194,7 +194,7 @@ export function CategorySelect({
                   >
                     <span className="flex items-center gap-2 min-w-0">
                       <span
-                        className="w-2 h-2 rounded-full shrink-0"
+                        className="w-2 h-2 rounded-lg shrink-0"
                         style={{ backgroundColor: dot }}
                       />
                       <span className="truncate">{cat}</span>

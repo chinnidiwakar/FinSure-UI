@@ -25,7 +25,7 @@ export function SegmentedTabs<T extends string>({
     <div
       role="tablist"
       className={cn(
-        "rounded-[10px] bg-black/[0.045] dark:bg-white/[0.06] p-1 border border-border-subdued",
+        "rounded-xl bg-black/[0.045] dark:bg-white/[0.06] p-1 border border-border-subdued",
         fullWidth ? "grid w-full gap-1" : "inline-flex items-center gap-0.5",
         className
       )}

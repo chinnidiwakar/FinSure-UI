@@ -10,7 +10,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <div className={cn("bg-container rounded-2xl shadow-border-xs", className)}>
+    <div className={cn("bg-container rounded-xl shadow-border-xs", className)}>
       {children}
     </div>
   );
