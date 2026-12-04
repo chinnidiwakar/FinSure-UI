@@ -10,9 +10,20 @@ import {
   YAxis,
 } from "recharts";
 import type { MonthlySpendPoint } from "@/api/types";
+import { normalizeMonthlySpend } from "@/api/adapters";
+import { useApp, type PeriodOption } from "@/context/AppContext";
 import { CollapsibleCard, SureWellTable } from "@/components/ds/Card";
-import { formatCurrency, formatDate, formatMonthKey, toNumber } from "@/lib/format";
+import { formatCurrency, formatDate, formatMonthKey } from "@/lib/format";
 import { cn } from "@/lib/cn";
+
+const PERIOD_MONTHS: Record<PeriodOption, number> = {
+  "1M": 1,
+  "3M": 3,
+  "6M": 6,
+  YTD: new Date().getMonth() + 1,
+  "1Y": 12,
+  ALL: 0,
+};
 
 export function MoneyFlowWidget({
   monthlySpend,
@@ -21,14 +32,14 @@ export function MoneyFlowWidget({
   monthlySpend: MonthlySpendPoint[];
   selectedMonth: string;
 }) {
+  const { period } = useApp();
+
   const chartData = useMemo(() => {
-    return monthlySpend.slice(-6).map((m) => ({
-      month: m.month,
+    return normalizeMonthlySpend(monthlySpend, PERIOD_MONTHS[period]).map((m) => ({
+      ...m,
       label: formatDate(`${m.month}-01`, "month"),
-      income: toNumber(m.income ?? m.total_income ?? 0),
-      expenses: Math.abs(toNumber(m.total_spend ?? m.spend ?? 0)),
     }));
-  }, [monthlySpend]);
+  }, [monthlySpend, period]);
 
   const current =
     chartData.find((c) => c.month === selectedMonth) ?? chartData[chartData.length - 1];

@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, LayoutGrid, Plus, ArrowUp, ArrowDown } from "lucide-react";
+import { LayoutGrid, Plus, ArrowUp, ArrowDown } from "lucide-react";
 import { finosApi } from "@/api/client";
 import { useApp, type PeriodOption } from "@/context/AppContext";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { Card } from "@/components/ds/Card";
+import { PageHeader } from "@/components/ds/PageHeader";
+import { MonthStepper } from "@/components/ds/MonthStepper";
 import { InsightsFeedWidget } from "@/components/dashboard/InsightsFeedWidget";
 import { NetWorthWidget } from "@/components/dashboard/NetWorthWidget";
 import { BalanceSheetWidget } from "@/components/dashboard/BalanceSheetWidget";
@@ -14,7 +16,12 @@ import { OutflowsDonutWidget } from "@/components/dashboard/OutflowsDonutWidget"
 import { InvestmentSummaryWidget } from "@/components/dashboard/InvestmentSummaryWidget";
 import { TopMerchantsWidget } from "@/components/dashboard/TopMerchantsWidget";
 import { RecentTransactionsWidget } from "@/components/dashboard/RecentTransactionsWidget";
-import { formatMonthKey, shiftMonthKey } from "@/lib/format";
+import {
+  ConnectionBanner,
+  OnboardingChecklist,
+  UpcomingBillsCard,
+  DashboardKpis,
+} from "@/components/dashboard/DashboardExtras";
 import { cn } from "@/lib/cn";
 
 type WidgetId =
@@ -113,39 +120,45 @@ export function DashboardPage() {
   return (
     <div className="space-y-6 finos-page-enter">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl lg:text-3xl font-medium tracking-tight">
-            Welcome back{user?.name ? `, ${user.name.split(" ")[0]}` : ""}
-          </h1>
-          <p className="text-sm text-secondary mt-0.5">
-            Your complete financial picture from FinOS
-          </p>
-        </div>
+      <PageHeader
+        title={`Welcome back${user?.name ? `, ${user.name.split(" ")[0]}` : ""}`}
+        description="Here's your money at a glance."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setCustomize((c) => !c)}
+              className={cn(
+                "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors",
+                customize
+                  ? "bg-primary text-inverse border-primary"
+                  : "bg-container border-border-subdued text-secondary hover:text-primary"
+              )}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              {customize ? "Done" : "Customize"}
+            </button>
+            <Link
+              to="/accounts?new=1"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 transition-opacity"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              New account
+            </Link>
+          </>
+        }
+      />
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setCustomize((c) => !c)}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors",
-              customize
-                ? "bg-primary text-inverse border-primary"
-                : "bg-container border-border-secondary text-secondary hover:text-primary"
-            )}
-          >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            {customize ? "Done" : "Customize"}
-          </button>
-          <Link
-            to="/accounts?new=1"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 transition-opacity"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            New account
-          </Link>
-        </div>
-      </div>
+      {/* Connection issues banner */}
+      <ConnectionBanner />
+
+      <OnboardingChecklist
+        isNewUser={!!summary && summary.accounts.length === 0 && summary.total_transactions === 0}
+      />
+
+      {summary && <DashboardKpis summary={summary} month={selectedMonth} />}
+
+      {summary && <UpcomingBillsCard />}
 
       {/* Period & Month Filter Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -162,27 +175,7 @@ export function DashboardPage() {
           ]}
         />
 
-        <div className="inline-flex items-center gap-1 bg-container rounded-lg shadow-border-xs px-1.5 py-1 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => setSelectedMonth(shiftMonthKey(selectedMonth, -1))}
-            className="p-1 rounded hover:bg-surface-hover text-secondary hover:text-primary"
-            title="Previous month"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <span className="text-xs font-medium px-2 min-w-[120px] text-center">
-            {formatMonthKey(selectedMonth)}
-          </span>
-          <button
-            type="button"
-            onClick={() => setSelectedMonth(shiftMonthKey(selectedMonth, 1))}
-            className="p-1 rounded hover:bg-surface-hover text-secondary hover:text-primary"
-            title="Next month"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
+        <MonthStepper month={selectedMonth} onChange={setSelectedMonth} />
       </div>
 
       {/* Customize Panel */}

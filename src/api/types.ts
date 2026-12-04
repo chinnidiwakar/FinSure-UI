@@ -68,10 +68,15 @@ export interface PaginatedTransactions {
 
 export interface MonthlySpendPoint {
   month: string;
+  // FinOS MonthlySpend schema: `total` is the absolute spend for the month,
+  // `income` the credit total. The *_spend/*_income aliases are kept for
+  // older payloads but the backend has always used the short names.
+  total?: string | number;
+  income?: string | number;
   total_spend?: string | number;
   spend?: string | number;
-  income?: string | number;
   total_income?: string | number;
+  txn_count?: number;
 }
 
 export interface DashboardSummary {
@@ -94,12 +99,19 @@ export interface CategorySpend {
   prev_total: string | number;
 }
 
+export interface DailySpend {
+  day: string;
+  total: string | number;
+}
+
 export interface SpendSummary {
   month: string;
   total_spend: string | number;
   total_income: string | number;
   prev_total_spend: string | number;
   prev_total_income: string | number;
+  daily_spend: DailySpend[];
+  prev_daily_spend: DailySpend[];
   provisional_count?: number;
   provisional_spend?: string | number;
   uncategorized_count: number;
@@ -170,11 +182,15 @@ export interface BillRead {
 }
 
 export interface BillsSummary {
-  open_count?: number;
-  overdue_count?: number;
-  due_soon_count?: number;
-  total_due?: string | number;
-  [key: string]: unknown;
+  open_count: number;
+  overdue_count: number;
+  due_soon_count: number;
+  overdue_total: string | number;
+  due_soon_total: string | number;
+}
+
+export interface BillDigest {
+  text: string | null;
 }
 
 export interface RecurringSeriesRead {
@@ -216,6 +232,19 @@ export interface InvestmentHolding {
   balance_as_of: string | null;
 }
 
+export interface TypeSummary {
+  holding_type: string;
+  label: string;
+  count: number;
+  invested: number;
+  current: number;
+  pnl: number | null;
+  pnl_pct: number | null;
+  tracks_returns: boolean;
+  last_synced?: string | null;
+  last_synced_at: string | null;
+}
+
 export interface PortfolioSummary {
   total_invested: number;
   total_current: number;
@@ -223,14 +252,7 @@ export interface PortfolioSummary {
   total_pnl_pct: number;
   last_synced: string | null;
   last_synced_at: string | null;
-  by_type: Array<{
-    holding_type: string;
-    invested: number;
-    current: number;
-    pnl: number;
-    pnl_pct: number;
-    count: number;
-  }>;
+  by_type: TypeSummary[];
   holdings: InvestmentHolding[];
 }
 
@@ -242,17 +264,19 @@ export interface NetWorthPoint {
 }
 
 export interface ProviderCard {
-  provider_key: string;
-  name?: string;
-  connected?: boolean;
-  connections?: Array<{
+  key: string;
+  display_name: string;
+  description: string;
+  configured: boolean;
+  connections: Array<{
     id: string;
-    email?: string;
-    status?: string;
-    auto_sync?: boolean;
-    last_synced_at?: string | null;
+    provider: string;
+    external_account: string | null;
+    status: string;
+    auto_sync: boolean;
+    last_synced_at: string | null;
+    last_error: string | null;
   }>;
-  [key: string]: unknown;
 }
 
 export interface ZerodhaStatus {
@@ -311,4 +335,205 @@ export interface ReconciliationSummary {
   residual: string | null;
   accounts: AccountReconciliation[];
   suspicious_transfers: SuspiciousTransfer[];
+}
+
+export interface MetalRates {
+  gold_24k: number;
+  gold_22k: number;
+  gold_18k: number;
+  silver_999: number | null;
+  currency: string;
+  unit: string;
+}
+
+export interface NpsScheme {
+  scheme_code: string;
+  scheme_name: string;
+}
+
+export interface GoldInvoiceUploadResult {
+  status: string;
+  invoice_no?: string;
+  grams?: number;
+  metal?: string;
+  invested?: number;
+}
+
+export interface NpsUploadResult {
+  schemes_count: number;
+  pran_last4: string;
+  tier: string;
+  as_of: string;
+}
+
+export interface UploadResult {
+  filename: string;
+  parser: string;
+  inserted: number;
+  skipped: number;
+}
+
+export interface PPFStatementSyncResult {
+  created: number;
+  updated: number;
+  rows_synced: number;
+  as_of: string;
+  closing_balance: number;
+}
+
+export interface RecurringSyncResult {
+  detected: number;
+  high: number;
+  medium: number;
+  uncertain: number;
+  adjudicated: number;
+}
+
+export interface RecurringList {
+  active: RecurringSeriesRead[];
+  candidates: RecurringSeriesRead[];
+}
+
+export interface IngestEvent {
+  id: string;
+  channel: string;
+  person_id: string | null;
+  status: string;
+  sender: string | null;
+  subject: string | null;
+  raw_body: string | null;
+  bank: string | null;
+  last4: string | null;
+  amount: string | null;
+  direction: string | null;
+  txn_ref: string | null;
+  error: string | null;
+  txn_id: string | null;
+  external_id: string | null;
+  received_at: string | null;
+  processed_at: string;
+}
+
+export type UnsupportedClassification = "unrouted" | "parser_drift" | "noise";
+
+export interface UnsupportedSender {
+  channel: string;
+  sender: string;
+  count: number;
+  last_seen: string;
+  sample_subject: string | null;
+  sample_raw_body: string | null;
+  parser_candidate: boolean;
+  classification: UnsupportedClassification;
+  txn_signal: string | null;
+}
+
+export interface UnknownAccount {
+  bank: string;
+  last4: string;
+  account_kind: string;
+  institution: string;
+  suggested_nickname: string;
+  count: number;
+  sample_amount: string | null;
+  sample_direction: string | null;
+  last_seen: string;
+  sample_raw_body: string | null;
+  sample_sender: string | null;
+  sample_subject: string | null;
+}
+
+export interface ReconcileResult {
+  recovered: number;
+  still_skipped: number;
+  errors: number;
+}
+
+export interface SmsSenderRule {
+  id: string;
+  sender_pattern: string;
+  provider: string;
+  kind: "bank" | "wallet" | string;
+  is_active: boolean;
+}
+
+export interface SMSStatus {
+  configured: boolean;
+  has_token: boolean;
+}
+
+export interface McpOAuthGrant {
+  id: string;
+  client_name: string;
+  scopes: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+}
+
+export interface StatementSecretsStatus {
+  dob_set: boolean;
+  overrides_count: number;
+}
+
+export interface HoldingSecretStatus {
+  name_on_card_set: boolean;
+  password_set: boolean;
+}
+
+export interface GrowwStatus {
+  configured: boolean;
+  last_synced_at: string | null;
+  holdings_count: number;
+}
+
+export interface MFCentralStatus {
+  configured: boolean;
+  pan_masked: string | null;
+  last_synced_at: string | null;
+  holdings_count: number;
+  token_connected: boolean;
+}
+
+export interface Connection {
+  id: string;
+  provider: string;
+  external_account: string | null;
+  status: string;
+  auto_sync: boolean;
+  last_synced_at: string | null;
+  last_error: string | null;
+}
+
+export interface EmailMessage {
+  gmail_msg_id: string;
+  status: string;
+  sender: string | null;
+  subject: string | null;
+  error: string | null;
+  txn_id: string | null;
+  received_at: string | null;
+  processed_at: string | null;
+}
+
+export interface SyncResult {
+  created: number;
+  updated: number;
+  skipped: number;
+  as_of: string;
+  total_invested: number;
+  total_current: number;
+  total_pnl: number;
+}
+
+export type CategoryRuleWritable = Omit<
+  CategoryRuleRead,
+  "id" | "created_at" | "person_id" | "source" | "hit_count" | "last_matched_at"
+>;
+
+export interface CategoryApplyResult {
+  rules_applied: number;
+  llm_applied: number;
+  total_updated: number;
+  llm_skipped_reason: string | null;
 }

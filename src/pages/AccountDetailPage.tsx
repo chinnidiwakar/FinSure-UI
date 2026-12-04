@@ -6,6 +6,13 @@ import { finosApi } from "@/api/client";
 import { displayMerchant, effectiveCategory, formatHoldingType } from "@/api/adapters";
 import { Card, InsetWell, InsetCard } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
+import { BankBadge } from "@/components/ds/BankBadge";
+import { Progress } from "@/components/ds/Field";
+import { EditHoldingButton, DeleteHoldingButton } from "@/components/holdings/HoldingActions";
+import {
+  creditUtilization,
+  maskedAccount,
+} from "@/components/holdings/holdingModel";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -34,6 +41,14 @@ export function AccountDetailPage() {
       queryClient.invalidateQueries({ queryKey: ["holdings"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setValAmount("");
+    },
+  });
+
+  const autoValMut = useMutation({
+    mutationFn: () => finosApi.autoValuation(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["holdings"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
 
@@ -75,12 +90,18 @@ export function AccountDetailPage() {
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>
-        <div>
-          <h1 className="text-2xl font-medium tracking-tight">{account.nickname}</h1>
+        <BankBadge institution={account.institution} />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-medium tracking-tight truncate">{account.nickname}</h1>
           <p className="text-xs text-secondary">
             {account.institution ? `${account.institution} · ` : ""}
             {formatHoldingType(account.holding_type)}
+            {maskedAccount(account.metadata) ? ` · ${maskedAccount(account.metadata)}` : ""}
           </p>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <EditHoldingButton holding={account} alwaysVisible />
+          <DeleteHoldingButton holding={account} alwaysVisible />
         </div>
       </div>
 
@@ -134,7 +155,77 @@ export function AccountDetailPage() {
             >
               {valuationMut.isPending ? "Updating..." : "Update balance"}
             </button>
+            {(account.holding_type === "gold" || account.holding_type === "nps") && (
+              <button
+                type="button"
+                disabled={autoValMut.isPending}
+                onClick={() => autoValMut.mutate()}
+                className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover text-xs font-medium"
+              >
+                {autoValMut.isPending ? "Pricing..." : "Auto-price live"}
+              </button>
+            )}
           </form>
+
+          {(() => {
+            const m = (account.metadata ?? {}) as Record<string, unknown>;
+            const util =
+              account.holding_type === "credit_card"
+                ? creditUtilization(account.current_balance, m)
+                : null;
+            const rows: { label: string; value: React.ReactNode }[] = [];
+            if (m.ifsc_code) rows.push({ label: "IFSC", value: <span className="font-mono">{String(m.ifsc_code)}</span> });
+            if (m.account_number)
+              rows.push({
+                label: "Account number",
+                value: <span className="font-mono">•••• {String(m.account_number).slice(-4)}</span>,
+              });
+            if (m.statement_day)
+              rows.push({ label: "Statement day", value: String(m.statement_day) });
+            if (m.due_days_after_statement)
+              rows.push({ label: "Payment due", value: `${m.due_days_after_statement} days after statement` });
+            if (m.principal_amount)
+              rows.push({ label: "Principal", value: formatCurrency(String(m.principal_amount)) });
+            if (m.interest_rate)
+              rows.push({ label: "Interest rate", value: `${m.interest_rate}% p.a.` });
+            if (m.maturity_date)
+              rows.push({ label: "Matures", value: formatDate(String(m.maturity_date)) });
+            if (m.opening_date)
+              rows.push({ label: "Opened", value: formatDate(String(m.opening_date)) });
+            if (m.scheme_code)
+              rows.push({ label: "Scheme code", value: <span className="font-mono">{String(m.scheme_code)}</span> });
+            if (m.tier) rows.push({ label: "Tier", value: String(m.tier) });
+            if (m.quantity_grams)
+              rows.push({ label: "Quantity", value: `${Number(m.quantity_grams).toFixed(4)} g` });
+            if (m.purity) rows.push({ label: "Purity", value: String(m.purity) });
+            if (m.platform) rows.push({ label: "Platform", value: String(m.platform) });
+
+            if (!util && rows.length === 0) return null;
+
+            return (
+              <div className="pt-3 border-t border-divider space-y-2">
+                {util && (
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px] text-secondary">
+                      <span>{util.pct.toFixed(1)}% utilized</span>
+                      <span>Limit {formatCurrency(util.limit)}</span>
+                    </div>
+                    <Progress value={util.pct} tone="auto" />
+                  </div>
+                )}
+                {rows.length > 0 && (
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                    {rows.map((r) => (
+                      <React.Fragment key={r.label}>
+                        <span className="text-secondary">{r.label}</span>
+                        <span className="text-right font-medium text-primary">{r.value}</span>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </Card>
 
         {/* Statement Upload */}
@@ -154,6 +245,12 @@ export function AccountDetailPage() {
             />
           </label>
           {uploadMsg && <div className="text-xs text-secondary">{uploadMsg}</div>}
+          <Link
+            to="/settings?tab=ingest"
+            className="block text-center text-[11px] text-secondary hover:text-primary underline"
+          >
+            Or use the full upload flow →
+          </Link>
         </Card>
       </div>
 

@@ -1,0 +1,251 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { Wallet, CreditCard, Landmark, Boxes } from "lucide-react";
+import { finosApi } from "@/api/client";
+import type { HoldingRead } from "@/api/types";
+import { Card } from "@/components/ds/Card";
+import { BankBadge } from "@/components/ds/BankBadge";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { maskedAccount } from "@/components/holdings/holdingModel";
+import { formatCurrency, formatDate, toNumber } from "@/lib/format";
+import { cn } from "@/lib/cn";
+
+function Group({
+  icon,
+  label,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-1.5 px-1">
+        <span className="text-secondary">{icon}</span>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">
+          {label}
+        </p>
+      </div>
+      <div className="divide-y divide-divider">{children}</div>
+    </div>
+  );
+}
+
+function AccountRow({
+  account,
+  owed,
+  lastPaid,
+}: {
+  account: HoldingRead;
+  owed: boolean;
+  lastPaid?: { amount: string; paid_at: string } | null;
+}) {
+  const masked = maskedAccount(account.metadata);
+  const balance = account.current_balance;
+
+  return (
+    <div className="flex items-center justify-between gap-3 py-2.5">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <BankBadge institution={account.institution} />
+        <div className="min-w-0">
+          <p className="text-sm font-medium truncate">{account.nickname}</p>
+          {masked && <p className="text-[11px] text-secondary font-mono">{masked}</p>}
+        </div>
+      </div>
+      <div className="text-right shrink-0">
+        {balance !== null ? (
+          <>
+            <p
+              className={cn(
+                "text-sm font-semibold tabular-nums",
+                owed && "text-destructive"
+              )}
+              data-privacy
+            >
+              {formatCurrency(balance, account.currency)}
+            </p>
+            {account.balance_as_of && (
+              <p className="text-[10px] text-secondary">
+                {formatDate(account.balance_as_of, "short")}
+              </p>
+            )}
+            {lastPaid && (
+              <p className="text-[10px] text-success">
+                Paid {formatCurrency(lastPaid.amount)} · {formatDate(lastPaid.paid_at, "short")}
+              </p>
+            )}
+          </>
+        ) : (
+          <Link to="/settings?tab=ingest" className="text-[11px] text-info hover:underline">
+            Upload →
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function NetWorthPanel() {
+  const { data: summary } = useQuery({
+    queryKey: ["dashboard", "summary"],
+    queryFn: finosApi.dashboardSummary,
+  });
+  const { data: bills = [] } = useQuery({
+    queryKey: ["bills"],
+    queryFn: () => finosApi.bills(),
+  });
+
+  if (!summary) {
+    return (
+      <Card className="p-8 text-center text-sm text-secondary">
+        Loading net worth…
+      </Card>
+    );
+  }
+
+  const accounts = summary.accounts;
+  const bank = accounts.filter((a) =>
+    ["savings_account", "current_account"].includes(a.holding_type)
+  );
+  const fds = accounts.filter((a) => a.holding_type === "fd");
+  const other = accounts.filter((a) => a.holding_type === "other");
+  const cards = accounts.filter((a) => a.holding_type === "credit_card");
+
+  const sum = (list: HoldingRead[]) =>
+    list.reduce((s, a) => s + (a.current_balance ? toNumber(a.current_balance) : 0), 0);
+
+  const totalBank = sum(bank);
+  const totalFD = sum(fds);
+  const totalOther = sum(other);
+  const totalOutstanding = sum(cards);
+  const totalInvestments = toNumber(summary.total_investments);
+  const netWorth = toNumber(summary.net_worth);
+
+  // A card's statement balance stays until the next statement; only flag red
+  // while that statement's bill is actually open.
+  const accountsWithOpenBill = new Set(
+    bills
+      .filter(
+        (b) =>
+          b.display_status !== "paid" &&
+          b.display_status !== "dismissed" &&
+          b.account_id
+      )
+      .map((b) => b.account_id)
+  );
+  const lastPaidByAccount = new Map<string, { amount: string; paid_at: string }>();
+  for (const b of bills) {
+    if (b.display_status !== "paid" || !b.account_id || !b.paid_at) continue;
+    const existing = lastPaidByAccount.get(b.account_id);
+    if (!existing || b.paid_at > existing.paid_at) {
+      lastPaidByAccount.set(b.account_id, { amount: b.amount_due, paid_at: b.paid_at });
+    }
+  }
+
+  const chips = [
+    { label: "Bank Accounts", value: totalBank, show: totalBank > 0 },
+    { label: "Fixed Deposits", value: totalFD, show: totalFD > 0 },
+    { label: "Investments", value: totalInvestments, show: totalInvestments > 0, link: "/portfolio" },
+    { label: "Other", value: totalOther, show: totalOther > 0 },
+    { label: "Outstanding", value: totalOutstanding, show: totalOutstanding > 0, negative: true },
+  ].filter((c) => c.show);
+
+  const hasAccounts = accounts.length > 0;
+
+  return (
+    <div className="space-y-6">
+      <Card className="p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-divider">
+          <div>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+              Net Worth
+            </p>
+            <p className="text-3xl font-semibold tabular-nums mt-0.5" data-privacy>
+              {formatCurrency(netWorth)}
+            </p>
+            {summary.net_worth_synced_at && (
+              <p className="text-[11px] text-secondary mt-0.5">
+                Updated {formatDate(summary.net_worth_synced_at, "short")}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-right">
+            {chips.map((c) =>
+              c.link ? (
+                <Link key={c.label} to={c.link}>
+                  <p className="text-[11px] text-secondary">{c.label}</p>
+                  <p className="text-sm font-semibold text-success">{formatCurrency(c.value)}</p>
+                </Link>
+              ) : (
+                <div key={c.label}>
+                  <p className="text-[11px] text-secondary">{c.label}</p>
+                  <p
+                    className={cn(
+                      "text-sm font-semibold",
+                      c.negative ? "text-destructive" : "text-success"
+                    )}
+                    data-privacy
+                  >
+                    {formatCurrency(c.value)}
+                  </p>
+                </div>
+              )
+            )}
+          </div>
+        </div>
+
+        {!hasAccounts ? (
+          <EmptyState
+            title="No accounts yet"
+            description="Add bank accounts and investments to compute your net worth."
+            action={
+              <Link
+                to="/accounts"
+                className="inline-flex px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium"
+              >
+                Add an account
+              </Link>
+            }
+          />
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2">
+            {bank.length > 0 && (
+              <Group icon={<Wallet className="w-3.5 h-3.5" />} label="Bank Accounts">
+                {bank.map((a) => (
+                  <AccountRow key={a.id} account={a} owed={false} />
+                ))}
+              </Group>
+            )}
+            {fds.length > 0 && (
+              <Group icon={<Landmark className="w-3.5 h-3.5" />} label="Fixed Deposits">
+                {fds.map((a) => (
+                  <AccountRow key={a.id} account={a} owed={false} />
+                ))}
+              </Group>
+            )}
+            {cards.length > 0 && (
+              <Group icon={<CreditCard className="w-3.5 h-3.5" />} label="Credit Cards">
+                {cards.map((a) => (
+                  <AccountRow
+                    key={a.id}
+                    account={a}
+                    owed={accountsWithOpenBill.has(a.id)}
+                    lastPaid={lastPaidByAccount.get(a.id) ?? null}
+                  />
+                ))}
+              </Group>
+            )}
+            {other.length > 0 && (
+              <Group icon={<Boxes className="w-3.5 h-3.5" />} label="Other">
+                {other.map((a) => (
+                  <AccountRow key={a.id} account={a} owed={false} />
+                ))}
+              </Group>
+            )}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

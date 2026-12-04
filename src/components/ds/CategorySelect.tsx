@@ -1,25 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, CircleDashed } from "lucide-react";
+import { categoryColor } from "@/lib/categories";
 import { cn } from "@/lib/cn";
-
-const DOT_COLORS = [
-  "#2E90FA",
-  "#12B76A",
-  "#F79009",
-  "#7A5AF8",
-  "#EE46BC",
-  "#06AED4",
-  "#EF4444",
-  "#14B8A6",
-];
-
-function categoryColor(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = (hash * 31 + name.charCodeAt(i)) | 0;
-  }
-  return DOT_COLORS[Math.abs(hash) % DOT_COLORS.length];
-}
 
 export function CategorySelect({
   value,

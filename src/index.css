@@ -14,8 +14,8 @@
   --color-container-inset-hover: #f4f4f5;
 
   --color-text-primary: #101828;
-  --color-text-secondary: #667085;
-  --color-text-subdued: #9ca3af;
+  --color-text-secondary: #5d6b82;
+  --color-text-subdued: #7d879a;
   --color-text-inverse: #ffffff;
 
   --color-divider: rgba(16, 24, 40, 0.12);
@@ -31,38 +31,78 @@
   --shadow-border-xs: 0 1px 2px rgba(16, 24, 40, 0.035), 0 0 0 1px rgba(16, 24, 40, 0.055);
   --shadow-border-sm: 0 5px 16px rgba(16, 24, 40, 0.055), 0 0 0 1px rgba(16, 24, 40, 0.055);
   --shadow-border-md: 0 18px 48px rgba(16, 24, 40, 0.13), 0 0 0 1px rgba(16, 24, 40, 0.065);
+
+  /* RGB channels let Tailwind build true alpha variants (bg-container/90,
+     ring-primary/20). Without these, "color/opacity" utilities on design tokens
+     compile to nothing and silently fall back to opaque or transparent. */
+  --rgb-surface: 245 246 248;
+  --rgb-surface-hover: 238 241 245;
+  --rgb-surface-inset: 237 240 244;
+  --rgb-container: 255 255 255;
+  --rgb-container-hover: 249 250 251;
+  --rgb-container-inset: 250 250 250;
+  --rgb-container-inset-hover: 244 244 245;
+  --rgb-text-primary: 16 24 40;
+  --rgb-text-secondary: 93 107 130;
+  --rgb-text-subdued: 125 135 154;
+  --rgb-text-inverse: 255 255 255;
+  --rgb-divider: 16 24 40;
+  --rgb-success: 7 140 82;
+  --rgb-destructive: 225 45 57;
+  --rgb-warning: 217 119 6;
+  --rgb-info: 37 99 235;
+  --rgb-accent: 16 126 96;
 }
 
 [data-theme="dark"] {
-  /* AMOLED canvas with deliberately separated charcoal surfaces */
-  --color-surface: #000000;
-  --color-surface-hover: #171717;
-  --color-surface-inset: #101010;
+  /* Near-black canvas with subtly lifted charcoal cards. Elevation is expressed
+     by surface value, not outlines, so panels read as layered rather than boxed. */
+  --color-surface: #050506;
+  --color-surface-hover: #17171a;
+  --color-surface-inset: #101012;
 
-  --color-container: #080808;
-  --color-container-hover: #141414;
-  --color-container-inset: #111111;
-  --color-container-inset-hover: #1b1b1b;
+  --color-container: #0d0d0f;
+  --color-container-hover: #17171a;
+  --color-container-inset: #141417;
+  --color-container-inset-hover: #1d1d21;
 
-  --color-text-primary: #f5f5f5;
-  --color-text-secondary: #b4b4b4;
-  --color-text-subdued: #858585;
-  --color-text-inverse: #000000;
+  --color-text-primary: #f4f4f5;
+  --color-text-secondary: #a7a7b0;
+  --color-text-subdued: #76767f;
+  --color-text-inverse: #050506;
 
-  /* Stronger neutral boundaries: visible on OLED without looking outlined */
-  --color-divider: rgba(255, 255, 255, 0.13);
-  --color-border-primary: rgba(255, 255, 255, 0.25);
-  --color-border-secondary: rgba(255, 255, 255, 0.17);
-  --color-border-subdued: rgba(255, 255, 255, 0.11);
+  /* Hairlines stay quiet; only focus and hover warrant stronger contrast. */
+  --color-divider: rgba(255, 255, 255, 0.075);
+  --color-border-primary: rgba(255, 255, 255, 0.20);
+  --color-border-secondary: rgba(255, 255, 255, 0.11);
+  --color-border-subdued: rgba(255, 255, 255, 0.06);
 
-  --color-success: #32d583;
-  --color-destructive: #ff7770;
-  --color-warning: #fdb022;
-  --color-info: #66baff;
+  --color-success: #34d399;
+  --color-destructive: #fb7185;
+  --color-warning: #fbbf24;
+  --color-info: #60a5fa;
 
-  --shadow-border-xs: 0 0 0 1px rgba(255, 255, 255, 0.10);
-  --shadow-border-sm: 0 5px 18px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.14);
-  --shadow-border-md: 0 18px 44px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.17);
+  --shadow-border-xs: 0 0 0 1px rgba(255, 255, 255, 0.055);
+  --shadow-border-sm: 0 8px 26px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.075);
+  --shadow-border-md: 0 28px 64px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.085);
+
+  --rgb-surface: 5 5 6;
+  --rgb-surface-hover: 23 23 26;
+  --rgb-surface-inset: 16 16 18;
+  --rgb-container: 13 13 15;
+  --rgb-container-hover: 23 23 26;
+  --rgb-container-inset: 20 20 23;
+  --rgb-container-inset-hover: 29 29 33;
+  --rgb-text-primary: 244 244 245;
+  --rgb-text-secondary: 167 167 176;
+  --rgb-text-subdued: 118 118 127;
+  --rgb-text-inverse: 5 5 6;
+  --rgb-divider: 255 255 255;
+  --rgb-success: 52 211 153;
+  --rgb-destructive: 251 113 133;
+  --rgb-warning: 251 191 36;
+  --rgb-info: 96 165 250;
+  --rgb-accent: 52 211 153;
 }
 
 @layer base {
@@ -71,6 +111,18 @@
     background-color: var(--color-surface);
     color: var(--color-text-primary);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "ss01" 1, "cv01" 1, "cv11" 1;
+  }
+
+  /* Optical sizing for display headings: tighter tracking and weight create
+     hierarchy without shouting. */
+  h1 {
+    letter-spacing: -0.022em;
+  }
+  h2,
+  h3 {
+    letter-spacing: -0.012em;
   }
 }
 
@@ -143,12 +195,21 @@ button, a { outline-offset: 3px; }
 }
 .finos-card {
   border: 1px solid var(--color-border-subdued);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
   transition: border-color var(--motion-base) var(--ease-premium),
     box-shadow var(--motion-base) var(--ease-premium), transform var(--motion-base) var(--ease-premium);
 }
+[data-theme="dark"] .finos-card {
+  border-color: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.02) inset;
+}
 @media (hover: hover) and (pointer: fine) {
-  .finos-card:hover { border-color: var(--color-border-secondary); box-shadow: var(--shadow-border-sm); }
-
+  .finos-lift:hover {
+    border-color: var(--color-border-secondary);
+    box-shadow: var(--shadow-border-sm);
+    transform: translateY(-1px);
+  }
+  .finos-card-interactive:hover { border-color: var(--color-border-secondary); }
 }
 .finos-interactive { transition: color var(--motion-fast) ease, background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease; }
 .finos-interactive:active { transform: none; }

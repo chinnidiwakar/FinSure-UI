@@ -4,6 +4,7 @@ import {
   effectiveCategory,
   filterByPeriod,
   groupHoldings,
+  normalizeMonthlySpend,
   normalizeNetWorthSeries,
 } from "./adapters";
 import type { HoldingRead, TransactionRead } from "./types";
@@ -104,5 +105,57 @@ describe("FinOS Adapters & Formatters", () => {
   it("formats INR currency with Indian numbering and compact suffixes", () => {
     expect(formatCurrency(125000, "INR")).toContain("1,25,000");
     expect(formatCurrency(250000, "INR", { compact: true })).toBe("₹2.50L");
+  });
+
+  it("filterByPeriod does not overflow on month-end dates", () => {
+    // Regress: setMonth from Mar 31 rolled forward to Mar 3, dropping all of
+    // February from the 1M window and leaving a ~28-day gap.
+    const series = [
+      { date: "2026-01-31", net_worth: 1, total_assets: 1, total_liabilities: 0 },
+      { date: "2026-02-28", net_worth: 2, total_assets: 2, total_liabilities: 0 },
+      { date: "2026-03-31", net_worth: 3, total_assets: 3, total_liabilities: 0 },
+    ];
+    const kept = filterByPeriod(series, "1M").map((p) => p.date);
+    expect(kept).toContain("2026-02-28");
+    expect(kept).toContain("2026-03-31");
+  });
+
+  it("filterByPeriod 3M from a 31-day month keeps the prior quarter", () => {
+    const series = [
+      { date: "2025-12-31", net_worth: 1, total_assets: 1, total_liabilities: 0 },
+      { date: "2026-01-01", net_worth: 1, total_assets: 1, total_liabilities: 0 },
+      { date: "2026-03-31", net_worth: 1, total_assets: 1, total_liabilities: 0 },
+    ];
+    const kept = filterByPeriod(series, "3M").map((p) => p.date);
+    // 3M back from 2026-03-31 must be 2025-12-31, so the 2025-12-31 point is
+    // still inside the window (the buggy setMonth landed on 2026-01-03).
+    expect(kept).toContain("2025-12-31");
+  });
+
+  it("normalizeMonthlySpend reads backend `total` as expenses", () => {
+    // Regress: widget only read total_spend/spend, so expense bars were 0.
+    const points = [
+      { month: "2026-03", total: "-125000.00", income: "200000.00", txn_count: 12 },
+      { month: "2026-04", total: "80000.00", income: "150000.00", txn_count: 9 },
+    ];
+    const series = normalizeMonthlySpend(points);
+    expect(series).toEqual([
+      { month: "2026-03", income: 200000, expenses: 125000 },
+      { month: "2026-04", income: 150000, expenses: 80000 },
+    ]);
+  });
+
+  it("normalizeMonthlySpend honors the months window", () => {
+    const points = Array.from({ length: 12 }, (_, i) => ({
+      month: `2025-${String(i + 1).padStart(2, "0")}`,
+      total: "1000",
+      income: "2000",
+      txn_count: 1,
+    }));
+
+    expect(normalizeMonthlySpend(points, 3)).toHaveLength(3);
+    expect(normalizeMonthlySpend(points, 3)[0].month).toBe("2025-10");
+    // 0 (ALL) keeps every point.
+    expect(normalizeMonthlySpend(points, 0)).toHaveLength(12);
   });
 });

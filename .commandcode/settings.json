@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(dir:*)",
+      "Shell(git:*)",
+      "Shell(python -m pytest --version 2>&1; echo \"---\"; python -c \"import parsers; print('parsers ok')\" 2>&1)",
+      "Shell(python -c \"import parsers; print('parsers ok')\" 2>&1; echo \"exit=$LASTEXITCODE\")",
+      "Shell(python -m pytest tests/parsers/ -q 2 >& 1)",
+      "Shell(python -m pytest tests/parsers/ -q --no-header 2>&1)",
+      "Shell(type:*)",
+      "powershell",
+      "Shell(python \"C:\\Users\\Chinni\\AppData\\Local\\Temp\\commandcode\\C--Users-Chinni-Desktop-FinSure-finsure-ui\\f945ff2e-e1cc-43b2-a3e2-b60e7cbfd825\\scratchpad\\probe.py\" 2>&1)",
+      "Shell(node \"C:\\Users\\Chinni\\AppData\\Local\\Temp\\commandcode\\C--Users-Chinni-Desktop-FinSure-finsure-ui\\f945ff2e-e1cc-43b2-a3e2-b60e7cbfd825\\scratchpad\\probe2.js\")",
+      "Shell(npx vitest run src/api/probe_scratch.test.ts --reporter=verbose 2>&1)",
+      "Shell(Remove-Item:*)",
+      "Shell(npx tsc --noEmit 2>&1)",
+      "Shell(npx vitest run --reporter=dot 2>&1)",
+      "Shell(npm:*)",
+      "Shell(Select-String:*)",
+      "Shell(Select-Object:*)"
+    ],
+    "deny": [],
+    "defaultMode": "default"
+  }
+}

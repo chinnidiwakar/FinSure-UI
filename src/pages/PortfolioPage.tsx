@@ -1,25 +1,179 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import { RefreshCw, Upload, Plus } from "lucide-react";
 import { finosApi } from "@/api/client";
 import { formatHoldingType } from "@/api/adapters";
-import { Card, InsetWell, InsetCard } from "@/components/ds/Card";
-import { Badge } from "@/components/ds/Badge";
-import { formatCurrency, formatDate, formatPercent } from "@/lib/format";
+import { Card, InsetWell, InsetCard, PastelAvatar, SureWellTable } from "@/components/ds/Card";
+import { SegmentedTabs } from "@/components/ds/Tabs";
+import { PageHeader } from "@/components/ds/PageHeader";
+import { EmptyState, ScrollHint } from "@/components/ds/EmptyState";
+import { AddHoldingButton, EditHoldingButton, DeleteHoldingButton } from "@/components/holdings/HoldingActions";
+import { buildGoldLedger } from "@/components/holdings/goldLedger";
+import { formatCurrency, formatDate, formatPercent, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
+const ASSET_CLASS_LABEL: Record<string, string> = {
+  E: "Equity (E)",
+  C: "Corporate Bonds (C)",
+  G: "Govt Securities (G)",
+  A: "Alternative (A)",
+};
+
+const MF_SUBTYPE_ORDER = ["Equity", "Liquid / Debt", "Gold", "Hybrid", "International", "Index", "Other"];
+
+/** Small uppercase section rule used across the portfolio. */
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-subdued px-0.5">
+      {children}
+    </p>
+  );
+}
+
 export function PortfolioPage() {
+  const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialSection = searchParams.get("tab");
+  const [section, setSection] = useState<"all" | "ppf" | "nps" | "gold">(
+    initialSection === "ppf" || initialSection === "nps" || initialSection === "gold"
+      ? initialSection
+      : "all"
+  );
   const [typeFilter, setTypeFilter] = useState<string>("all");
+
+  useEffect(() => {
+    const urlTab = searchParams.get("tab");
+    if ((urlTab === "ppf" || urlTab === "nps" || urlTab === "gold" || urlTab === "all") && urlTab !== section) {
+      setSection(urlTab);
+    }
+  }, [searchParams]);
+
+  const changeSection = (next: "all" | "ppf" | "nps" | "gold") => {
+    setSection(next);
+    setStatusMsg(null);
+    setErrorMsg(null);
+    const params = new URLSearchParams(searchParams);
+    params.set("tab", next);
+    setSearchParams(params, { replace: true });
+  };
+
+  // NPS state
+  const [npsPassword, setNpsPassword] = useState("");
+  // PPF state
+  const [ppfPassword, setPpfPassword] = useState("");
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Gold add-purchase state
+  const [buyForId, setBuyForId] = useState<string | null>(null);
+  const [buyGrams, setBuyGrams] = useState("");
+  const [buyCost, setBuyCost] = useState("");
 
   const { data: portfolio, isLoading } = useQuery({
     queryKey: ["investments", "portfolio"],
     queryFn: finosApi.portfolio,
   });
 
+  const { data: allHoldings = [] } = useQuery({
+    queryKey: ["holdings"],
+    queryFn: () => finosApi.holdings(false),
+  });
+
+  const { data: rates } = useQuery({
+    queryKey: ["holdings", "metals", "rates"],
+    queryFn: finosApi.metalsRates,
+    enabled: section === "gold",
+    staleTime: 60_000,
+  });
+
+  const invalidatePortfolio = () => {
+    queryClient.invalidateQueries({ queryKey: ["investments"] });
+    queryClient.invalidateQueries({ queryKey: ["holdings"] });
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+  };
+
+  const npsRefreshMut = useMutation({
+    mutationFn: finosApi.npsRefreshAll,
+    onSuccess: (res) => {
+      setErrorMsg(null);
+      setStatusMsg(`Refreshed live NAVs from npsnav.in for ${res.updated} scheme(s).`);
+      invalidatePortfolio();
+    },
+    onError: (err: Error) => setErrorMsg(err.message),
+  });
+
+  const npsUploadMut = useMutation({
+    mutationFn: (file: File) => finosApi.npsUploadStatement(file, npsPassword || undefined),
+    onSuccess: (res) => {
+      setErrorMsg(null);
+      setNpsPassword("");
+      setStatusMsg(
+        `Synced ${res.schemes_count} scheme(s) for PRAN ••••${res.pran_last4} (${res.tier}) as of ${res.as_of}.`
+      );
+      invalidatePortfolio();
+    },
+    onError: (err: Error) => setErrorMsg(err.message),
+  });
+
+  const ppfUploadMut = useMutation({
+    mutationFn: (file: File) => finosApi.syncPpfStatement(file, ppfPassword || undefined),
+    onSuccess: (res) => {
+      setErrorMsg(null);
+      setPpfPassword("");
+      setStatusMsg(
+        `Synced ${res.rows_synced} statement row(s) into your PPF holding (${res.created ? "created new" : "updated existing"}). Closing balance ${formatCurrency(res.closing_balance)} as of ${res.as_of}.`
+      );
+      invalidatePortfolio();
+    },
+    onError: (err: Error) => setErrorMsg(err.message),
+  });
+
+  const goldUploadMut = useMutation({
+    mutationFn: (file: File) => finosApi.goldUploadInvoice(file),
+    onSuccess: (res) => {
+      setErrorMsg(null);
+      if (res.status === "duplicate") {
+        setStatusMsg(`Invoice ${res.invoice_no} already imported.`);
+      } else {
+        setStatusMsg(
+          `Imported ${res.grams}g ${res.metal ?? "gold"} (${formatCurrency(res.invested ?? 0)}) from invoice ${res.invoice_no}.`
+        );
+      }
+      invalidatePortfolio();
+    },
+    onError: (err: Error) => setErrorMsg(err.message),
+  });
+
+  const autoValMut = useMutation({
+    mutationFn: (id: string) => finosApi.autoValuation(id),
+    onSuccess: () => {
+      setErrorMsg(null);
+      setStatusMsg("Updated to latest live market rate.");
+      invalidatePortfolio();
+    },
+    onError: (err: Error) => setErrorMsg(err.message),
+  });
+
+  const addPurchaseMut = useMutation({
+    mutationFn: ({ id, grams, cost }: { id: string; grams: number; cost: number }) =>
+      finosApi.goldAddPurchase(id, { grams, total_cost_inr: cost }),
+    onSuccess: () => {
+      setErrorMsg(null);
+      setBuyForId(null);
+      setBuyGrams("");
+      setBuyCost("");
+      setStatusMsg("Added purchase lot and updated valuation.");
+      invalidatePortfolio();
+    },
+    onError: (err: Error) => setErrorMsg(err.message),
+  });
+
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="h-36 rounded-xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
-        <div className="h-72 rounded-xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
+        <div className="h-36 rounded-2xl bg-container shadow-border-xs animate-pulse" />
+        <div className="h-72 rounded-2xl bg-container shadow-border-xs animate-pulse" />
       </div>
     );
   }
@@ -31,148 +185,855 @@ export function PortfolioPage() {
     (h) => typeFilter === "all" || h.holding_type === typeFilter
   );
 
+  const npsHoldings = allHoldings.filter((h) => h.holding_type === "nps" && h.is_active);
+  const goldHoldings = allHoldings.filter((h) => h.holding_type === "gold" && h.is_active);
+  const ppfHoldings = allHoldings.filter((h) => h.holding_type === "ppf" && h.is_active);
+
+  const ppfCurrent = ppfHoldings.reduce((s, h) => s + toNumber(h.current_balance), 0);
+
+  const npsCurrent = npsHoldings.reduce((s, h) => s + toNumber(h.current_balance), 0);
+  const npsInvested = npsHoldings.reduce(
+    (s, h) => s + toNumber((h.metadata?.invested_value as number | string) ?? 0),
+    0
+  );
+  const npsPnl = npsCurrent - npsInvested;
+
+  const byAssetClass: Record<string, number> = {};
+  for (const h of npsHoldings) {
+    const ac = String(h.metadata?.asset_class ?? "").toUpperCase();
+    const val = toNumber(h.current_balance);
+    if (ac && val > 0) byAssetClass[ac] = (byAssetClass[ac] ?? 0) + val;
+  }
+
+  const goldCurrent = goldHoldings.reduce((s, h) => s + toNumber(h.current_balance), 0);
+  const goldInvested = goldHoldings.reduce(
+    (s, h) => s + toNumber((h.metadata?.invested_value as number | string) ?? 0),
+    0
+  );
+  const goldPnl = goldCurrent - goldInvested;
+
+  const handleFile = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    cb: (file: File) => void
+  ) => {
+    const f = e.target.files?.[0];
+    if (f) cb(f);
+    e.target.value = "";
+  };
+
   return (
-    <div className="space-y-6 finos-page-enter">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-medium tracking-tight">Portfolio</h1>
-          <p className="text-sm text-secondary">
-            Stocks, mutual funds, ETFs, NPS, EPF, PPF, and gold
-          </p>
-        </div>
-        {portfolio.last_synced_at && (
-          <span className="text-xs text-subdued">
-            Last synced {formatDate(portfolio.last_synced_at)}
-          </span>
-        )}
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Portfolio"
+        description="Stocks, mutual funds, ETFs, NPS, EPF, PPF, and precious metals."
+        actions={
+          <SegmentedTabs
+            value={section}
+            onChange={changeSection}
+            items={[
+              { id: "all", label: "All Holdings" },
+              { id: "ppf", label: "PPF" },
+              { id: "nps", label: "NPS" },
+              { id: "gold", label: "Gold & Silver" },
+            ]}
+          />
+        }
+      />
 
-      {/* Summary Cards */}
-      <InsetWell className="grid grid-cols-1 sm:grid-cols-3 gap-1">
-        <InsetCard className="p-4">
-          <div className="text-xs text-secondary">Current Value</div>
-          <div className="mt-1 text-2xl font-medium tabular-nums" data-privacy>
-            {formatCurrency(portfolio.total_current)}
-          </div>
-        </InsetCard>
-        <InsetCard className="p-4">
-          <div className="text-xs text-secondary">Total Invested</div>
-          <div className="mt-1 text-2xl font-medium tabular-nums" data-privacy>
-            {formatCurrency(portfolio.total_invested)}
-          </div>
-        </InsetCard>
-        <InsetCard className="p-4">
-          <div className="text-xs text-secondary">Total Return</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span
+      {statusMsg && (
+        <Card className="p-3.5 text-xs text-success bg-emerald-500/5 border border-emerald-500/20">
+          {statusMsg}
+        </Card>
+      )}
+      {errorMsg && (
+        <Card className="p-3.5 text-xs text-destructive bg-red-500/5 border border-red-500/20">
+          {errorMsg}
+        </Card>
+      )}
+
+      {section === "all" && (
+        <>
+          <InsetWell className="grid grid-cols-2 sm:grid-cols-4 gap-1">
+            <InsetCard className="p-4">
+              <div className="text-xs text-secondary">Invested</div>
+              <div className="mt-1 text-xl font-semibold tabular-nums" data-privacy>
+                {formatCurrency(portfolio.total_invested)}
+              </div>
+              <div className="text-[10px] text-subdued mt-0.5">Cost basis on file</div>
+            </InsetCard>
+            <InsetCard className="p-4">
+              <div className="text-xs text-secondary">Current Value</div>
+              <div className="mt-1 text-xl font-semibold tabular-nums" data-privacy>
+                {formatCurrency(portfolio.total_current)}
+              </div>
+              <div className="text-[10px] text-subdued mt-0.5">All holdings</div>
+            </InsetCard>
+            <InsetCard className="p-4">
+              <div className="text-xs text-secondary">Total P&amp;L</div>
+              <div
+                className={cn(
+                  "mt-1 text-xl font-semibold tabular-nums",
+                  isPositive ? "text-success" : "text-destructive"
+                )}
+                data-privacy
+              >
+                {formatCurrency(portfolio.total_pnl, "INR", { showSign: true })}
+              </div>
+              <div className="text-[10px] text-subdued mt-0.5">Tracked investments</div>
+            </InsetCard>
+            <InsetCard className="p-4">
+              <div className="text-xs text-secondary">Returns</div>
+              <div
+                className={cn(
+                  "mt-1 text-xl font-semibold tabular-nums",
+                  isPositive ? "text-success" : "text-destructive"
+                )}
+                data-privacy
+              >
+                {formatPercent(portfolio.total_pnl_pct)}
+              </div>
+              <div className="text-[10px] text-subdued mt-0.5">Tracked investments</div>
+            </InsetCard>
+          </InsetWell>
+
+          {(() => {
+            const tracked = portfolio.by_type.filter((t) => t.tracks_returns);
+            const balanceOnly = portfolio.by_type.filter((t) => !t.tracks_returns);
+            const activeSummary = portfolio.by_type.find((t) => t.holding_type === typeFilter);
+            return (
+              <>
+                {tracked.length > 0 && (
+                  <div className="space-y-2">
+                    <SectionLabel>Tracked returns</SectionLabel>
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                      {tracked.map((t) => {
+                        const pos = (t.pnl ?? 0) >= 0;
+                        return (
+                          <button
+                            key={t.holding_type}
+                            type="button"
+                            onClick={() => setTypeFilter(t.holding_type)}
+                            className={cn(
+                              "group text-left rounded-xl bg-container p-4 finos-card finos-lift",
+                              typeFilter === t.holding_type &&
+                                "border-accent/50 bg-container-hover"
+                            )}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-medium text-secondary">{t.label}</span>
+                              <span className="text-[10px] text-subdued tabular-nums">{t.count}</span>
+                            </div>
+                            <p className="mt-1.5 text-[15px] font-semibold tabular-nums" data-privacy>
+                              {formatCurrency(t.current)}
+                            </p>
+                            <p
+                              className={cn(
+                                "text-[11px] tabular-nums mt-0.5",
+                                pos ? "text-success" : "text-destructive"
+                              )}
+                            >
+                              {formatCurrency(t.pnl ?? 0, "INR", { showSign: true })}{" "}
+                              <span className="text-subdued">
+                                ({(t.pnl_pct ?? 0).toFixed(1)}%)
+                              </span>
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                {balanceOnly.length > 0 && (
+                  <div className="space-y-2">
+                    <SectionLabel>Balance only · no cost basis</SectionLabel>
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                      {balanceOnly.map((t) => (
+                        <button
+                          key={t.holding_type}
+                          type="button"
+                          onClick={() => setTypeFilter(t.holding_type)}
+                          className={cn(
+                            "group text-left rounded-xl bg-container p-4 finos-card finos-lift",
+                            typeFilter === t.holding_type &&
+                              "border-accent/50 bg-container-hover"
+                          )}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-medium text-secondary">{t.label}</span>
+                            <span className="text-[10px] text-subdued tabular-nums">{t.count}</span>
+                          </div>
+                          <p className="mt-1.5 text-[15px] font-semibold tabular-nums" data-privacy>
+                            {formatCurrency(t.current)}
+                          </p>
+                          <p className="text-[11px] text-subdued mt-0.5">Balance only</p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {activeSummary && typeFilter !== "all" && (
+                  <p className="text-xs text-secondary">
+                    Showing <span className="font-medium text-primary">{activeSummary.label}</span>
+                    {" · "}Current {formatCurrency(activeSummary.current)}
+                    {activeSummary.tracks_returns ? (
+                      <>
+                        {" "}
+                        · Invested {formatCurrency(activeSummary.invested)} ·{" "}
+                        <span
+                          className={
+                            (activeSummary.pnl ?? 0) >= 0 ? "text-success" : "text-destructive"
+                          }
+                        >
+                          {formatCurrency(activeSummary.pnl ?? 0, "INR", { showSign: true })} (
+                          {(activeSummary.pnl_pct ?? 0).toFixed(2)}%)
+                        </span>
+                      </>
+                    ) : (
+                      <span className="ml-1">· balance only</span>
+                    )}
+                  </p>
+                )}
+              </>
+            );
+          })()}
+
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setTypeFilter("all")}
               className={cn(
-                "text-2xl font-medium tabular-nums",
-                isPositive ? "text-success" : "text-destructive"
+                "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
+                typeFilter === "all"
+                  ? "bg-primary text-inverse"
+                  : "bg-container shadow-border-xs text-secondary hover:text-primary"
               )}
-              data-privacy
             >
-              {formatCurrency(portfolio.total_pnl, "INR", { showSign: true })}
-            </span>
-            <Badge variant={isPositive ? "success" : "destructive"}>
-              {formatPercent(portfolio.total_pnl_pct)}
-            </Badge>
+              All ({portfolio.holdings.length})
+            </button>
+            {portfolio.by_type.map((t) => (
+              <button
+                key={t.holding_type}
+                type="button"
+                onClick={() => setTypeFilter(t.holding_type)}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
+                  typeFilter === t.holding_type
+                    ? "bg-primary text-inverse"
+                    : "bg-container shadow-border-xs text-secondary hover:text-primary"
+                )}
+              >
+                {formatHoldingType(t.holding_type)} ({t.count})
+              </button>
+            ))}
           </div>
-        </InsetCard>
-      </InsetWell>
 
-      {/* Asset Type Filter */}
-      <div className="flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          onClick={() => setTypeFilter("all")}
-          className={cn(
-            "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
-            typeFilter === "all"
-              ? "bg-primary text-inverse"
-              : "bg-container shadow-border-xs text-secondary hover:text-primary"
-          )}
-        >
-          All ({portfolio.holdings.length})
-        </button>
-        {portfolio.by_type.map((t) => (
-          <button
-            key={t.holding_type}
-            type="button"
-            onClick={() => setTypeFilter(t.holding_type)}
-            className={cn(
-              "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
-              typeFilter === t.holding_type
-                ? "bg-primary text-inverse"
-                : "bg-container shadow-border-xs text-secondary hover:text-primary"
-            )}
-          >
-            {formatHoldingType(t.holding_type)} ({t.count})
-          </button>
-        ))}
-      </div>
-
-      {/* Holdings Table */}
-      <Card className="overflow-hidden">
-        <div className="hidden md:grid grid-cols-12 gap-3 px-4 py-2.5 bg-container-inset text-[11px] font-medium uppercase tracking-wider text-secondary">
-          <div className="col-span-4">Holding</div>
-          <div className="col-span-2">Type / Broker</div>
-          <div className="col-span-2 text-right">Qty / Avg</div>
-          <div className="col-span-2 text-right">Invested</div>
-          <div className="col-span-2 text-right">Current & P&L</div>
-        </div>
-
-        <div className="divide-y divide-divider">
           {holdings.length === 0 ? (
-            <div className="py-10 text-center text-xs text-secondary">
-              No holdings in this category.
+            <Card className="p-6">
+              <EmptyState
+                title="No holdings in this category"
+                description="Connect a broker or add a holding from Accounts."
+              />
+            </Card>
+          ) : typeFilter === "mutual_fund" ? (
+            <div className="space-y-4">
+              {(() => {
+                const groups: Record<string, typeof holdings> = {};
+                for (const h of holdings) {
+                  const key = h.subtype || "Other";
+                  (groups[key] ??= []).push(h);
+                }
+                const order = MF_SUBTYPE_ORDER.filter((k) => groups[k]).concat(
+                  Object.keys(groups).filter((k) => !MF_SUBTYPE_ORDER.includes(k))
+                );
+                return order.map((subtype) => (
+                  <div key={subtype} className="space-y-1.5">
+                    <SectionLabel>{subtype}</SectionLabel>
+                    <SureWellTable>
+                      {groups[subtype].map((h) => (
+                        <div
+                          key={h.id}
+                          id={`holding-${h.id}`}
+                          className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center text-[13px]"
+                        >
+                          <div className="md:col-span-4 flex items-center gap-2.5 min-w-0">
+                            <PastelAvatar label={h.trading_symbol || h.nickname} size="sm" />
+                            <div className="min-w-0">
+                              <div className="font-medium truncate">{h.trading_symbol || h.nickname}</div>
+                              <div className="text-[11px] text-subdued truncate">{h.nickname}</div>
+                            </div>
+                          </div>
+                          <div className="md:col-span-2 md:text-right text-xs tabular-nums text-secondary">
+                            {h.quantity > 0 ? h.quantity.toFixed(3) : "—"}
+                          </div>
+                          <div className="md:col-span-3 md:text-right tabular-nums" data-privacy>
+                            {formatCurrency(h.invested_value)}
+                          </div>
+                          <div className="md:col-span-3 md:text-right tabular-nums font-medium" data-privacy>
+                            {formatCurrency(h.current_value ?? h.invested_value)}
+                          </div>
+                        </div>
+                      ))}
+                    </SureWellTable>
+                  </div>
+                ));
+              })()}
             </div>
           ) : (
-            holdings.map((h) => {
-              const pnl = h.pnl ?? 0;
-              const pnlPct = h.pnl_pct ?? 0;
-              return (
+            <SureWellTable
+              header={
+                <div className="hidden md:grid grid-cols-12 items-center">
+                  <span className="col-span-4">Holding</span>
+                  <span className="col-span-2">Type / Broker</span>
+                  <span className="col-span-2 text-right">Qty / Avg</span>
+                  <span className="col-span-2 text-right">Invested</span>
+                  <span className="col-span-2 text-right">Current &amp; P&amp;L</span>
+                </div>
+              }
+            >
+              {holdings.map((h) => {
+                const pnl = h.pnl ?? 0;
+                const pnlPct = h.pnl_pct ?? 0;
+                const label = h.trading_symbol || h.nickname;
+                return (
+                  <div
+                    key={h.id}
+                    id={`holding-${h.id}`}
+                    className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center text-[13px] hover:bg-container-hover transition-colors scroll-mt-24"
+                  >
+                    <div className="md:col-span-4 flex items-center gap-2.5 min-w-0">
+                      <PastelAvatar label={label} size="sm" />
+                      <div className="min-w-0">
+                        <div className="font-medium text-primary truncate">{label}</div>
+                        {h.trading_symbol && (
+                          <div className="text-[11px] text-subdued truncate">{h.nickname}</div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="md:col-span-2 text-xs text-secondary truncate">
+                      {formatHoldingType(h.holding_type)}
+                      {h.broker ? ` · ${h.broker}` : ""}
+                    </div>
+                    <div className="md:col-span-2 md:text-right text-xs tabular-nums text-secondary">
+                      {h.quantity.toFixed(2)} @ {formatCurrency(h.average_price)}
+                    </div>
+                    <div className="md:col-span-2 md:text-right tabular-nums" data-privacy>
+                      {formatCurrency(h.invested_value)}
+                    </div>
+                    <div className="md:col-span-2 md:text-right">
+                      <div className="font-medium tabular-nums" data-privacy>
+                        {formatCurrency(h.current_value ?? h.invested_value)}
+                      </div>
+                      <div
+                        className={cn(
+                          "text-[11px] tabular-nums",
+                          pnl >= 0 ? "text-success" : "text-destructive"
+                        )}
+                      >
+                        {formatCurrency(pnl, "INR", { showSign: true, compact: true })} (
+                        {formatPercent(pnlPct)})
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </SureWellTable>
+          )}
+        </>
+      )}
+
+      {section === "ppf" && (
+        <div className="space-y-6">
+          <InsetWell className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+            <InsetCard className="p-4">
+              <div className="text-xs text-secondary">Total PPF Balance</div>
+              <div className="mt-1 text-2xl font-semibold tabular-nums" data-privacy>
+                {formatCurrency(ppfCurrent)}
+              </div>
+            </InsetCard>
+            <InsetCard className="p-4">
+              <div className="text-xs text-secondary">Accounts</div>
+              <div className="mt-1 text-2xl font-semibold tabular-nums">
+                {ppfHoldings.length}
+              </div>
+            </InsetCard>
+          </InsetWell>
+
+          <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-sm font-medium">PPF Statement Sync</div>
+              <p className="text-xs text-secondary">
+                Upload an HDFC PPF statement PDF (Net Banking → PPF → Statement). Matched
+                to your PPF holding by account number, created automatically if none exists.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="password"
+                value={ppfPassword}
+                onChange={(e) => setPpfPassword(e.target.value)}
+                placeholder="PDF password (if any)"
+                className="rounded-lg bg-surface border border-border-secondary px-3 py-1.5 text-xs w-40"
+              />
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium cursor-pointer hover:opacity-90">
+                <Upload className="w-3.5 h-3.5" />
+                {ppfUploadMut.isPending ? "Syncing..." : "Sync PPF Statement"}
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={(e) => handleFile(e, (f) => ppfUploadMut.mutate(f))}
+                  className="hidden"
+                />
+              </label>
+              <AddHoldingButton lockedType="ppf" label="Add PPF" />
+            </div>
+          </Card>
+
+          {ppfHoldings.length === 0 ? (
+            <Card className="p-6">
+              <EmptyState
+                title="No PPF holdings yet"
+                description="Upload a PPF statement to backfill balance history, or add one manually."
+              />
+            </Card>
+          ) : (
+            <SureWellTable>
+              {ppfHoldings.map((h) => (
                 <div
                   key={h.id}
-                  className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center text-xs hover:bg-container-hover transition-colors"
+                  id={`holding-${h.id}`}
+                  className="flex items-center justify-between gap-3 px-4 py-3 text-sm group"
                 >
-                  <div className="md:col-span-4 min-w-0">
-                    <div className="font-medium text-primary truncate">
-                      {h.trading_symbol || h.nickname}
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <PastelAvatar label={h.institution || h.nickname} size="sm" />
+                    <div className="min-w-0">
+                      <div className="font-medium truncate">{h.nickname}</div>
+                      <div className="text-[11px] text-subdued truncate">
+                        {h.institution || "PPF"}
+                        {h.balance_as_of ? ` · as of ${formatDate(h.balance_as_of, "short")}` : ""}
+                      </div>
                     </div>
-                    {h.trading_symbol && (
-                      <div className="text-[11px] text-subdued truncate">{h.nickname}</div>
-                    )}
                   </div>
-                  <div className="md:col-span-2 text-secondary truncate">
-                    {formatHoldingType(h.holding_type)}
-                    {h.broker ? ` · ${h.broker}` : ""}
-                  </div>
-                  <div className="md:col-span-2 md:text-right tabular-nums text-secondary">
-                    {h.quantity.toFixed(2)} @ {formatCurrency(h.average_price)}
-                  </div>
-                  <div className="md:col-span-2 md:text-right tabular-nums" data-privacy>
-                    {formatCurrency(h.invested_value)}
-                  </div>
-                  <div className="md:col-span-2 md:text-right">
-                    <div className="font-medium tabular-nums" data-privacy>
-                      {formatCurrency(h.current_value ?? h.invested_value)}
-                    </div>
-                    <div
-                      className={cn(
-                        "text-[11px] tabular-nums",
-                        pnl >= 0 ? "text-success" : "text-destructive"
-                      )}
-                    >
-                      {formatCurrency(pnl, "INR", { showSign: true, compact: true })} (
-                      {formatPercent(pnlPct)})
-                    </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-semibold tabular-nums" data-privacy>
+                      {formatCurrency(h.current_balance, h.currency)}
+                    </span>
+                    <EditHoldingButton holding={h} />
+                    <DeleteHoldingButton holding={h} />
                   </div>
                 </div>
-              );
-            })
+              ))}
+            </SureWellTable>
           )}
         </div>
-      </Card>
+      )}
+
+      {section === "nps" && (
+        <div className="space-y-6">
+          <InsetWell className="grid grid-cols-1 sm:grid-cols-3 gap-1">
+            <InsetCard className="p-4">
+              <div className="text-xs text-secondary">Total Contribution</div>
+              <div className="mt-1 text-2xl font-semibold tabular-nums" data-privacy>
+                {npsInvested > 0 ? formatCurrency(npsInvested) : "—"}
+              </div>
+            </InsetCard>
+            <InsetCard className="p-4">
+              <div className="text-xs text-secondary">Current Corpus</div>
+              <div className="mt-1 text-2xl font-semibold tabular-nums" data-privacy>
+                {formatCurrency(npsCurrent)}
+              </div>
+            </InsetCard>
+            <InsetCard className="p-4">
+              <div className="text-xs text-secondary">Notional Gain / P&L</div>
+              <div
+                className={cn(
+                  "mt-1 text-2xl font-semibold tabular-nums",
+                  npsPnl >= 0 ? "text-success" : "text-destructive"
+                )}
+                data-privacy
+              >
+                {npsInvested > 0
+                  ? formatCurrency(npsPnl, "INR", { showSign: true })
+                  : "—"}
+              </div>
+            </InsetCard>
+          </InsetWell>
+
+          {/* Asset Class Allocation */}
+          {Object.keys(byAssetClass).length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(byAssetClass).map(([ac, val]) => (
+                <div
+                  key={ac}
+                  className="px-3 py-1.5 rounded-lg bg-container shadow-border-xs text-xs flex items-center gap-2"
+                >
+                  <span className="font-medium">{ASSET_CLASS_LABEL[ac] ?? ac}</span>
+                  <span className="text-secondary tabular-nums" data-privacy>
+                    {formatCurrency(val)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Protean NPS PDF Upload & Live NAV Refresh */}
+          <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-sm font-medium">Protean NPS Statement & Live NAV</div>
+              <p className="text-xs text-secondary">
+                Upload your Protean/CRA transaction statement PDF or refresh live NAVs via
+                npsnav.in.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="password"
+                value={npsPassword}
+                onChange={(e) => setNpsPassword(e.target.value)}
+                placeholder="PDF password (optional)"
+                className="rounded-lg bg-surface border border-border-secondary px-3 py-1.5 text-xs w-40"
+              />
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover text-xs font-medium cursor-pointer border border-border-secondary">
+                <Upload className="w-3.5 h-3.5" />
+                {npsUploadMut.isPending ? "Uploading..." : "Upload PDF"}
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={(e) => handleFile(e, (f) => npsUploadMut.mutate(f))}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={npsRefreshMut.isPending}
+                onClick={() => npsRefreshMut.mutate()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90 disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${npsRefreshMut.isPending ? "animate-spin" : ""}`}
+                />
+                Refresh NAVs
+              </button>
+              <AddHoldingButton lockedType="nps" label="Add NPS Scheme" />
+            </div>
+          </Card>
+
+          <SureWellTable
+            header={
+              <div className="grid grid-cols-12 items-center">
+                <span className="col-span-5">Scheme ({npsHoldings.length})</span>
+                <span className="col-span-2 text-right">Units</span>
+                <span className="col-span-3 text-right">Current Value</span>
+                <span className="col-span-2 text-right">Action</span>
+              </div>
+            }
+          >
+            {npsHoldings.length === 0 ? (
+              <div className="py-10 text-center text-xs text-secondary">
+                No NPS schemes found. Upload a Protean statement PDF above to import.
+              </div>
+            ) : (
+              npsHoldings.map((h) => {
+                const units = toNumber((h.metadata?.units ?? h.metadata?.quantity) as number);
+                return (
+                  <div
+                    key={h.id}
+                    className="grid grid-cols-12 items-center px-4 py-3 text-xs gap-2"
+                  >
+                    <div className="col-span-5 min-w-0">
+                      <div className="font-medium text-primary truncate">{h.nickname}</div>
+                      <div className="text-[11px] text-subdued">
+                        {h.metadata?.scheme_code ? `Code: ${String(h.metadata.scheme_code)}` : "NPS"}
+                        {h.balance_as_of ? ` · ${formatDate(h.balance_as_of, "short")}` : ""}
+                      </div>
+                    </div>
+                    <div className="col-span-2 text-right tabular-nums text-secondary">
+                      {units > 0 ? units.toFixed(4) : "—"}
+                    </div>
+                    <div className="col-span-3 text-right font-medium tabular-nums" data-privacy>
+                      {formatCurrency(h.current_balance)}
+                    </div>
+                    <div className="col-span-2 text-right">
+                      <button
+                        type="button"
+                        disabled={autoValMut.isPending}
+                        onClick={() => autoValMut.mutate(h.id)}
+                        className="px-2.5 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover text-[11px] font-medium"
+                      >
+                        Refresh NAV
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </SureWellTable>
+        </div>
+      )}
+
+      {section === "gold" && (
+        <div className="space-y-6">
+          {/* Live Metal Rates */}
+          {rates && (
+            <InsetWell className="grid grid-cols-2 sm:grid-cols-4 gap-1">
+              <InsetCard className="p-3.5">
+                <div className="text-[11px] text-secondary">Gold 24K / g</div>
+                <div className="mt-0.5 text-base font-semibold tabular-nums">
+                  {formatCurrency(rates.gold_24k)}
+                </div>
+              </InsetCard>
+              <InsetCard className="p-3.5">
+                <div className="text-[11px] text-secondary">Gold 22K / g</div>
+                <div className="mt-0.5 text-base font-semibold tabular-nums">
+                  {formatCurrency(rates.gold_22k)}
+                </div>
+              </InsetCard>
+              <InsetCard className="p-3.5">
+                <div className="text-[11px] text-secondary">Gold 18K / g</div>
+                <div className="mt-0.5 text-base font-semibold tabular-nums">
+                  {formatCurrency(rates.gold_18k)}
+                </div>
+              </InsetCard>
+              <InsetCard className="p-3.5">
+                <div className="text-[11px] text-secondary">Silver 999 / g</div>
+                <div className="mt-0.5 text-base font-semibold tabular-nums">
+                  {rates.silver_999 ? formatCurrency(rates.silver_999) : "—"}
+                </div>
+              </InsetCard>
+            </InsetWell>
+          )}
+
+          {/* Summary + MMTC-PAMP Upload */}
+          <Card className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-6">
+              <div>
+                <div className="text-xs text-secondary">Current Value</div>
+                <div className="text-xl font-semibold tabular-nums" data-privacy>
+                  {formatCurrency(goldCurrent)}
+                </div>
+              </div>
+              <div>
+                <div className="text-xs text-secondary">Invested</div>
+                <div className="text-xl font-semibold tabular-nums" data-privacy>
+                  {goldInvested > 0 ? formatCurrency(goldInvested) : "—"}
+                </div>
+              </div>
+              {goldInvested > 0 && (
+                <div>
+                  <div className="text-xs text-secondary">P&L</div>
+                  <div
+                    className={cn(
+                      "text-xl font-semibold tabular-nums",
+                      goldPnl >= 0 ? "text-success" : "text-destructive"
+                    )}
+                    data-privacy
+                  >
+                    {formatCurrency(goldPnl, "INR", { showSign: true })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium cursor-pointer hover:opacity-90">
+                <Upload className="w-3.5 h-3.5" />
+                {goldUploadMut.isPending ? "Uploading..." : "Upload MMTC-PAMP PDF"}
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={(e) => handleFile(e, (f) => goldUploadMut.mutate(f))}
+                  className="hidden"
+                />
+              </label>
+              <AddHoldingButton lockedType="gold" label="Add Gold / Silver" />
+            </div>
+          </Card>
+
+          <SureWellTable
+            header={
+              <div className="grid grid-cols-12 items-center">
+                <span className="col-span-5">Holding ({goldHoldings.length})</span>
+                <span className="col-span-2 text-right">Weight</span>
+                <span className="col-span-2 text-right">Value</span>
+                <span className="col-span-3 text-right">Actions</span>
+              </div>
+            }
+          >
+            {goldHoldings.length === 0 ? (
+              <div className="py-10 text-center text-xs text-secondary">
+                No gold or silver holdings yet. Upload an MMTC-PAMP invoice PDF or create one in
+                Accounts.
+              </div>
+            ) : (
+              goldHoldings.map((h) => {
+                const grams = toNumber(h.metadata?.quantity_grams as number);
+                return (
+                  <div key={h.id} id={`holding-${h.id}`} className="px-4 py-3 space-y-2 text-xs scroll-mt-24">
+                    <div className="grid grid-cols-12 items-center gap-2">
+                      <div className="col-span-4 min-w-0">
+                        <div className="font-medium text-primary truncate">{h.nickname}</div>
+                        <div className="text-[11px] text-subdued">
+                          {h.institution || "Precious Metal"}
+                        </div>
+                      </div>
+                      <div className="col-span-2 text-right tabular-nums text-secondary">
+                        {grams > 0 ? `${grams.toFixed(3)} g` : "—"}
+                      </div>
+                      <div className="col-span-2 text-right font-medium tabular-nums" data-privacy>
+                        {formatCurrency(h.current_balance)}
+                      </div>
+                      <div className="col-span-4 flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBuyForId(buyForId === h.id ? null : h.id)
+                          }
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover text-[11px] font-medium"
+                        >
+                          <Plus className="w-3 h-3" />
+                          Lot
+                        </button>
+                        <button
+                          type="button"
+                          disabled={autoValMut.isPending}
+                          onClick={() => autoValMut.mutate(h.id)}
+                          className="px-2 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover text-[11px] font-medium"
+                        >
+                          Re-price
+                        </button>
+                        <EditHoldingButton holding={h} />
+                        <DeleteHoldingButton holding={h} />
+                      </div>
+                    </div>
+
+                    {buyForId === h.id && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const g = parseFloat(buyGrams);
+                          const c = parseFloat(buyCost);
+                          if (g > 0 && c > 0) {
+                            addPurchaseMut.mutate({ id: h.id, grams: g, cost: c });
+                          }
+                        }}
+                        className="flex flex-wrap items-center gap-2 pt-2 border-t border-divider"
+                      >
+                        <input
+                          type="number"
+                          step="0.001"
+                          required
+                          value={buyGrams}
+                          onChange={(e) => setBuyGrams(e.target.value)}
+                          placeholder="Grams (e.g. 2.5)"
+                          className="rounded-lg bg-surface border border-border-secondary px-2.5 py-1 w-32"
+                        />
+                        <input
+                          type="number"
+                          step="0.01"
+                          required
+                          value={buyCost}
+                          onChange={(e) => setBuyCost(e.target.value)}
+                          placeholder="Total cost (₹)"
+                          className="rounded-lg bg-surface border border-border-secondary px-2.5 py-1 w-36"
+                        />
+                        <button
+                          type="submit"
+                          disabled={addPurchaseMut.isPending}
+                          className="px-3 py-1 rounded-lg bg-primary text-inverse font-medium"
+                        >
+                          Add purchase
+                        </button>
+                      </form>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </SureWellTable>
+
+          {(() => {
+            const ledger = buildGoldLedger(goldHoldings, rates);
+            if (ledger.length === 0) return null;
+            return (
+              <Card className="p-0 overflow-hidden">
+                <div className="px-5 py-3 border-b border-divider">
+                  <h2 className="text-sm font-medium">Investment History &amp; Accumulation</h2>
+                  <p className="text-[11px] text-secondary">
+                    Every recorded buy lot: grams added, cumulative balance, buy price vs
+                    today&apos;s live value.
+                  </p>
+                </div>
+                <ScrollHint className="pt-2 px-4" />
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs min-w-[760px]">
+                    <thead>
+                      <tr className="border-b border-divider text-secondary">
+                        <th className="px-4 py-2 text-left font-medium">Date</th>
+                        <th className="px-4 py-2 text-left font-medium">Holding</th>
+                        <th className="px-4 py-2 text-right font-medium">Added</th>
+                        <th className="px-4 py-2 text-right font-medium">Cumulative</th>
+                        <th className="px-4 py-2 text-right font-medium">Buy / g</th>
+                        <th className="px-4 py-2 text-right font-medium">Paid</th>
+                        <th className="px-4 py-2 text-right font-medium">Value Today</th>
+                        <th className="px-4 py-2 text-right font-medium">Gain</th>
+                        <th className="px-4 py-2 text-left font-medium">Source</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ledger.map((r, idx) => (
+                        <tr
+                          key={`${r.holdingName}-${r.date}-${r.invoice_no ?? idx}`}
+                          className="border-b border-divider last:border-0 hover:bg-container-hover"
+                        >
+                          <td className="px-4 py-2 whitespace-nowrap">{formatDate(r.date, "short")}</td>
+                          <td className="px-4 py-2">
+                            <span className="font-medium">{r.holdingName}</span>{" "}
+                            <span className="text-[10px] px-1 py-0.5 rounded bg-container-inset text-secondary">
+                              {r.metal}
+                            </span>
+                          </td>
+                          <td className="px-4 py-2 text-right tabular-nums font-medium">
+                            +{r.grams.toFixed(4)} g
+                          </td>
+                          <td className="px-4 py-2 text-right tabular-nums text-secondary">
+                            {r.cumulativeGrams.toFixed(4)} g
+                          </td>
+                          <td className="px-4 py-2 text-right tabular-nums">
+                            {r.rate_per_gram > 0 ? formatCurrency(r.rate_per_gram) : "—"}
+                          </td>
+                          <td className="px-4 py-2 text-right tabular-nums">
+                            {r.total_cost_inr > 0 ? formatCurrency(r.total_cost_inr) : "—"}
+                          </td>
+                          <td className="px-4 py-2 text-right tabular-nums font-medium" data-privacy>
+                            {r.valueToday !== null ? formatCurrency(r.valueToday) : "—"}
+                          </td>
+                          <td
+                            className={cn(
+                              "px-4 py-2 text-right tabular-nums font-medium",
+                              r.gain === null
+                                ? ""
+                                : r.gain >= 0
+                                  ? "text-success"
+                                  : "text-destructive"
+                            )}
+                            data-privacy
+                          >
+                            {r.gain !== null && r.gainPct !== null
+                              ? `${formatCurrency(r.gain, "INR", { showSign: true })} (${r.gainPct.toFixed(1)}%)`
+                              : "—"}
+                          </td>
+                          <td className="px-4 py-2 text-secondary whitespace-nowrap">
+                            {r.invoice_no ? `Invoice ${r.invoice_no}` : "Manual"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            );
+          })()}
+        </div>
+      )}
     </div>
   );
 }

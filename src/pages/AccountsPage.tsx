@@ -1,224 +1,239 @@
-import React, { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { Building2 } from "lucide-react";
 import { finosApi } from "@/api/client";
-import { formatHoldingType, groupHoldings } from "@/api/adapters";
-import { Card, InsetWell, InsetCard } from "@/components/ds/Card";
+import type { HoldingRead } from "@/api/types";
+import { Card } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { BankBadge } from "@/components/ds/BankBadge";
+import { Progress } from "@/components/ds/Field";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { PageHeader } from "@/components/ds/PageHeader";
+import {
+  AddHoldingButton,
+  EditHoldingButton,
+  DeleteHoldingButton,
+  UpdateBalanceButton,
+  ReconcileButton,
+} from "@/components/holdings/HoldingActions";
+import { SuggestedAccountsCard } from "@/components/holdings/SuggestedAccountsCard";
+import {
+  MANUALLY_VALUED_TYPES,
+  creditUtilization,
+  maskedAccount,
+} from "@/components/holdings/holdingModel";
+import { formatHoldingType } from "@/api/adapters";
+import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
-const HOLDING_TYPES = [
-  "savings_account",
-  "current_account",
-  "credit_card",
-  "wallet",
-  "fd",
-  "stock",
-  "mutual_fund",
-  "etf",
-  "us_stock",
-  "nps",
-  "epf",
-  "ppf",
-  "gold",
-  "other",
+const GROUPS: { label: string; types: string[] }[] = [
+  { label: "Bank Accounts", types: ["savings_account", "current_account"] },
+  { label: "Credit Cards", types: ["credit_card"] },
+  { label: "Wallets", types: ["wallet"] },
+  { label: "Fixed Deposits", types: ["fd"] },
+  { label: "Other", types: ["other"] },
 ];
 
+function HoldingCard({ h }: { h: HoldingRead }) {
+  const m = (h.metadata ?? {}) as Record<string, unknown>;
+  const balance = h.current_balance;
+  const isCC = h.holding_type === "credit_card";
+  const isBank = ["savings_account", "current_account"].includes(h.holding_type);
+  const isFD = h.holding_type === "fd";
+  const masked = maskedAccount(m);
+  const util = isCC ? creditUtilization(balance, m) : null;
+
+  const ifsc = m.ifsc_code as string | undefined;
+  const statementDay = m.statement_day as number | undefined;
+  const dueDays = m.due_days_after_statement as number | undefined;
+  const principal = m.principal_amount as number | undefined;
+  const rate = m.interest_rate as number | undefined;
+  const maturity = m.maturity_date as string | undefined;
+
+  return (
+    <Card className="group relative p-4 space-y-3">
+      <div className="flex items-start gap-2.5">
+        <BankBadge institution={h.institution} />
+        <div className="min-w-0 flex-1">
+          <span className="block text-[10px] uppercase tracking-[0.06em] text-subdued">
+            {formatHoldingType(h.holding_type)}
+          </span>
+          <p className="text-[13px] font-semibold text-primary truncate mt-0.5">
+            {h.nickname}
+          </p>
+        </div>
+        <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+          {MANUALLY_VALUED_TYPES.has(h.holding_type) && <UpdateBalanceButton holding={h} alwaysVisible />}
+          <EditHoldingButton holding={h} alwaysVisible />
+          <DeleteHoldingButton holding={h} alwaysVisible />
+        </div>
+      </div>
+
+      {balance !== null ? (
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] text-secondary">{isCC ? "Outstanding" : "Balance"}</p>
+            {masked && <p className="text-[10px] text-subdued font-mono">{masked}</p>}
+          </div>
+          <p
+            className={cn(
+              "text-[19px] leading-tight font-semibold tabular-nums mt-0.5",
+              isCC && "text-destructive"
+            )}
+            data-privacy
+          >
+            {formatCurrency(balance, h.currency)}
+          </p>
+          {h.balance_as_of && (
+            <p className="text-[10px] text-subdued mt-0.5">
+              as of {formatDate(h.balance_as_of, "short")}
+            </p>
+          )}
+        </div>
+      ) : MANUALLY_VALUED_TYPES.has(h.holding_type) ? (
+        <p className="text-xs text-secondary italic">
+          Use the wallet icon to set a balance
+        </p>
+      ) : (
+        <p className="text-xs text-secondary italic">Upload a statement to see balance</p>
+      )}
+
+      {util && (
+        <div className="space-y-0.5">
+          <div className="flex justify-between text-[11px] text-secondary">
+            <span>{util.pct.toFixed(1)}% utilized</span>
+            <span>Limit {formatCurrency(util.limit)}</span>
+          </div>
+          <Progress value={util.pct} tone="auto" />
+        </div>
+      )}
+
+      {isBank && ifsc && (
+        <p className="text-[11px] text-secondary font-mono">{ifsc}</p>
+      )}
+
+      {isCC && statementDay && dueDays && (
+        <p className="text-[11px] text-secondary">
+          Statement day {statementDay} · due {dueDays}d later
+        </p>
+      )}
+
+      {isFD && (principal || rate || maturity) && (
+        <div className="text-[11px] text-secondary space-y-0.5">
+          {(principal || rate) && (
+            <p>
+              {principal ? formatCurrency(principal) : ""}
+              {principal && rate ? " · " : ""}
+              {rate ? `${rate}% p.a.` : ""}
+            </p>
+          )}
+          {maturity && <p>Matures {formatDate(maturity, "short")}</p>}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between gap-2 pt-2 border-t border-divider">
+        <p className="text-[11px] text-subdued truncate">
+          {h.institution ?? "—"} · {h.currency}
+        </p>
+        <span
+          className={cn(
+            "text-[10px] font-medium shrink-0",
+            h.is_asset ? "text-success" : "text-destructive"
+          )}
+        >
+          {h.is_asset ? "Asset" : "Liability"}
+        </span>
+      </div>
+    </Card>
+  );
+}
+
 export function AccountsPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const queryClient = useQueryClient();
-  const [showNew, setShowNew] = useState(searchParams.get("new") === "1");
-
-  const [nickname, setNickname] = useState("");
-  const [institution, setInstitution] = useState("");
-  const [holdingType, setHoldingType] = useState("savings_account");
-  const [isAsset, setIsAsset] = useState(true);
-
   const { data: holdings = [], isLoading } = useQuery({
     queryKey: ["holdings"],
+    queryFn: () => finosApi.holdings(true),
+  });
+  const { data: allHoldings = [] } = useQuery({
+    queryKey: ["holdings", "all"],
     queryFn: () => finosApi.holdings(false),
   });
 
-  const createMut = useMutation({
-    mutationFn: () =>
-      finosApi.createHolding({
-        holding_type: holdingType,
-        nickname,
-        institution: institution || undefined,
-        currency: "INR",
-        is_asset: holdingType === "credit_card" ? false : isAsset,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["holdings"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      setNickname("");
-      setInstitution("");
-      setShowNew(false);
-      setSearchParams({});
-    },
-  });
-
-  const groups = groupHoldings(holdings, "all");
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nickname.trim()) return;
-    createMut.mutate();
-  };
+  const accountsOnly = holdings.length > 0 ? holdings : allHoldings.filter(
+    (h) => !["stock", "etf", "mutual_fund", "us_stock", "nps", "gold", "ppf", "epf"].includes(h.holding_type)
+  );
 
   return (
     <div className="space-y-6 finos-page-enter">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-medium tracking-tight">Accounts</h1>
-          <p className="text-sm text-secondary">
-            All bank accounts, credit cards, deposits, and investments
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowNew(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          New account
-        </button>
-      </div>
+      <PageHeader
+        title="Accounts"
+        description="Bank accounts, credit cards, wallets, and deposits."
+        actions={
+          <>
+            <ReconcileButton />
+            <AddHoldingButton />
+          </>
+        }
+      />
+
+      <SuggestedAccountsCard />
 
       {isLoading ? (
-        <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-32 rounded-xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
+            <div key={i} className="h-40 rounded-2xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
           ))}
         </div>
-      ) : (
-        <div className="space-y-4">
-          {groups.map((group) => (
-            <Card key={group.key} className="p-4 space-y-3">
-              <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-medium">{group.label}</h2>
-                  <Badge variant="neutral">{group.accounts.length}</Badge>
-                </div>
-                <span className="text-sm font-medium tabular-nums" data-privacy>
-                  {formatCurrency(group.total)}
-                </span>
-              </div>
-
-              <InsetWell className="space-y-0.5">
-                {group.accounts.map((acc) => (
-                  <Link key={acc.id} to={`/accounts/${acc.id}`}>
-                    <InsetCard className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-container-hover transition-colors">
-                      <div className="min-w-0">
-                        <div className="text-xs font-medium text-primary truncate">
-                          {acc.nickname}
-                        </div>
-                        <div className="text-[11px] text-subdued">
-                          {acc.institution || formatHoldingType(acc.holding_type)}
-                          {acc.balance_as_of ? ` · Updated ${formatDate(acc.balance_as_of, "short")}` : ""}
-                        </div>
-                      </div>
-                      <span
-                        className={cn(
-                          "text-sm font-medium tabular-nums shrink-0",
-                          !acc.is_asset && "text-destructive"
-                        )}
-                        data-privacy
-                      >
-                        {formatCurrency(acc.current_balance, acc.currency)}
-                      </span>
-                    </InsetCard>
-                  </Link>
-                ))}
-              </InsetWell>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {/* New Account Modal */}
-      {showNew && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
-            onClick={() => setShowNew(false)}
+      ) : accountsOnly.length === 0 ? (
+        <Card className="p-6">
+          <EmptyState
+            icon={<Building2 className="w-8 h-8" />}
+            title="No accounts yet"
+            description="Add your first bank account, credit card, or wallet to get started."
           />
-          <Card className="relative z-10 w-full max-w-md p-6 space-y-4 shadow-border-md">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-medium">New Account</h2>
-              <button
-                type="button"
-                onClick={() => setShowNew(false)}
-                className="p-1 rounded-lg text-secondary hover:text-primary"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 text-sm">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-secondary">Account Name</label>
-                <input
-                  type="text"
-                  required
-                  value={nickname}
-                  onChange={(e) => setNickname(e.target.value)}
-                  placeholder="e.g. HDFC Savings"
-                  className="w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-secondary">Institution</label>
-                <input
-                  type="text"
-                  value={institution}
-                  onChange={(e) => setInstitution(e.target.value)}
-                  placeholder="e.g. HDFC Bank"
-                  className="w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-secondary">Type</label>
-                <select
-                  value={holdingType}
-                  onChange={(e) => {
-                    setHoldingType(e.target.value);
-                    setIsAsset(e.target.value !== "credit_card");
-                  }}
-                  className="w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-sm"
-                >
-                  {HOLDING_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {formatHoldingType(t)}
-                    </option>
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          {GROUPS.map(({ label, types }) => {
+            const items = accountsOnly.filter((h) => types.includes(h.holding_type));
+            if (items.length === 0) return null;
+            const isLiability = items.every((h) => !h.is_asset);
+            const total = items.reduce((s, h) => s + toNumber(h.current_balance), 0);
+            return (
+              <div key={label} className="space-y-2.5">
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-medium">{label}</h2>
+                    <Badge variant="neutral">{items.length}</Badge>
+                  </div>
+                  <span
+                    className={cn(
+                      "text-sm font-medium tabular-nums",
+                      isLiability && "text-destructive"
+                    )}
+                    data-privacy
+                  >
+                    {formatCurrency(total)}
+                  </span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {items.map((h) => (
+                    <HoldingCard key={h.id} h={h} />
                   ))}
-                </select>
+                </div>
               </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNew(false)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-secondary hover:text-primary"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMut.isPending}
-                  className="px-4 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
-                >
-                  {createMut.isPending ? "Creating..." : "Create account"}
-                </button>
-              </div>
-            </form>
-          </Card>
+            );
+          })}
         </div>
       )}
+
+      <div className="text-center">
+        <Link
+          to="/portfolio"
+          className="text-xs text-secondary hover:text-primary underline"
+        >
+          Looking for investments? Open Portfolio →
+        </Link>
+      </div>
     </div>
   );
 }

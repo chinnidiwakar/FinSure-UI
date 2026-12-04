@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight, AlertTriangle, CheckCircle2, Clock, HelpCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { AlertTriangle, CheckCircle2, Clock, HelpCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import type { DataQuality } from "@/api/types";
@@ -10,7 +10,10 @@ import { TopMerchantsWidget } from "@/components/dashboard/TopMerchantsWidget";
 import { Card, InsetWell, InsetCard, SureWellTable } from "@/components/ds/Card";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { Badge } from "@/components/ds/Badge";
-import { formatCurrency, formatDate, formatMonthKey, shiftMonthKey, toNumber } from "@/lib/format";
+import { PageHeader } from "@/components/ds/PageHeader";
+import { MonthStepper } from "@/components/ds/MonthStepper";
+import { NetWorthPanel } from "./reports/NetWorthPanel";
+import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 function fmtLocalDate(d: Date): string {
@@ -67,8 +70,36 @@ function QualityBadge({ quality }: { quality: DataQuality }) {
 
 export function ReportsPage() {
   const { selectedMonth, setSelectedMonth } = useApp();
-  const [tab, setTab] = useState<"cashflow" | "reconciliation">("cashflow");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab");
+  const [tab, setTab] = useState<"cashflow" | "networth" | "reconciliation">(
+    initialTab === "networth"
+      ? "networth"
+      : initialTab === "reconciliation"
+        ? "reconciliation"
+        : "cashflow"
+  );
   const [range, setRange] = useState(defaultRange);
+
+  const changeTab = (next: "cashflow" | "networth" | "reconciliation") => {
+    setTab(next);
+    const params = new URLSearchParams(searchParams);
+    params.set("tab", next);
+    setSearchParams(params, { replace: true });
+  };
+
+  // Keep the tab in sync with the URL so external links (e.g. the
+  // /net-worth → /reports?tab=networth redirect) switch tabs even when the
+  // page is already mounted.
+  useEffect(() => {
+    const urlTab = searchParams.get("tab");
+    if (
+      (urlTab === "networth" || urlTab === "reconciliation" || urlTab === "cashflow") &&
+      urlTab !== tab
+    ) {
+      setTab(urlTab);
+    }
+  }, [searchParams]);
 
   const { data: cashflow } = useQuery({
     queryKey: ["spend", "cashflow", selectedMonth],
@@ -90,69 +121,54 @@ export function ReportsPage() {
 
   return (
     <div className="space-y-6 finos-page-enter">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Reports & Reconciliation</h1>
-          <p className="text-sm text-secondary">
-            Monthly cash flow, merchant breakdown, and balance reconciliation
-          </p>
-        </div>
+      <PageHeader
+        title="Reports"
+        description="Monthly cash flow, merchant breakdown, and balance reconciliation."
+        actions={
+          <SegmentedTabs
+            value={tab}
+            onChange={changeTab}
+            items={[
+              { id: "cashflow", label: "Cash Flow" },
+              { id: "networth", label: "Net Worth" },
+              { id: "reconciliation", label: "Reconciliation" },
+            ]}
+          />
+        }
+      />
 
-        <SegmentedTabs
-          value={tab}
-          onChange={setTab}
-          items={[
-            { id: "cashflow", label: "Cash Flow" },
-            { id: "reconciliation", label: "Reconciliation" },
-          ]}
-        />
-      </div>
-
-      {tab === "cashflow" ? (
+      {tab === "networth" ? (
+        <NetWorthPanel />
+      ) : tab === "cashflow" ? (
         <>
-          <div className="flex justify-end">
-            <div className="inline-flex items-center gap-1 bg-container rounded-lg shadow-border-xs px-1.5 py-1">
-              <button
-                type="button"
-                onClick={() => setSelectedMonth(shiftMonthKey(selectedMonth, -1))}
-                className="p-1 rounded hover:bg-surface-hover text-secondary hover:text-primary"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="text-xs font-medium px-2 min-w-[120px] text-center">
-                {formatMonthKey(selectedMonth)}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedMonth(shiftMonthKey(selectedMonth, 1))}
-                className="p-1 rounded hover:bg-surface-hover text-secondary hover:text-primary"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-subdued">
+              Overview
+            </span>
+            <MonthStepper month={selectedMonth} onChange={setSelectedMonth} />
           </div>
 
           <InsetWell className="grid grid-cols-1 sm:grid-cols-3 gap-1">
             <InsetCard className="p-4">
-              <div className="text-xs text-secondary">Inflows</div>
-              <div className="mt-1 text-2xl font-semibold tabular-nums text-success" data-privacy>
+              <div className="text-[11px] font-medium text-secondary">Inflows</div>
+              <div className="mt-1 text-lg leading-tight font-semibold tabular-nums text-success" data-privacy>
                 {formatCurrency(inflows)}
               </div>
             </InsetCard>
             <InsetCard className="p-4">
-              <div className="text-xs text-secondary">Outflows</div>
+              <div className="text-[11px] font-medium text-secondary">Outflows</div>
               <div
-                className="mt-1 text-2xl font-semibold tabular-nums text-destructive"
+                className="mt-1 text-lg leading-tight font-semibold tabular-nums text-destructive"
                 data-privacy
               >
                 {formatCurrency(outflows)}
               </div>
             </InsetCard>
             <InsetCard className="p-4">
-              <div className="text-xs text-secondary">Net Cash Flow</div>
+              <div className="text-[11px] font-medium text-secondary">Net cash flow</div>
               <div
                 className={cn(
-                  "mt-1 text-2xl font-semibold tabular-nums",
+                  "mt-1 text-lg leading-tight font-semibold tabular-nums",
                   net >= 0 ? "text-success" : "text-destructive"
                 )}
                 data-privacy

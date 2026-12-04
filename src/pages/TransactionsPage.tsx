@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Search, X, ChevronLeft, ChevronRight, Filter } from "lucide-react";
@@ -8,8 +8,55 @@ import type { TransactionRead } from "@/api/types";
 import { Card, InsetWell, InsetCard, PastelAvatar, SureWellTable } from "@/components/ds/Card";
 import { CategorySelect } from "@/components/ds/CategorySelect";
 import { Badge } from "@/components/ds/Badge";
+import { BankBadge } from "@/components/ds/BankBadge";
+import { ConfidenceIcon } from "@/components/ds/ConfidenceIcon";
+import { Drawer } from "@/components/ds/Modal";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
+
+type PeriodId = "all" | "this_month" | "last_month" | "3m" | "6m" | "this_year";
+
+const PERIODS: { id: PeriodId; label: string }[] = [
+  { id: "all", label: "All time" },
+  { id: "this_month", label: "This month" },
+  { id: "last_month", label: "Last month" },
+  { id: "3m", label: "3 months" },
+  { id: "6m", label: "6 months" },
+  { id: "this_year", label: "This year" },
+];
+
+function periodToDates(period: PeriodId): { from_date?: string; to_date?: string } {
+  if (period === "all") return {};
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const fmt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = fmt(now);
+  if (period === "this_month")
+    return { from_date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`, to_date: today };
+  if (period === "last_month") {
+    const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const last = new Date(now.getFullYear(), now.getMonth(), 0);
+    return { from_date: fmt(first), to_date: fmt(last) };
+  }
+  if (period === "3m") {
+    const d = new Date(now);
+    d.setMonth(d.getMonth() - 3);
+    return { from_date: fmt(d), to_date: today };
+  }
+  if (period === "6m") {
+    const d = new Date(now);
+    d.setMonth(d.getMonth() - 6);
+    return { from_date: fmt(d), to_date: today };
+  }
+  return { from_date: `${now.getFullYear()}-01-01`, to_date: today };
+}
+
+const SIGNAL_TAGS: Record<string, { label: string; variant: "neutral" | "warning" | "info" }> = {
+  transfer: { label: "↔ Transfer", variant: "neutral" },
+  cc_payment: { label: "💳 CC bill", variant: "neutral" },
+  investment: { label: "Investment", variant: "info" },
+};
 
 export function TransactionsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -21,6 +68,9 @@ export function TransactionsPage() {
   const [accountFilter, setAccountFilter] = useState(searchParams.get("account_id") ?? "");
   const [needsReview, setNeedsReview] = useState(
     searchParams.get("needs_review") === "true"
+  );
+  const [period, setPeriod] = useState<PeriodId>(
+    (searchParams.get("period") as PeriodId) || "all"
   );
   const [page, setPage] = useState(1);
   const [selectedTxn, setSelectedTxn] = useState<TransactionRead | null>(null);
@@ -39,7 +89,7 @@ export function TransactionsPage() {
   const { data: txnsPage, isLoading } = useQuery({
     queryKey: [
       "transactions",
-      { txnIdFilter, search, categoryFilter, accountFilter, needsReview, page },
+      { txnIdFilter, search, categoryFilter, accountFilter, needsReview, period, page },
     ],
     queryFn: () =>
       finosApi.transactions({
@@ -48,6 +98,7 @@ export function TransactionsPage() {
         categories: categoryFilter ? [categoryFilter] : undefined,
         account_id: accountFilter || undefined,
         needs_review: needsReview || undefined,
+        ...periodToDates(period),
         page,
         page_size: 50,
       }),
@@ -72,6 +123,14 @@ export function TransactionsPage() {
       setSelectedTxn(updated);
     },
   });
+
+  useEffect(() => {
+    const nextTxnId = searchParams.get("txn_id") ?? "";
+    const nextCategory = searchParams.get("category") ?? "";
+    if (nextTxnId !== txnIdFilter) setTxnIdFilter(nextTxnId);
+    if (nextCategory !== categoryFilter) setCategoryFilter(nextCategory);
+    if (nextTxnId || nextCategory) setPage(1);
+  }, [searchParams]);
 
   const items = txnsPage?.items ?? [];
   const total = txnsPage?.total ?? 0;
@@ -110,45 +169,51 @@ export function TransactionsPage() {
     setNotesDraft(txn.notes ?? "");
   };
 
-  return (
-    <div className="space-y-6 finos-page-enter">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Transactions</h1>
-          <p className="text-sm text-secondary">
-            Search, filter, and categorize your FinOS ledger
-          </p>
-        </div>
-        <a
-          href={finosApi.transactionsExportUrl({
-            search: search || undefined,
-            account_id: accountFilter || undefined,
-            needs_review: needsReview || undefined,
-          })}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-container shadow-border-xs text-primary hover:bg-container-hover self-start sm:self-auto"
-        >
-          <Download className="w-3.5 h-3.5" />
-          Export CSV
-        </a>
-      </div>
+  useEffect(() => {
+    const requestedId = searchParams.get("txn_id");
+    if (!requestedId || !txnsPage?.items) return;
+    const match = txnsPage.items.find((txn) => txn.id === requestedId);
+    if (match && selectedTxn?.id !== match.id) openDrawer(match);
+  }, [searchParams, txnsPage?.items]);
 
-      {/* 3-Column Summary Bar (Sure style) */}
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Transactions"
+        description="Search, filter, and organize every transaction."
+        actions={
+          <a
+            href={finosApi.transactionsExportUrl({
+              search: search || undefined,
+              account_id: accountFilter || undefined,
+              needs_review: needsReview || undefined,
+            })}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-container border border-border-subdued text-primary hover:bg-container-hover transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export CSV
+          </a>
+        }
+      />
+
+      {/* Summary bar — same inset-well language as Spend/Portfolio */}
       <InsetWell className="grid grid-cols-1 sm:grid-cols-3 gap-1">
         <InsetCard className="p-4">
-          <div className="text-xs text-secondary">Total transactions</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums">
+          <div className="text-[11px] font-medium text-secondary">Total transactions</div>
+          <div className="mt-1 text-lg leading-tight font-semibold tabular-nums">
             {total.toLocaleString("en-IN")}
           </div>
         </InsetCard>
         <InsetCard className="p-4">
-          <div className="text-xs text-secondary">Page inflows</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-success" data-privacy>
+          <div className="text-[11px] font-medium text-secondary">Inflows · this page</div>
+          <div className="mt-1 text-lg leading-tight font-semibold tabular-nums text-success" data-privacy>
             {formatCurrency(pageInflow)}
           </div>
         </InsetCard>
         <InsetCard className="p-4">
-          <div className="text-xs text-secondary">Page outflows</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-destructive" data-privacy>
+          <div className="text-[11px] font-medium text-secondary">Outflows · this page</div>
+          <div className="mt-1 text-lg leading-tight font-semibold tabular-nums text-destructive" data-privacy>
             {formatCurrency(pageOutflow)}
           </div>
         </InsetCard>
@@ -166,7 +231,7 @@ export function TransactionsPage() {
               setPage(1);
             }}
             placeholder="Search transactions..."
-            className="w-full pl-9 pr-8 py-2 rounded-lg bg-container border border-border-secondary text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+            className="w-full pl-9 pr-8 py-2 rounded-lg bg-container border border-border-secondary text-sm focus:outline-none focus:ring-2 focus:ring-accent/25"
           />
           {search && (
             <button
@@ -179,76 +244,101 @@ export function TransactionsPage() {
           )}
         </div>
 
-        <select
-          value={accountFilter}
-          onChange={(e) => {
-            setAccountFilter(e.target.value);
-            setPage(1);
-          }}
-          className="px-3 py-2 rounded-lg bg-container border border-border-secondary text-xs font-medium"
-        >
-          <option value="">All Accounts</option>
-          {accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.nickname}
-            </option>
-          ))}
-        </select>
+        <div className="grid grid-cols-2 gap-2.5 md:flex md:flex-nowrap">
+          <select
+            value={accountFilter}
+            onChange={(e) => {
+              setAccountFilter(e.target.value);
+              setPage(1);
+            }}
+            className="px-3 py-2 rounded-lg bg-container border border-border-secondary text-xs font-medium text-primary col-span-2 md:col-span-1 md:w-auto"
+          >
+            <option value="">All Accounts</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nickname}
+              </option>
+            ))}
+          </select>
 
-        <CategorySelect
-          variant="field"
-          allowEmpty
-          placeholder="All Categories"
-          value={categoryFilter}
-          options={categories}
-          onChange={(val) => {
-            setCategoryFilter(val);
-            setPage(1);
-          }}
-          className="min-w-[170px]"
-        />
+          <CategorySelect
+            variant="field"
+            allowEmpty
+            placeholder="All Categories"
+            value={categoryFilter}
+            options={categories}
+            onChange={(val) => {
+              setCategoryFilter(val);
+              setPage(1);
+            }}
+            className="md:min-w-[170px]"
+          />
 
-        <button
-          type="button"
-          onClick={() => {
-            setNeedsReview((r) => !r);
-            setPage(1);
-          }}
-          className={cn(
-            "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors",
-            needsReview
-              ? "bg-amber-500/15 border-amber-500/30 text-warning"
-              : "bg-container border-border-secondary text-secondary hover:text-primary"
-          )}
-        >
-          <Filter className="w-3.5 h-3.5" />
-          Needs review
-        </button>
-
-        {(txnIdFilter || search || categoryFilter || accountFilter || needsReview) && (
           <button
             type="button"
             onClick={() => {
-              setTxnIdFilter("");
-              setSearch("");
-              setCategoryFilter("");
-              setAccountFilter("");
-              setNeedsReview(false);
-              setSearchParams({});
+              setNeedsReview((r) => !r);
               setPage(1);
             }}
-            className="px-2.5 py-2 text-xs text-secondary hover:text-primary underline"
+            className={cn(
+              "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap",
+              needsReview
+                ? "bg-warning/10 border-warning/30 text-warning"
+                : "bg-container border-border-secondary text-secondary hover:text-primary"
+            )}
           >
-            Reset
+            <Filter className="w-3.5 h-3.5" />
+            Needs review
           </button>
-        )}
+
+          {(txnIdFilter || search || categoryFilter || accountFilter || needsReview || period !== "all") && (
+            <button
+              type="button"
+              onClick={() => {
+                setTxnIdFilter("");
+                setSearch("");
+                setCategoryFilter("");
+                setAccountFilter("");
+                setNeedsReview(false);
+                setPeriod("all");
+                setSearchParams({});
+                setPage(1);
+              }}
+              className="px-2.5 py-2 rounded-lg text-xs font-medium text-secondary hover:text-primary hover:bg-container-hover transition-colors"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Period chips */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1 -mt-1">
+        {PERIODS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => {
+              setPeriod(p.id);
+              setPage(1);
+            }}
+            className={cn(
+              "shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
+              period === p.id
+                ? "bg-primary text-inverse border-primary"
+                : "bg-container border-border-secondary text-secondary hover:text-primary"
+            )}
+          >
+            {p.label}
+          </button>
+        ))}
       </div>
 
       {/* Date-grouped Sure Inset Well Tables */}
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-32 rounded-xl bg-container-inset animate-pulse finos-skeleton" />
+            <div key={i} className="h-32 rounded-xl bg-container-inset animate-pulse" />
           ))}
         </div>
       ) : dateGroups.length === 0 ? (
@@ -281,47 +371,66 @@ export function TransactionsPage() {
                   <div
                     key={txn.id}
                     onClick={() => openDrawer(txn)}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center hover:bg-container-hover cursor-pointer transition-colors text-[13px]"
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-container-hover cursor-pointer transition-colors text-[13px]"
                   >
-                    <div className="md:col-span-6 flex items-center gap-3 min-w-0">
-                      <PastelAvatar label={merchant} size="md" />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-primary truncate">{merchant}</span>
-                          {txn.needs_review && (
-                            <Badge variant="warning" className="text-[10px] py-0 px-1.5">
-                              Review
-                            </Badge>
-                          )}
-                          {txn.is_pending && (
-                            <Badge variant="neutral" className="text-[10px] py-0 px-1.5">
-                              Pending
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-subdued truncate">
-                          {accountName(txn.account_id)}
-                        </div>
+                    <PastelAvatar label={merchant} size="md" />
+
+                    {/* Merchant + meta + category */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-primary truncate">{merchant}</span>
+                        {txn.needs_review && (
+                          <Badge variant="warning" className="text-[10px] py-0 px-1.5">
+                            Review
+                          </Badge>
+                        )}
+                        {txn.is_pending && (
+                          <Badge variant="neutral" className="text-[10px] py-0 px-1.5">
+                            Pending
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[11px] text-subdued truncate mt-0.5">
+                        <BankBadge institution={accountName(txn.account_id)} size="sm" />
+                        <span className="truncate">{accountName(txn.account_id)}</span>
+                      </div>
+                      <div
+                        className="flex items-center gap-1.5 flex-wrap mt-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <ConfidenceIcon
+                          userSet={!!txn.user_category}
+                          autoSet={!!txn.category && !txn.user_category}
+                        />
+                        <CategorySelect
+                          variant="pill"
+                          value={cat}
+                          options={categories}
+                          onChange={(nextCat) =>
+                            updateCatMut.mutate({ id: txn.id, category: nextCat })
+                          }
+                        />
+                        {SIGNAL_TAGS[txn.txn_type] && (
+                          <Badge variant={SIGNAL_TAGS[txn.txn_type].variant} className="text-[9px] py-0 px-1.5">
+                            {SIGNAL_TAGS[txn.txn_type].label}
+                          </Badge>
+                        )}
+                        {(txn.source === "sms" || txn.source === "email") && (
+                          <Badge variant="info" className="text-[9px] py-0 px-1.5">
+                            {txn.source === "sms" ? "SMS" : "Email"}
+                          </Badge>
+                        )}
+                        {txn.observation_count > 1 && (
+                          <Badge variant="info" className="text-[9px] py-0 px-1.5">
+                            {txn.observation_count} sources
+                          </Badge>
+                        )}
                       </div>
                     </div>
 
                     <div
-                      className="md:col-span-4"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <CategorySelect
-                        variant="pill"
-                        value={cat}
-                        options={categories}
-                        onChange={(nextCat) =>
-                          updateCatMut.mutate({ id: txn.id, category: nextCat })
-                        }
-                      />
-                    </div>
-
-                    <div
                       className={cn(
-                        "md:col-span-2 text-right font-medium tabular-nums",
+                        "text-right font-medium tabular-nums whitespace-nowrap shrink-0",
                         isInflow ? "text-success" : "text-destructive"
                       )}
                       data-privacy
@@ -363,110 +472,93 @@ export function TransactionsPage() {
 
       {/* Transaction Detail Slide-over Drawer */}
       {selectedTxn && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
-            onClick={() => setSelectedTxn(null)}
-          />
-          <div className="relative w-full max-w-md bg-container h-full shadow-border-md z-10 flex flex-col border-l border-divider">
-            <div className="px-5 py-4 border-b border-divider flex items-center justify-between">
-              <div className="flex items-center gap-3 min-w-0">
-                <PastelAvatar label={displayMerchant(selectedTxn)} size="md" />
-                <div className="min-w-0">
-                  <h2 className="text-base font-medium truncate">
-                    {displayMerchant(selectedTxn)}
-                  </h2>
-                  <p className="text-xs text-secondary">{formatDate(selectedTxn.txn_date)}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedTxn(null)}
-                className="p-1.5 rounded-lg text-secondary hover:text-primary"
-              >
-                <X className="w-4 h-4" />
-              </button>
+        <Drawer
+          open
+          onClose={() => setSelectedTxn(null)}
+          title={displayMerchant(selectedTxn)}
+          subtitle={formatDate(selectedTxn.txn_date)}
+          leading={<PastelAvatar label={displayMerchant(selectedTxn)} size="md" />}
+        >
+          <div className="p-4 rounded-xl bg-container-inset border border-border-subdued flex items-center justify-between">
+            <span className="text-xs text-secondary">Amount</span>
+            <span
+              className={cn(
+                "text-2xl font-semibold tabular-nums",
+                toNumber(selectedTxn.amount) > 0 ? "text-success" : "text-destructive"
+              )}
+              data-privacy
+            >
+              {formatCurrency(selectedTxn.amount, "INR", {
+                showSign: toNumber(selectedTxn.amount) > 0,
+              })}
+            </span>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-secondary">Category</label>
+            <CategorySelect
+              variant="field"
+              value={effectiveCategory(selectedTxn)}
+              options={categories}
+              onChange={(nextCat) =>
+                updateCatMut.mutate({
+                  id: selectedTxn.id,
+                  category: nextCat,
+                })
+              }
+              className="w-full"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-secondary">Notes</label>
+            <textarea
+              rows={3}
+              value={notesDraft}
+              onChange={(e) => setNotesDraft(e.target.value)}
+              placeholder="Add a note..."
+              className="w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-sm"
+            />
+            <button
+              type="button"
+              disabled={updateNotesMut.isPending}
+              onClick={() =>
+                updateNotesMut.mutate({
+                  id: selectedTxn.id,
+                  notes: notesDraft.trim() || null,
+                })
+              }
+              className="px-3.5 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90 disabled:opacity-50"
+            >
+              {updateNotesMut.isPending ? "Saving..." : "Save note"}
+            </button>
+          </div>
+
+          <div className="space-y-2 pt-3 border-t border-divider text-xs">
+            <div className="flex justify-between">
+              <span className="text-secondary">Account</span>
+              <span className="font-medium">{accountName(selectedTxn.account_id)}</span>
             </div>
-
-            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-sm">
-              <div className="p-4 rounded-xl bg-container-inset border border-border-subdued flex items-center justify-between">
-                <span className="text-xs text-secondary">Amount</span>
-                <span
-                  className={cn(
-                    "text-2xl font-semibold tabular-nums",
-                    toNumber(selectedTxn.amount) > 0 ? "text-success" : "text-destructive"
-                  )}
-                  data-privacy
-                >
-                  {formatCurrency(selectedTxn.amount, "INR", {
-                    showSign: toNumber(selectedTxn.amount) > 0,
-                  })}
-                </span>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-secondary">Category</label>
-                <CategorySelect
-                  variant="field"
-                  value={effectiveCategory(selectedTxn)}
-                  options={categories}
-                  onChange={(nextCat) =>
-                    updateCatMut.mutate({
-                      id: selectedTxn.id,
-                      category: nextCat,
-                    })
-                  }
-                  className="w-full"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-secondary">Notes</label>
-                <textarea
-                  rows={3}
-                  value={notesDraft}
-                  onChange={(e) => setNotesDraft(e.target.value)}
-                  placeholder="Add a note..."
-                  className="w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-sm"
-                />
-                <button
-                  type="button"
-                  disabled={updateNotesMut.isPending}
-                  onClick={() =>
-                    updateNotesMut.mutate({
-                      id: selectedTxn.id,
-                      notes: notesDraft.trim() || null,
-                    })
-                  }
-                  className="px-3.5 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90 disabled:opacity-50"
-                >
-                  {updateNotesMut.isPending ? "Saving..." : "Save note"}
-                </button>
-              </div>
-
-              <div className="space-y-2 pt-3 border-t border-divider text-xs">
-                <div className="flex justify-between">
-                  <span className="text-secondary">Account</span>
-                  <span className="font-medium">{accountName(selectedTxn.account_id)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-secondary">Type</span>
-                  <span className="font-medium">{selectedTxn.txn_type}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-secondary">Source</span>
-                  <span className="font-medium">{selectedTxn.source}</span>
-                </div>
-                <div className="space-y-1">
-                  <span className="text-secondary">Raw Description</span>
-                  <div className="p-2.5 rounded-lg bg-container-inset font-mono text-[11px] break-all">
-                    {selectedTxn.description_raw}
-                  </div>
-                </div>
+            <div className="flex justify-between">
+              <span className="text-secondary">Type</span>
+              <span className="font-medium">{selectedTxn.txn_type}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-secondary">Source</span>
+              <span className="font-medium">{selectedTxn.source}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-secondary">Confidence</span>
+              <span className="font-medium">{selectedTxn.confidence}</span>
+            </div>
+            <div className="space-y-1">
+              <span className="text-secondary">Raw Description</span>
+              <div className="p-2.5 rounded-lg bg-container-inset font-mono text-[11px] break-all">
+                {selectedTxn.description_raw}
               </div>
             </div>
           </div>
-        </div>
+        </Drawer>
       )}
     </div>
   );

@@ -1,67 +1,281 @@
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, Trash2, Sparkles } from "lucide-react";
+import { RefreshCw, Trash2, Sparkles, Plug, Link2, ShieldCheck, KeyRound } from "lucide-react";
 import { finosApi } from "@/api/client";
 import { useApp } from "@/context/AppContext";
 import { Card, InsetWell, InsetCard } from "@/components/ds/Card";
 import { CategorySelect } from "@/components/ds/CategorySelect";
 import { SegmentedTabs } from "@/components/ds/Tabs";
+import { PageHeader } from "@/components/ds/PageHeader";
 import { Badge } from "@/components/ds/Badge";
+import { Input, Label, Select, Switch } from "@/components/ds/Field";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { useToast } from "@/components/ds/Toast";
+import { TokenCard } from "./settings/TokenCard";
+import { SmsSendersCard } from "./settings/SmsSendersCard";
+import { StatementUnlockCard } from "./settings/StatementUnlockCard";
+import { UsersCard } from "./settings/UsersCard";
+import { SmsWebhookCard, StatementUploadCard } from "./settings/IngestCards";
+import { formatDate } from "@/lib/format";
+
+type TabId = "general" | "connections" | "categories" | "ingest" | "access";
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: "general", label: "General" },
+  { id: "connections", label: "Connections" },
+  { id: "categories", label: "Categories" },
+  { id: "ingest", label: "Ingest" },
+  { id: "access", label: "Access" },
+];
+
+function isTabId(value: string | null): value is TabId {
+  return !!value && TABS.some((t) => t.id === value);
+}
 
 export function SettingsPage() {
   const { user, theme, toggleTheme, privacyMode, togglePrivacyMode } = useApp();
-  const queryClient = useQueryClient();
-  const [section, setSection] = useState<"general" | "connections" | "rules">("general");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [section, setSection] = useState<TabId>(
+    isTabId(searchParams.get("tab")) ? (searchParams.get("tab") as TabId) : "general"
+  );
 
-  const [pattern, setPattern] = useState("");
-  const [ruleCategory, setRuleCategory] = useState("Food & Dining");
+  // Keep the tab in the URL so /settings?tab=ingest deep-links work.
+  useEffect(() => {
+    const urlTab = searchParams.get("tab");
+    if (isTabId(urlTab) && urlTab !== section) setSection(urlTab);
+  }, [searchParams]);
+
+  const changeTab = (next: TabId) => {
+    setSection(next);
+    const params = new URLSearchParams(searchParams);
+    params.set("tab", next);
+    setSearchParams(params, { replace: true });
+  };
+
+  return (
+    <div className="space-y-6 finos-page-enter">
+      <PageHeader
+        title="Settings"
+        description="Preferences, connections, ingest, and agent access."
+        actions={<SegmentedTabs value={section} onChange={changeTab} items={TABS} />}
+      />
+
+      {section === "general" && <GeneralTab {...{ user, theme, toggleTheme, privacyMode, togglePrivacyMode }} />}
+      {section === "connections" && <ConnectionsTab />}
+      {section === "categories" && <CategoriesTab />}
+      {section === "ingest" && <IngestTab />}
+      {section === "access" && <AccessTab />}
+    </div>
+  );
+}
+
+function GeneralTab({
+  user,
+  theme,
+  toggleTheme,
+  privacyMode,
+  togglePrivacyMode,
+}: {
+  user: ReturnType<typeof useApp>["user"];
+  theme: "light" | "dark";
+  toggleTheme: () => void;
+  privacyMode: boolean;
+  togglePrivacyMode: () => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <Card className="p-5 space-y-4">
+        <h2 className="text-sm font-medium">Profile</h2>
+        <InsetWell className="space-y-0.5">
+          <InsetCard className="px-3.5 py-2.5 flex justify-between text-xs">
+            <span className="text-secondary">Name</span>
+            <span className="font-medium">{user?.name ?? "—"}</span>
+          </InsetCard>
+          <InsetCard className="px-3.5 py-2.5 flex justify-between text-xs">
+            <span className="text-secondary">Email</span>
+            <span className="font-medium">{user?.email ?? "—"}</span>
+          </InsetCard>
+          <InsetCard className="px-3.5 py-2.5 flex justify-between text-xs">
+            <span className="text-secondary">Role</span>
+            <Badge variant="neutral">{user?.role ?? "user"}</Badge>
+          </InsetCard>
+        </InsetWell>
+      </Card>
+
+      <Card className="p-5 space-y-4">
+        <h2 className="text-sm font-medium">Appearance &amp; Privacy</h2>
+        <InsetWell className="space-y-0.5">
+          <InsetCard className="px-3.5 py-2.5 flex items-center justify-between text-xs">
+            <div>
+              <div className="font-medium">Theme</div>
+              <div className="text-[11px] text-subdued">Currently {theme} mode</div>
+            </div>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="px-3 py-1.5 rounded-lg bg-container border border-border-subdued hover:bg-container-hover font-medium transition-colors"
+            >
+              Switch to {theme === "dark" ? "light" : "dark"}
+            </button>
+          </InsetCard>
+          <InsetCard className="px-3.5 py-2.5 flex items-center justify-between text-xs">
+            <div>
+              <div className="font-medium">Privacy Mode</div>
+              <div className="text-[11px] text-subdued">Blur monetary balances</div>
+            </div>
+            <Switch checked={privacyMode} onChange={togglePrivacyMode} label="Privacy mode" />
+          </InsetCard>
+        </InsetWell>
+      </Card>
+
+      <ChangePasswordCard />
+      <UsersCard />
+    </div>
+  );
+}
+
+function ChangePasswordCard() {
+  const { toast } = useToast();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+
+  const mut = useMutation({
+    mutationFn: () => finosApi.changePassword(current, next),
+    onSuccess: () => {
+      toast("Password changed", "success");
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+    },
+    onError: (err: Error) => toast(err.message || "Could not change password", "error"),
+  });
+
+  const mismatch = next.length > 0 && confirm.length > 0 && next !== confirm;
+
+  return (
+    <Card className="p-5 space-y-3 md:col-span-2">
+      <div className="flex items-center gap-2">
+        <KeyRound className="w-4 h-4 text-secondary" />
+        <h2 className="text-sm font-medium">Change Password</h2>
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (next && next === confirm) mut.mutate();
+        }}
+        className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"
+      >
+        <div className="space-y-1.5">
+          <Label>Current password</Label>
+          <Input
+            type="password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            autoComplete="current-password"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label>New password</Label>
+          <Input
+            type="password"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+            autoComplete="new-password"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label>Confirm</Label>
+          <Input
+            type="password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            autoComplete="new-password"
+          />
+        </div>
+        {mismatch && (
+          <p className="text-[11px] text-destructive sm:col-span-3">Passwords don&apos;t match.</p>
+        )}
+        <div className="sm:col-span-3">
+          <button
+            type="submit"
+            disabled={!current || !next || next !== confirm || mut.isPending}
+            className="px-4 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium disabled:opacity-50"
+          >
+            {mut.isPending ? "Saving…" : "Update password"}
+          </button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function ConnectionsTab() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
   const [zerodhaKey, setZerodhaKey] = useState("");
   const [zerodhaSecret, setZerodhaSecret] = useState("");
-  const [connectorMsg, setConnectorMsg] = useState<string | null>(null);
 
   const { data: connections } = useQuery({
     queryKey: ["connections"],
     queryFn: finosApi.connections,
-    enabled: section === "connections",
   });
-
   const { data: zerodha } = useQuery({
     queryKey: ["connectors", "zerodha"],
     queryFn: finosApi.zerodhaStatus,
-    enabled: section === "connections",
+  });
+  const { data: groww } = useQuery({
+    queryKey: ["connectors", "groww"],
+    queryFn: finosApi.growwStatus,
+  });
+  const { data: mfcentral } = useQuery({
+    queryKey: ["connectors", "mfcentral"],
+    queryFn: finosApi.mfcentralStatus,
   });
 
-  const { data: rules = [] } = useQuery({
-    queryKey: ["categories", "rules"],
-    queryFn: finosApi.categoryRules,
-    enabled: section === "rules",
+  const authorizeMut = useMutation({
+    mutationFn: (provider: string) => finosApi.connectProvider(provider),
+    onSuccess: (res) => {
+      window.location.href = res.auth_url;
+    },
+    onError: (err: Error) => toast(err.message || "Could not start authorization", "error"),
   });
 
-  const { data: categories = [] } = useQuery({
-    queryKey: ["categories", "standard"],
-    queryFn: finosApi.standardCategories,
-    enabled: section === "rules",
+  const syncConnMut = useMutation({
+    mutationFn: (id: string) => finosApi.syncConnection(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["connections"] });
+      toast("Synced", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Sync failed", "error"),
   });
 
-  const syncGrowwMut = useMutation({
-    mutationFn: finosApi.syncGroww,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["investments"] }),
+  const autoSyncMut = useMutation({
+    mutationFn: ({ id, value }: { id: string; value: boolean }) =>
+      finosApi.setConnectionAutoSync(id, value),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["connections"] }),
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
 
-  const syncMfcMut = useMutation({
-    mutationFn: finosApi.syncMfcentral,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["investments"] }),
+  const disconnectMut = useMutation({
+    mutationFn: (id: string) => finosApi.disconnectConnection(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["connections"] });
+      toast("Disconnected", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
 
   const saveZerodhaMut = useMutation({
-    mutationFn: () =>
-      finosApi.zerodhaSave({ api_key: zerodhaKey, api_secret: zerodhaSecret }),
+    mutationFn: () => finosApi.zerodhaSave({ api_key: zerodhaKey, api_secret: zerodhaSecret }),
     onSuccess: () => {
       setZerodhaKey("");
       setZerodhaSecret("");
-      setConnectorMsg("Zerodha API credentials saved.");
-      queryClient.invalidateQueries({ queryKey: ["connectors", "zerodha"] });
+      qc.invalidateQueries({ queryKey: ["connectors", "zerodha"] });
+      toast("Zerodha credentials saved", "success");
     },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
 
   const connectZerodhaMut = useMutation({
@@ -69,390 +283,496 @@ export function SettingsPage() {
     onSuccess: (res) => {
       window.location.href = res.url;
     },
-    onError: (err: Error) => setConnectorMsg(err.message),
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
 
   const syncZerodhaMut = useMutation({
     mutationFn: finosApi.zerodhaSync,
     onSuccess: (res) => {
-      setConnectorMsg(
-        `Zerodha synced: ${res.stocks_count} stocks, ${res.mf_count} mutual funds.`
-      );
-      queryClient.invalidateQueries({ queryKey: ["investments"] });
-      queryClient.invalidateQueries({ queryKey: ["connectors", "zerodha"] });
+      qc.invalidateQueries({ queryKey: ["investments"] });
+      toast(`Zerodha: ${res.stocks_count} stocks, ${res.mf_count} funds`, "success");
     },
-    onError: (err: Error) => setConnectorMsg(err.message),
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
 
-  const disconnectZerodhaMut = useMutation({
-    mutationFn: finosApi.zerodhaDisconnect,
+  const syncGrowwMut = useMutation({
+    mutationFn: finosApi.syncGroww,
     onSuccess: () => {
-      setConnectorMsg("Zerodha disconnected.");
-      queryClient.invalidateQueries({ queryKey: ["connectors", "zerodha"] });
+      qc.invalidateQueries({ queryKey: ["investments"] });
+      toast("Groww synced", "success");
     },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
 
-  const syncConnMut = useMutation({
-    mutationFn: (id: string) => finosApi.syncConnection(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["connections"] }),
-  });
-
-  const createRuleMut = useMutation({
-    mutationFn: () =>
-      finosApi.createCategoryRule({
-        pattern,
-        pattern_type: "contains",
-        category: ruleCategory,
-      }),
+  const syncMfcMut = useMutation({
+    mutationFn: finosApi.syncMfcentral,
     onSuccess: () => {
-      setPattern("");
-      queryClient.invalidateQueries({ queryKey: ["categories", "rules"] });
+      qc.invalidateQueries({ queryKey: ["investments"] });
+      toast("MFCentral synced", "success");
     },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
 
-  const deleteRuleMut = useMutation({
-    mutationFn: (id: string) => finosApi.deleteCategoryRule(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["categories", "rules"] }),
-  });
-
-  const applyRulesMut = useMutation({
-    mutationFn: () => finosApi.applyCategoryRules(true),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["transactions"] }),
-  });
-
-  const handleRuleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!pattern.trim()) return;
-    createRuleMut.mutate();
-  };
+  const providers = connections?.providers ?? [];
 
   return (
-    <div className="space-y-6 finos-page-enter">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-medium tracking-tight">Settings</h1>
-          <p className="text-sm text-secondary">
-            Preferences, broker/bank sync, and categorization rules
-          </p>
+    <div className="space-y-4">
+      <StatementUnlockCard />
+
+      <Card className="p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <Link2 className="w-4 h-4 text-secondary" />
+          <h2 className="text-sm font-medium">Email &amp; Provider Connections</h2>
         </div>
-
-        <SegmentedTabs
-          value={section}
-          onChange={setSection}
-          items={[
-            { id: "general", label: "General" },
-            { id: "connections", label: "Connections & Sync" },
-            { id: "rules", label: "Category Rules" },
-          ]}
-        />
-      </div>
-
-      {section === "general" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card className="p-5 space-y-4">
-            <h2 className="text-sm font-medium">Profile</h2>
-            <InsetWell className="space-y-0.5">
-              <InsetCard className="px-3.5 py-2.5 flex justify-between text-xs">
-                <span className="text-secondary">Name</span>
-                <span className="font-medium">{user?.name ?? "—"}</span>
-              </InsetCard>
-              <InsetCard className="px-3.5 py-2.5 flex justify-between text-xs">
-                <span className="text-secondary">Email</span>
-                <span className="font-medium">{user?.email ?? "—"}</span>
-              </InsetCard>
-              <InsetCard className="px-3.5 py-2.5 flex justify-between text-xs">
-                <span className="text-secondary">Role</span>
-                <Badge variant="neutral">{user?.role ?? "user"}</Badge>
-              </InsetCard>
-            </InsetWell>
-          </Card>
-
-          <Card className="p-5 space-y-4">
-            <h2 className="text-sm font-medium">Appearance & Privacy</h2>
-            <InsetWell className="space-y-0.5">
-              <InsetCard className="px-3.5 py-2.5 flex items-center justify-between text-xs">
-                <div>
-                  <div className="font-medium">Theme</div>
-                  <div className="text-[11px] text-subdued">
-                    Currently using {theme} mode
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
-                >
-                  Switch to {theme === "dark" ? "light" : "dark"}
-                </button>
-              </InsetCard>
-              <InsetCard className="px-3.5 py-2.5 flex items-center justify-between text-xs">
-                <div>
-                  <div className="font-medium">Privacy Mode</div>
-                  <div className="text-[11px] text-subdued">
-                    Blur monetary balances across the UI
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={togglePrivacyMode}
-                  className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
-                >
-                  {privacyMode ? "Disable" : "Enable"}
-                </button>
-              </InsetCard>
-            </InsetWell>
-          </Card>
-        </div>
-      )}
-
-      {section === "connections" && (
-        <div className="space-y-4">
-          {connectorMsg && (
-            <Card className="p-3 text-xs text-secondary">{connectorMsg}</Card>
-          )}
-          <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-medium">Investment Connectors</h2>
-            <InsetWell className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-              <InsetCard className="p-3.5 flex items-center justify-between text-xs">
-                <div>
-                  <div className="font-medium">Groww</div>
-                  <div className="text-[11px] text-subdued">Stocks & Mutual Funds</div>
-                </div>
-                <button
-                  type="button"
-                  disabled={syncGrowwMut.isPending}
-                  onClick={() => syncGrowwMut.mutate()}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
-                >
-                  <RefreshCw
-                    className={`w-3 h-3 ${syncGrowwMut.isPending ? "animate-spin" : ""}`}
-                  />
-                  Sync
-                </button>
-              </InsetCard>
-              <InsetCard className="p-3.5 flex items-center justify-between text-xs">
-                <div>
-                  <div className="font-medium">MFCentral</div>
-                  <div className="text-[11px] text-subdued">CAS Mutual Fund Sync</div>
-                </div>
-                <button
-                  type="button"
-                  disabled={syncMfcMut.isPending}
-                  onClick={() => syncMfcMut.mutate()}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
-                >
-                  <RefreshCw
-                    className={`w-3 h-3 ${syncMfcMut.isPending ? "animate-spin" : ""}`}
-                  />
-                  Sync
-                </button>
-              </InsetCard>
-            </InsetWell>
-
-            {/* Zerodha Kite Connect */}
-            <InsetWell>
-              <InsetCard className="p-4 space-y-3 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="font-medium text-sm">Zerodha (Kite Connect)</div>
-                    <div className="text-[11px] text-subdued">
-                      Stocks, ETFs & Coin Mutual Funds
-                      {zerodha?.holdings_count ? ` · ${zerodha.holdings_count} holdings` : ""}
+        {providers.length === 0 ? (
+          <EmptyState
+            title="No provider connections"
+            description="Gmail OAuth lets FinSure auto-import bank alerts and statement emails."
+          />
+        ) : (
+          <InsetWell className="space-y-0.5">
+            {providers.map((p) => {
+              const conn = p.connections[0];
+              return (
+                <InsetCard key={p.key} className="px-4 py-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-medium">{p.display_name || p.key}</div>
+                      <div className="text-[11px] text-subdued truncate">{p.description}</div>
                     </div>
+                    <Badge variant={conn?.status === "active" ? "success" : "neutral"}>
+                      {conn ? conn.status : p.configured ? "Not connected" : "Not configured"}
+                    </Badge>
                   </div>
-                  <Badge
-                    variant={
-                      zerodha?.token_connected
-                        ? "success"
-                        : zerodha?.configured
-                          ? "warning"
-                          : "neutral"
-                    }
-                  >
-                    {zerodha?.token_connected
-                      ? "Connected"
-                      : zerodha?.configured
-                        ? "Login required"
-                        : "Not configured"}
-                  </Badge>
-                </div>
-
-                {!zerodha?.configured ? (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (zerodhaKey && zerodhaSecret) saveZerodhaMut.mutate();
-                    }}
-                    className="grid grid-cols-1 sm:grid-cols-3 gap-2"
-                  >
-                    <input
-                      type="text"
-                      required
-                      value={zerodhaKey}
-                      onChange={(e) => setZerodhaKey(e.target.value)}
-                      placeholder="Kite API Key"
-                      className="rounded-lg bg-surface border border-border-secondary px-3 py-1.5"
-                    />
-                    <input
-                      type="password"
-                      required
-                      value={zerodhaSecret}
-                      onChange={(e) => setZerodhaSecret(e.target.value)}
-                      placeholder="Kite API Secret"
-                      className="rounded-lg bg-surface border border-border-secondary px-3 py-1.5"
-                    />
-                    <button
-                      type="submit"
-                      disabled={saveZerodhaMut.isPending}
-                      className="px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium hover:opacity-90"
-                    >
-                      {saveZerodhaMut.isPending ? "Saving..." : "Save credentials"}
-                    </button>
-                  </form>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={connectZerodhaMut.isPending}
-                      onClick={() => connectZerodhaMut.mutate()}
-                      className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
-                    >
-                      {zerodha.token_connected ? "Reconnect Kite" : "Connect with Zerodha"}
-                    </button>
-                    {zerodha.token_connected && (
-                      <button
-                        type="button"
-                        disabled={syncZerodhaMut.isPending}
-                        onClick={() => syncZerodhaMut.mutate()}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
-                      >
-                        <RefreshCw
-                          className={`w-3 h-3 ${syncZerodhaMut.isPending ? "animate-spin" : ""}`}
+                  {conn ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] text-secondary">
+                        {conn.last_synced_at ? `Last sync ${formatDate(conn.last_synced_at)}` : "Never synced"}
+                      </span>
+                      <span className="flex items-center gap-1 text-[11px]">
+                        Auto-sync
+                        <Switch
+                          checked={conn.auto_sync}
+                          onChange={(value) => autoSyncMut.mutate({ id: conn.id, value })}
+                          label="Auto-sync"
                         />
-                        Sync Zerodha
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => disconnectZerodhaMut.mutate()}
-                      className="px-2.5 py-1.5 rounded-lg text-destructive hover:bg-red-500/10"
-                    >
-                      Disconnect
-                    </button>
-                  </div>
-                )}
-              </InsetCard>
-            </InsetWell>
-          </Card>
-
-          <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-medium">Email & Provider Connections</h2>
-            <InsetWell className="space-y-0.5">
-              {(connections?.providers ?? []).length === 0 ? (
-                <div className="py-6 text-center text-xs text-secondary">
-                  No provider connections configured.
-                </div>
-              ) : (
-                connections!.providers.map((p) => (
-                  <InsetCard
-                    key={p.provider_key}
-                    className="px-4 py-3 flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <div className="font-medium">{p.name || p.provider_key}</div>
-                      <div className="text-[11px] text-subdued">
-                        {p.connections?.length ?? 0} linked account(s)
-                      </div>
-                    </div>
-                    {p.connections?.[0] && (
+                      </span>
                       <button
                         type="button"
-                        onClick={() => syncConnMut.mutate(p.connections![0].id)}
+                        onClick={() => syncConnMut.mutate(conn.id)}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover font-medium"
                       >
-                        <RefreshCw className="w-3 h-3" />
-                        Sync now
+                        <RefreshCw className="w-3 h-3" /> Sync now
                       </button>
-                    )}
-                  </InsetCard>
-                ))
-              )}
-            </InsetWell>
-          </Card>
-        </div>
-      )}
+                      <button
+                        type="button"
+                        onClick={() => disconnectMut.mutate(conn.id)}
+                        className="px-2.5 py-1 rounded-md text-destructive hover:bg-red-500/10"
+                      >
+                        Disconnect
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => authorizeMut.mutate(p.key)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium"
+                    >
+                      <Plug className="w-3 h-3" /> Connect {p.display_name || p.key}
+                    </button>
+                  )}
+                </InsetCard>
+              );
+            })}
+          </InsetWell>
+        )}
+      </Card>
 
-      {section === "rules" && (
-        <div className="space-y-4">
-          <Card className="p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-medium">New Categorization Rule</h2>
-              <button
-                type="button"
-                disabled={applyRulesMut.isPending}
-                onClick={() => applyRulesMut.mutate()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-container shadow-border-xs hover:bg-container-hover disabled:opacity-50"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                {applyRulesMut.isPending ? "Applying..." : "Apply all rules"}
-              </button>
+      <Card className="p-5 space-y-3">
+        <h2 className="text-sm font-medium">Investment Connectors</h2>
+        <InsetWell className="space-y-0.5">
+          <InsetCard className="px-4 py-3 flex items-center justify-between text-xs">
+            <div>
+              <div className="font-medium">Groww</div>
+              <div className="text-[11px] text-subdued">
+                {groww?.holdings_count ? `${groww.holdings_count} holdings` : "Stocks & funds"}
+              </div>
             </div>
+            <button
+              type="button"
+              disabled={syncGrowwMut.isPending}
+              onClick={() => syncGrowwMut.mutate()}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3 h-3 ${syncGrowwMut.isPending ? "animate-spin" : ""}`} /> Sync
+            </button>
+          </InsetCard>
+          <InsetCard className="px-4 py-3 flex items-center justify-between text-xs">
+            <div>
+              <div className="font-medium">MFCentral</div>
+              <div className="text-[11px] text-subdued">
+                {mfcentral?.pan_masked ? `PAN ${mfcentral.pan_masked}` : "CAS mutual fund sync"}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={syncMfcMut.isPending}
+              onClick={() => syncMfcMut.mutate()}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3 h-3 ${syncMfcMut.isPending ? "animate-spin" : ""}`} /> Sync
+            </button>
+          </InsetCard>
+        </InsetWell>
 
-            <form onSubmit={handleRuleSubmit} className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
+        <InsetCard className="p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="font-medium text-sm">Zerodha (Kite Connect)</div>
+              <div className="text-[11px] text-subdued">
+                Stocks, ETFs &amp; Coin mutual funds
+                {zerodha?.holdings_count ? ` · ${zerodha.holdings_count} holdings` : ""}
+              </div>
+            </div>
+            <Badge
+              variant={zerodha?.token_connected ? "success" : zerodha?.configured ? "warning" : "neutral"}
+            >
+              {zerodha?.token_connected ? "Connected" : zerodha?.configured ? "Login required" : "Not configured"}
+            </Badge>
+          </div>
+          {!zerodha?.configured ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (zerodhaKey && zerodhaSecret) saveZerodhaMut.mutate();
+              }}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2"
+            >
+              <Input
                 required
-                value={pattern}
-                onChange={(e) => setPattern(e.target.value)}
-                placeholder="Merchant contains (e.g. SWIGGY, UBER)..."
-                className="flex-1 rounded-lg bg-surface border border-border-secondary px-3 py-2 text-xs"
+                value={zerodhaKey}
+                onChange={(e) => setZerodhaKey(e.target.value)}
+                placeholder="Kite API Key"
               />
-              <CategorySelect
-                variant="field"
-                value={ruleCategory}
-                options={categories}
-                onChange={setRuleCategory}
-                className="min-w-[180px]"
+              <Input
+                type="password"
+                required
+                value={zerodhaSecret}
+                onChange={(e) => setZerodhaSecret(e.target.value)}
+                placeholder="Kite API Secret"
               />
               <button
                 type="submit"
-                disabled={createRuleMut.isPending}
-                className="px-4 py-2 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90"
+                disabled={saveZerodhaMut.isPending}
+                className="px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
               >
-                Add rule
+                Save credentials
               </button>
             </form>
-          </Card>
-
-          <Card className="p-5 space-y-3">
-            <h2 className="text-sm font-medium">Active Rules ({rules.length})</h2>
-            <InsetWell className="space-y-0.5 max-h-96 overflow-y-auto">
-              {rules.map((r) => (
-                <InsetCard
-                  key={r.id}
-                  className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => connectZerodhaMut.mutate()}
+                className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
+              >
+                {zerodha.token_connected ? "Reconnect Kite" : "Connect with Zerodha"}
+              </button>
+              {zerodha.token_connected && (
+                <button
+                  type="button"
+                  disabled={syncZerodhaMut.isPending}
+                  onClick={() => syncZerodhaMut.mutate()}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
                 >
-                  <div className="min-w-0 flex items-center gap-2">
-                    <span className="font-mono text-[11px] bg-container-inset px-2 py-0.5 rounded">
-                      {r.pattern}
-                    </span>
-                    <span className="text-subdued">→</span>
-                    <Badge variant="neutral">{r.category}</Badge>
-                    <span className="text-[11px] text-subdued">{r.hit_count} hits</span>
-                  </div>
+                  <RefreshCw className="w-3 h-3" /> Sync Zerodha
+                </button>
+              )}
+            </div>
+          )}
+        </InsetCard>
+      </Card>
+    </div>
+  );
+}
+
+function CategoriesTab() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const [pattern, setPattern] = useState("");
+  const [patternType, setPatternType] = useState<"contains" | "exact" | "regex">("contains");
+  const [ruleCategory, setRuleCategory] = useState("Food & Dining");
+  const [priority, setPriority] = useState("0");
+
+  const { data: rules = [] } = useQuery({
+    queryKey: ["categories", "rules"],
+    queryFn: finosApi.categoryRules,
+  });
+  const { data: categories = [] } = useQuery({
+    queryKey: ["categories", "standard"],
+    queryFn: finosApi.standardCategories,
+  });
+
+  const createMut = useMutation({
+    mutationFn: () =>
+      finosApi.createCategoryRule({
+        pattern,
+        pattern_type: patternType,
+        category: ruleCategory,
+        priority: Number(priority) || 0,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["categories", "rules"] });
+      toast("Rule added", "success");
+      setPattern("");
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => finosApi.deleteCategoryRule(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["categories", "rules"] });
+      toast("Rule deleted", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const toggleMut = useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) =>
+      finosApi.updateCategoryRule(id, { is_active: active }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["categories", "rules"] }),
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const applyMut = useMutation({
+    mutationFn: () => finosApi.applyCategoryRules(true),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ["transactions"] });
+      toast(
+        `Applied ${res.rules_applied} rules · ${res.llm_applied} via AI · ${res.total_updated} updated`,
+        "success"
+      );
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  return (
+    <div className="space-y-4">
+      <Card className="p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-medium">New Categorization Rule</h2>
+          <button
+            type="button"
+            disabled={applyMut.isPending}
+            onClick={() => applyMut.mutate()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-container shadow-border-xs hover:bg-container-hover disabled:opacity-50"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            {applyMut.isPending ? "Applying…" : "Apply all rules"}
+          </button>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (pattern.trim()) createMut.mutate();
+          }}
+          className="grid grid-cols-1 sm:grid-cols-12 gap-2"
+        >
+          <div className="sm:col-span-4">
+            <Input
+              required
+              value={pattern}
+              onChange={(e) => setPattern(e.target.value)}
+              placeholder="e.g. SWIGGY"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <Select value={patternType} onChange={(e) => setPatternType(e.target.value as typeof patternType)}>
+              <option value="contains">contains</option>
+              <option value="exact">exact</option>
+              <option value="regex">regex</option>
+            </Select>
+          </div>
+          <div className="sm:col-span-3">
+            <CategorySelect
+              variant="field"
+              value={ruleCategory}
+              options={categories}
+              onChange={setRuleCategory}
+            />
+          </div>
+          <div className="sm:col-span-1">
+            <Input
+              type="number"
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+              placeholder="Pri"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={createMut.isPending}
+            className="sm:col-span-2 px-4 py-2 rounded-lg bg-primary text-inverse text-xs font-medium"
+          >
+            Add rule
+          </button>
+        </form>
+      </Card>
+
+      <Card className="p-5 space-y-3">
+        <h2 className="text-sm font-medium">Active Rules ({rules.length})</h2>
+        <InsetWell className="space-y-0.5 max-h-96 overflow-y-auto">
+          {rules.length === 0 ? (
+            <div className="p-4 text-center text-xs text-secondary">No rules yet.</div>
+          ) : (
+            rules.map((r) => (
+              <InsetCard
+                key={r.id}
+                className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
+              >
+                <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                  <span className="font-mono text-[11px] bg-container-inset px-2 py-0.5 rounded">
+                    {r.pattern}
+                  </span>
+                  <Badge variant="neutral">{r.pattern_type}</Badge>
+                  <span className="text-subdued">→</span>
+                  <Badge variant="neutral">{r.category}</Badge>
+                  <span className="text-[11px] text-subdued">{r.hit_count} hits</span>
+                  {r.priority !== 0 && (
+                    <span className="text-[11px] text-subdued">pri {r.priority}</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Switch
+                    checked={r.is_active}
+                    onChange={(active) => toggleMut.mutate({ id: r.id, active })}
+                    label="Active"
+                  />
                   <button
                     type="button"
-                    onClick={() => deleteRuleMut.mutate(r.id)}
+                    onClick={() => deleteMut.mutate(r.id)}
                     className="p-1 text-subdued hover:text-destructive"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
-                </InsetCard>
-              ))}
-            </InsetWell>
-          </Card>
+                </div>
+              </InsetCard>
+            ))
+          )}
+        </InsetWell>
+      </Card>
+    </div>
+  );
+}
+
+function IngestTab() {
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="space-y-4">
+        <StatementUploadCard />
+      </div>
+      <div className="space-y-4">
+        <SmsWebhookCard />
+        <SmsSendersCard />
+      </div>
+    </div>
+  );
+}
+
+function AccessTab() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+
+  const { data: mcpToken } = useQuery({ queryKey: ["mcp", "token"], queryFn: finosApi.mcpToken });
+  const { data: grants = [] } = useQuery({ queryKey: ["mcp", "grants"], queryFn: finosApi.mcpGrants });
+
+  const rotateMut = useMutation({
+    mutationFn: finosApi.rotateMcpToken,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["mcp", "token"] });
+      toast("MCP key regenerated", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const revokeMut = useMutation({
+    mutationFn: (id: string) => finosApi.mcpRevokeGrant(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["mcp", "grants"] });
+      toast("Access revoked", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const apiBase = `${window.location.origin}/api`;
+
+  return (
+    <div className="space-y-4">
+      <TokenCard
+        title="MCP Access"
+        description="Lets an MCP client (Claude Code, Claude Desktop) read your data — read-only. Every call is audited server-side."
+        token={mcpToken?.token ?? null}
+        onRotate={() => rotateMut.mutate()}
+        rotating={rotateMut.isPending}
+        configTemplate={(revealed) => `{
+  "mcpServers": {
+    "finsure": {
+      "command": "/path/to/finos/api/mcp/.venv/bin/python",
+      "args": ["/path/to/finos/api/mcp/server.py"],
+      "env": {
+        "FINOS_MCP_TOKEN": "${revealed
+          ? mcpToken?.token
+          : `${mcpToken?.token.slice(0, 4)}${"•".repeat(
+              Math.max((mcpToken?.token.length ?? 8) - 8, 4)
+            )}${mcpToken?.token.slice(-4)}`}",
+        "FINOS_API_BASE_URL": "${apiBase}"
+      }
+    }
+  }
+}`}
+        footer={
+          <a href="/activity" className="text-[11px] text-info hover:underline">
+            View activity log →
+          </a>
+        }
+      />
+
+      <Card className="p-5 space-y-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-4 h-4 text-secondary" />
+          <h2 className="text-sm font-medium">Connected Apps</h2>
         </div>
-      )}
+        {grants.length === 0 ? (
+          <EmptyState
+            title="No connected apps"
+            description="MCP clients you approve will appear here."
+          />
+        ) : (
+          <div className="divide-y divide-divider">
+            {grants.map((g) => (
+              <div key={g.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+                <div className="min-w-0">
+                  <div className="font-medium truncate flex items-center gap-1.5">
+                    {g.client_name}
+                    {g.revoked_at && <Badge variant="destructive" className="text-[10px] py-0">revoked</Badge>}
+                  </div>
+                  <div className="text-[11px] text-secondary truncate">{g.scopes}</div>
+                </div>
+                {!g.revoked_at && (
+                  <button
+                    type="button"
+                    onClick={() => revokeMut.mutate(g.id)}
+                    className="shrink-0 px-2.5 py-1 rounded-md text-destructive hover:bg-red-500/10"
+                  >
+                    Revoke
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { toNumber } from "@/lib/format";
 import type {
   HoldingRead,
+  MonthlySpendPoint,
   NetWorthPoint,
   TransactionRead,
 } from "./types";
@@ -101,6 +102,24 @@ export function normalizeNetWorthSeries(points: NetWorthPoint[]) {
 }
 
 /**
+ * Maps FinOS's MonthlySpend points into the {income, expenses} series the
+ * Money In/Out chart renders. The backend sends spend as `total` (absolute),
+ * not `total_spend`/`spend` — reading only the long aliases silently produced
+ * zero-height expense bars.
+ *
+ * `months` caps how many trailing points are kept (default 6); pass `0` to keep
+ * every point so the dashboard period picker can widen the window.
+ */
+export function normalizeMonthlySpend(points: MonthlySpendPoint[], months = 6) {
+  const windowed = months > 0 ? points.slice(-months) : points;
+  return windowed.map((m) => ({
+    month: m.month,
+    income: toNumber(m.income ?? m.total_income ?? 0),
+    expenses: Math.abs(toNumber(m.total ?? m.total_spend ?? m.spend ?? 0)),
+  }));
+}
+
+/**
  * Filters a time series by Sure's period picker ("1M", "3M", "6M", "YTD", "1Y", "ALL").
  */
 export function filterByPeriod<T extends { date: string }>(
@@ -111,9 +130,20 @@ export function filterByPeriod<T extends { date: string }>(
   const latest = new Date(series[series.length - 1].date);
   const cutoff = new Date(latest);
 
-  if (period === "1M") cutoff.setMonth(cutoff.getMonth() - 1);
-  else if (period === "3M") cutoff.setMonth(cutoff.getMonth() - 3);
-  else if (period === "6M") cutoff.setMonth(cutoff.getMonth() - 6);
+  // setMonth overflows on month-end dates: from Mar 31, "−1 month" lands on
+  // Mar 3 (JS rolls the extra day forward into the *following* month), which
+  // then filters out all of February. Clamp to the last valid day instead.
+  const shiftMonths = (months: number) => {
+    const day = cutoff.getDate();
+    cutoff.setDate(1);
+    cutoff.setMonth(cutoff.getMonth() + months);
+    const lastDay = new Date(cutoff.getFullYear(), cutoff.getMonth() + 1, 0).getDate();
+    cutoff.setDate(Math.min(day, lastDay));
+  };
+
+  if (period === "1M") shiftMonths(-1);
+  else if (period === "3M") shiftMonths(-3);
+  else if (period === "6M") shiftMonths(-6);
   else if (period === "1Y") cutoff.setFullYear(cutoff.getFullYear() - 1);
   else if (period === "YTD") cutoff.setMonth(0, 1);
 

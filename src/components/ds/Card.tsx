@@ -5,12 +5,16 @@ import { cn } from "@/lib/cn";
 export function Card({
   children,
   className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("finos-card bg-container rounded-2xl shadow-border-xs", className)}>
+    <div
+      className={cn(
+        "finos-card bg-container rounded-2xl",
+        className
+      )}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -79,7 +83,7 @@ export function InsetCard({
   className?: string;
 }) {
   return (
-    <div className={cn("finos-card bg-container rounded-[14px] shadow-border-xs", className)}>
+    <div className={cn("bg-container rounded-xl border border-border-subdued", className)}>
       {children}
     </div>
   );
@@ -106,11 +110,11 @@ export function SureWellTable({
       )}
     >
       {header && (
-        <div className="px-3.5 py-2 text-[11px] font-medium uppercase tracking-wider text-secondary">
+        <div className="px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-subdued">
           {header}
         </div>
       )}
-      <div className="bg-container rounded-[10px] shadow-border-xs divide-y divide-divider">
+      <div className="bg-container rounded-[11px] border border-border-subdued divide-y divide-divider overflow-hidden">
         {children}
       </div>
     </div>

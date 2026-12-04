@@ -1,20 +1,44 @@
 import type {
   BillRead,
+  BillDigest,
   BillsSummary,
   BreakdownRow,
   CashflowSummary,
+  CategoryApplyResult,
   CategoryRuleRead,
+  Connection,
   DashboardSummary,
+  EmailMessage,
+  GoldInvoiceUploadResult,
+  GrowwStatus,
   HoldingRead,
+  HoldingSecretStatus,
+  IngestEvent,
+  McpOAuthGrant,
+  MFCentralStatus,
+  MetalRates,
   NetWorthPoint,
+  NpsScheme,
+  NpsUploadResult,
   PaginatedTransactions,
   PersonInfo,
   PortfolioSummary,
+  PPFStatementSyncResult,
   ProviderCard,
+  ReconcileResult,
   ReconciliationSummary,
+  RecurringList,
   RecurringSeriesRead,
+  RecurringSyncResult,
+  SMSStatus,
+  SmsSenderRule,
   SpendSummary,
+  StatementSecretsStatus,
+  SyncResult,
   TransactionRead,
+  UnknownAccount,
+  UnsupportedSender,
+  UploadResult,
   ZerodhaStatus,
   ZerodhaSyncResult,
 } from "./types";
@@ -111,6 +135,15 @@ export const finosApi = {
   }) => request<BreakdownRow[]>(`/spend/breakdown${qs(params)}`),
   spendConfirmAll: (month: string) =>
     request<{ confirmed: number }>(`/spend/confirm-all${qs({ month })}`, { method: "POST" }),
+  spendTransactions: (params: {
+    month: string;
+    category?: string;
+    review?: boolean;
+    sort?: "date" | "amount";
+    txn_type_filter?: string;
+    page?: number;
+    page_size?: number;
+  }) => request<PaginatedTransactions>(`/spend/transactions${qs(params)}`),
 
   // Holdings / Accounts
   holdings: (accountsOnly = false) =>
@@ -119,9 +152,10 @@ export const finosApi = {
   createHolding: (payload: {
     holding_type: string;
     nickname: string;
-    institution?: string;
+    institution?: string | null;
     currency?: string;
     is_asset?: boolean;
+    metadata?: Record<string, unknown>;
   }) =>
     request<HoldingRead>("/holdings", {
       method: "POST",
@@ -129,7 +163,12 @@ export const finosApi = {
     }),
   updateHolding: (
     id: string,
-    payload: { nickname?: string; institution?: string; is_active?: boolean }
+    payload: {
+      nickname?: string;
+      institution?: string | null;
+      is_active?: boolean;
+      metadata?: Record<string, unknown>;
+    }
   ) =>
     request<HoldingRead>(`/holdings/${id}`, {
       method: "PATCH",
@@ -142,6 +181,34 @@ export const finosApi = {
       method: "POST",
       body: JSON.stringify({ value: String(value), as_of_date }),
     }),
+  autoValuation: (id: string) =>
+    request<HoldingRead>(`/holdings/${id}/valuations/auto`, { method: "POST" }),
+  metalsRates: () => request<MetalRates>("/holdings/metals/rates"),
+  goldAddPurchase: (id: string, body: { grams: number; total_cost_inr: number }) =>
+    request<HoldingRead>(`/holdings/${id}/gold/add-purchase`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  goldUploadInvoice: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<GoldInvoiceUploadResult>("/holdings/gold/upload-invoice", {
+      method: "POST",
+      body: fd,
+    });
+  },
+  npsSchemes: (q = "") => request<NpsScheme[]>(`/holdings/nps/schemes${qs({ q })}`),
+  npsRefreshAll: () =>
+    request<{ updated: number }>("/holdings/nps/refresh-all", { method: "POST" }),
+  npsUploadStatement: (file: File, password?: string) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    if (password) fd.append("password", password);
+    return request<NpsUploadResult>("/holdings/nps/upload", {
+      method: "POST",
+      body: fd,
+    });
+  },
 
   // Transactions
   transactions: (params: {
@@ -192,15 +259,14 @@ export const finosApi = {
   deleteCategoryRule: (id: string) =>
     request<void>(`/categories/rules/${id}`, { method: "DELETE" }),
   applyCategoryRules: (use_llm = true) =>
-    request<{ updated?: number; matched?: number }>(`/categories/apply${qs({ use_llm })}`, {
+    request<CategoryApplyResult>(`/categories/apply${qs({ use_llm })}`, {
       method: "POST",
     }),
 
   // Recurring & Bills
-  recurring: () =>
-    request<{ active: RecurringSeriesRead[]; candidates: RecurringSeriesRead[] }>("/recurring"),
+  recurring: () => request<RecurringList>("/recurring"),
   recurringSync: (use_llm = true) =>
-    request<{ detected?: number; updated?: number }>(`/recurring/sync${qs({ use_llm })}`, {
+    request<RecurringSyncResult>(`/recurring/sync${qs({ use_llm })}`, {
       method: "POST",
     }),
   updateRecurringStatus: (
@@ -213,13 +279,16 @@ export const finosApi = {
     }),
   bills: (kind?: string) => request<BillRead[]>(`/bills${qs({ kind })}`),
   billsSummary: () => request<BillsSummary>("/bills/summary"),
-  billsDigest: () => request<{ text: string | null }>("/bills/digest"),
+  billsDigest: () => request<BillDigest>("/bills/digest"),
   createBill: (payload: {
     biller: string;
-    kind: string;
-    amount_due: string;
+    kind?: string;
+    category?: string | null;
+    amount_due: string | number;
+    min_due?: string | number | null;
     due_date: string;
-    category?: string;
+    account_id?: string | null;
+    statement_period?: string | null;
   }) =>
     request<BillRead>("/bills", {
       method: "POST",
@@ -240,22 +309,56 @@ export const finosApi = {
     const fd = new FormData();
     fd.append("file", file);
     if (password) fd.append("password", password);
-    return request<Record<string, unknown>>(`/statements/upload${qs({ holding_id: holdingId })}`, {
+    return request<UploadResult>(`/statements/upload${qs({ holding_id: holdingId })}`, {
+      method: "POST",
+      body: fd,
+    });
+  },
+  syncPpfStatement: (file: File, password?: string) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    if (password) fd.append("password", password);
+    return request<PPFStatementSyncResult>("/sync/ppf-statement", {
       method: "POST",
       body: fd,
     });
   },
   connections: () => request<{ providers: ProviderCard[] }>("/connections"),
+  connectProvider: (provider: string) =>
+    request<{ auth_url: string }>(`/connections/${provider}/authorize`),
+  setConnectionAutoSync: (connectionId: string, auto_sync: boolean) =>
+    request<Connection>(`/connections/${connectionId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ auto_sync }),
+    }),
+  disconnectConnection: (connectionId: string) =>
+    request<{ ok: boolean }>(`/connections/${connectionId}`, { method: "DELETE" }),
   syncConnection: (connectionId: string) =>
     request<{ ok: boolean; counts: Record<string, number> }>(
       `/connections/${connectionId}/sync`,
       { method: "POST" }
     ),
-  growwStatus: () => request<Record<string, unknown>>("/connectors/groww"),
-  syncGroww: () => request<Record<string, unknown>>("/connectors/groww/sync", { method: "POST" }),
-  mfcentralStatus: () => request<Record<string, unknown>>("/connectors/mfcentral"),
+  connectionEmailLog: (limit = 50) =>
+    request<EmailMessage[]>(`/connections/messages${qs({ limit })}`),
+  growwStatus: () => request<GrowwStatus>("/connectors/groww"),
+  growwSave: (body: { totp_token: string; totp_secret: string }) =>
+    request<GrowwStatus>("/connectors/groww", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+  syncGroww: () => request<SyncResult>("/connectors/groww/sync", { method: "POST" }),
+  growwDisconnect: () =>
+    request<{ ok: boolean }>("/connectors/groww", { method: "DELETE" }),
+  mfcentralStatus: () => request<MFCentralStatus>("/connectors/mfcentral"),
+  mfcentralSave: (body: { pan: string; security_answer: string }) =>
+    request<MFCentralStatus>("/connectors/mfcentral", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
   syncMfcentral: () =>
-    request<Record<string, unknown>>("/connectors/mfcentral/sync", { method: "POST" }),
+    request<SyncResult>("/connectors/mfcentral/sync", { method: "POST" }),
+  mfcentralDisconnect: () =>
+    request<{ ok: boolean }>("/connectors/mfcentral", { method: "DELETE" }),
   zerodhaStatus: () => request<ZerodhaStatus>("/connectors/zerodha"),
   zerodhaSave: (body: { api_key: string; api_secret: string }) =>
     request<ZerodhaStatus>("/connectors/zerodha", {
@@ -268,7 +371,110 @@ export const finosApi = {
     request<{ ok: boolean }>("/connectors/zerodha", { method: "DELETE" }),
   reconciliationSummary: (from: string, to: string) =>
     request<ReconciliationSummary>(`/reconciliation/summary${qs({ from, to })}`),
-  ingestActivity: (limit = 30) =>
-    request<Array<Record<string, unknown>>>(`/ingest/activity${qs({ limit })}`),
-  unknownAccounts: () => request<Array<Record<string, unknown>>>("/ingest/unknown-accounts"),
+
+  // Ingest & Activity
+  ingestActivity: (params?: {
+    channel?: string;
+    status?: string;
+    failures_only?: boolean;
+    limit?: number;
+  }) => request<IngestEvent[]>(`/ingest/activity${qs(params ?? {})}`),
+  unsupportedSenders: () =>
+    request<UnsupportedSender[]>("/ingest/activity/unsupported"),
+  unknownAccounts: () => request<UnknownAccount[]>("/ingest/unknown-accounts"),
+  dismissUnknownAccount: (bank: string, last4: string) =>
+    request<void>("/ingest/unknown-accounts/dismiss", {
+      method: "POST",
+      body: JSON.stringify({ bank, last4 }),
+    }),
+  reconcileIngest: (last4?: string) =>
+    request<ReconcileResult>("/ingest/reconcile", {
+      method: "POST",
+      body: JSON.stringify({ last4: last4 ?? null }),
+    }),
+  smsStatus: () => request<SMSStatus>("/ingest/sms/status"),
+  smsToken: () => request<{ token: string }>("/ingest/sms/token"),
+  rotateSmsToken: () =>
+    request<{ token: string }>("/ingest/sms/token/rotate", { method: "POST" }),
+  smsSenders: () => request<SmsSenderRule[]>("/ingest/sms/senders/manage"),
+  createSmsSender: (body: {
+    sender_pattern: string;
+    provider: string;
+    kind: "bank" | "wallet";
+  }) =>
+    request<SmsSenderRule>("/ingest/sms/senders/manage", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  setSmsSenderActive: (id: string, is_active: boolean) =>
+    request<SmsSenderRule>(`/ingest/sms/senders/manage/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_active }),
+    }),
+  deleteSmsSender: (id: string) =>
+    request<{ deleted: boolean }>(`/ingest/sms/senders/manage/${id}`, {
+      method: "DELETE",
+    }),
+
+  // People (admin)
+  persons: () => request<PersonInfo[]>("/persons"),
+  setPersonActive: (id: string, is_active: boolean) =>
+    request<PersonInfo>(`/persons/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_active }),
+    }),
+
+  // Statement secrets (PDF unlock)
+  statementSecretsStatus: () =>
+    request<StatementSecretsStatus>("/statement-secrets/"),
+  setStatementDob: (dob: string) =>
+    request<void>("/statement-secrets/dob", {
+      method: "PUT",
+      body: JSON.stringify({ dob }),
+    }),
+  clearStatementDob: () =>
+    request<void>("/statement-secrets/dob", { method: "DELETE" }),
+  holdingSecretStatus: (holdingId: string) =>
+    request<HoldingSecretStatus>(`/statement-secrets/holdings/${holdingId}`),
+  setHoldingSecret: (
+    holdingId: string,
+    body: { name_on_card?: string | null; password?: string | null }
+  ) =>
+    request<void>(`/statement-secrets/holdings/${holdingId}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+  clearHoldingSecret: (holdingId: string) =>
+    request<void>(`/statement-secrets/holdings/${holdingId}`, { method: "DELETE" }),
+
+  // MCP access
+  mcpToken: () => request<{ token: string }>("/mcp/token"),
+  rotateMcpToken: () =>
+    request<{ token: string }>("/mcp/token/rotate", { method: "POST" }),
+  mcpPendingAuthorization: (requestId: string) =>
+    request<{ client_name: string; scopes: string[] }>(
+      `/mcp/oauth/pending/${requestId}`
+    ),
+  mcpApproveAuthorization: (requestId: string) =>
+    request<{ redirect_uri: string }>(
+      `/mcp/oauth/pending/${requestId}/approve`,
+      { method: "POST" }
+    ),
+  mcpDenyAuthorization: (requestId: string) =>
+    request<{ redirect_uri: string }>(`/mcp/oauth/pending/${requestId}/deny`, {
+      method: "POST",
+    }),
+  mcpGrants: () => request<McpOAuthGrant[]>("/mcp/oauth/grants"),
+  mcpRevokeGrant: (id: string) =>
+    request<{ ok: boolean }>(`/mcp/oauth/grants/${id}/revoke`, { method: "POST" }),
+
+  // Category rule updates
+  updateCategoryRule: (
+    id: string,
+    body: { is_active?: boolean; priority?: number; category?: string; pattern?: string }
+  ) =>
+    request<CategoryRuleRead>(`/categories/rules/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
 };

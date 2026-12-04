@@ -1,79 +1,54 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   PieChart,
   CreditCard,
+  Receipt,
   CalendarClock,
   BarChart3,
   TrendingUp,
+  Landmark,
   Settings,
   PanelLeft,
   Eye,
   EyeOff,
   Sun,
   Moon,
-  LogOut,
   X,
   ChevronRight,
+  MoreHorizontal,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { AccountSidebar } from "./AccountSidebar";
 import { cn } from "@/lib/cn";
 
+// One restrained accent across the rail. A different hue per section reads as
+// decorative noise; a single accent reads as a considered system.
 const NAV_ITEMS = [
-  {
-    to: "/",
-    label: "Home",
-    icon: PieChart,
-    end: true,
-    activeRing: "ring-1 ring-emerald-500/70 text-emerald-600 dark:text-emerald-400",
-    barColor: "bg-emerald-500",
-  },
-  {
-    to: "/transactions",
-    label: "Transactions",
-    icon: CreditCard,
-    activeRing: "ring-1 ring-blue-500/70 text-blue-600 dark:text-blue-400",
-    barColor: "bg-blue-500",
-  },
-  {
-    to: "/bills",
-    label: "Bills",
-    icon: CalendarClock,
-    activeRing: "ring-1 ring-amber-500/70 text-amber-600 dark:text-amber-400",
-    barColor: "bg-amber-500",
-  },
-  {
-    to: "/reports",
-    label: "Reports",
-    icon: BarChart3,
-    activeRing: "ring-1 ring-violet-500/70 text-violet-600 dark:text-violet-400",
-    barColor: "bg-violet-500",
-  },
-  {
-    to: "/portfolio",
-    label: "Portfolio",
-    icon: TrendingUp,
-    activeRing: "ring-1 ring-teal-500/70 text-teal-600 dark:text-teal-400",
-    barColor: "bg-teal-500",
-  },
-  {
-    to: "/settings",
-    label: "Settings",
-    icon: Settings,
-    activeRing: "ring-1 ring-rose-500/70 text-rose-600 dark:text-rose-400",
-    barColor: "bg-rose-500",
-  },
+  { to: "/", label: "Home", icon: PieChart, end: true },
+  { to: "/transactions", label: "Transactions", icon: CreditCard },
+  { to: "/spend", label: "Spend", icon: Receipt },
+  { to: "/bills", label: "Bills", icon: CalendarClock },
+  { to: "/reports", label: "Reports", icon: BarChart3 },
+  { to: "/portfolio", label: "Portfolio", icon: TrendingUp },
+  { to: "/accounts", label: "Accounts", icon: Landmark },
+  { to: "/settings", label: "Settings", icon: Settings },
 ];
+
+// First five stay in the mobile tab bar; the rest are reachable via "More".
+const MOBILE_PRIMARY = new Set(["/", "/transactions", "/spend", "/bills", "/reports"]);
 
 function getBreadcrumb(pathname: string): string {
   if (pathname === "/") return "Dashboard";
   if (pathname.startsWith("/transactions")) return "Transactions";
+  if (pathname.startsWith("/spend")) return "Spend Analysis";
   if (pathname.startsWith("/bills")) return "Bills & Recurring";
   if (pathname.startsWith("/reports")) return "Reports";
   if (pathname.startsWith("/portfolio")) return "Portfolio";
   if (pathname.startsWith("/accounts/")) return "Account Details";
   if (pathname.startsWith("/accounts")) return "Accounts";
+  if (pathname.startsWith("/activity")) return "Ingest Activity";
+  if (pathname.startsWith("/mcp-connect")) return "MCP Connect";
   if (pathname.startsWith("/settings")) return "Settings";
   return "FinSure";
 }
@@ -93,6 +68,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -101,26 +77,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex bg-surface text-primary">
-      {/* Desktop Left Icon Rail (84px, Sure style) */}
-      <aside className="hidden lg:flex flex-col justify-between w-[84px] shrink-0 border-r border-divider bg-surface/95 backdrop-blur-xl sticky top-0 h-screen py-4">
+      {/* Desktop Left Icon Rail (72px) */}
+      <aside className="hidden lg:flex flex-col justify-between w-[76px] shrink-0 border-r border-divider bg-surface sticky top-0 h-screen py-5">
         <div className="flex flex-col items-center gap-6">
-          {/* Sure-style 2x2 typographic mark */}
           <Link
             to="/"
-            className="w-9 h-9 rounded-lg flex flex-col items-center justify-center leading-none font-bold tracking-tighter text-[13px] select-none hover:opacity-80 transition-opacity"
+            className="w-9 h-9 rounded-xl flex flex-col items-center justify-center leading-none font-bold tracking-tighter text-[13px] select-none hover:opacity-80 transition-opacity"
             title="FinSure"
           >
             <div className="flex items-center gap-0.5">
-              <span className="text-emerald-600 dark:text-emerald-400">f</span>
-              <span className="text-amber-500">i</span>
-            </div >
+              <span className="text-accent">f</span>
+              <span className="text-primary/60">i</span>
+            </div>
             <div className="flex items-center gap-0.5 -mt-0.5">
               <span className="text-primary">n</span>
               <span className="text-primary">s</span>
-            </div >
+            </div>
           </Link>
 
-          <nav className="flex flex-col items-center gap-2 w-full">
+          <nav className="flex flex-col items-center gap-0.5 w-full px-2">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
@@ -128,36 +103,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  // Enhanced transition classes for smoother hover/active state changes
                   className={({ isActive }) =>
                     cn(
-                      "group relative w-full flex flex-col items-center gap-1 py-2 transition-colors duration-200",
-                      isActive ? "text-primary" : "text-secondary hover:text-primary"
+                      "group relative w-full flex flex-col items-center gap-1 py-2 rounded-xl transition-colors duration-200",
+                      isActive ? "text-primary" : "text-subdued hover:text-secondary"
                     )
                   }
                 >
                   {({ isActive }) => (
                     <>
-                      {isActive && (
-                        <span
-                          className={cn(
-                            "absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-r-full",
-                            item.barColor
-                          )}
-                        />
-                      )}
                       <div
                         className={cn(
-                          // Added transition duration and ease for smoother hover/active state changes
-                          cn("finos-nav-icon w-9 h-9 rounded-xl flex items-center justify-center border border-transparent", isActive ? cn("is-active bg-container shadow-border-xs", item.activeRing) : "group-hover:bg-surface-hover group-hover:border-border-subdued")
+                          "w-8 h-8 rounded-[9px] flex items-center justify-center transition-colors duration-200",
+                          isActive
+                            ? "bg-accent/15 text-accent"
+                            : "group-hover:bg-surface-hover"
                         )}
                       >
-                        <Icon className="w-4 h-4" />
-                      </div >
+                        <Icon className="w-[17px] h-[17px]" strokeWidth={isActive ? 2.2 : 1.8} />
+                      </div>
                       <span
                         className={cn(
-                          "text-[11px] leading-none",
-                          isActive ? "font-semibold" : "font-medium"
+                          "text-[10px] leading-none tracking-[0.01em]",
+                          isActive ? "font-semibold text-primary" : "font-medium"
                         )}
                       >
                         {item.label}
@@ -168,37 +136,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-        </div >
+        </div>
 
         <div className="flex flex-col items-center gap-3">
           <button
             type="button"
             onClick={handleLogout}
             title={`Signed in as ${user?.name ?? "User"} — Click to sign out`}
-            className="w-8 h-8 rounded-full bg-container shadow-border-xs flex items-center justify-center text-[11px] font-semibold text-secondary hover:text-primary hover:bg-container-hover transition-colors"
+            className="w-8 h-8 rounded-full bg-accent/15 text-accent flex items-center justify-center text-[10px] font-semibold hover:bg-accent/25 transition-colors ring-1 ring-inset ring-accent/20"
           >
             {user?.name ? user.name.slice(0, 2).toUpperCase() : "FS"}
           </button>
-        </div >
+        </div>
       </aside>
 
       {/* Desktop Left Account Sidebar (312px, collapsible) */}
       {accountSidebarOpen && (
-        <aside className="hidden lg:block w-[312px] shrink-0 border-r border-divider sticky top-0 h-screen overflow-hidden animate-[finsure-enter_260ms_ease-out_both]">
+        <aside className="hidden lg:block w-[312px] shrink-0 border-r border-divider sticky top-0 h-screen overflow-hidden">
           <AccountSidebar onNewAccount={() => navigate("/accounts?new=1")} />
         </aside>
       )}
 
       {/* Mobile Account Sidebar Drawer */}
       {mobileSidebarOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex" style={{ animation: "finsure-pop 180ms ease-out both" }}>
+        <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
             className="fixed inset-0 bg-black/40 backdrop-blur-xs"
             onClick={() => setMobileSidebarOpen(false)}
           />
-          <div className="relative w-[300px] max-w-[85vw] h-full bg-surface border-r border-divider z-10 flex flex-col shadow-border-md" style={{ animation: "finsure-enter 240ms cubic-bezier(.2,.75,.25,1) both" }}>
+          <div className="relative w-[300px] max-w-[85vw] h-full bg-surface border-r border-divider z-10 flex flex-col">
             <div className="flex items-center justify-between px-4 py-3 border-b border-divider">
-              <span className="font-semibold text-sm">Accounts</span>
+              <span className="font-semibold text-sm">{getBreadcrumb(location.pathname)}</span>
               <button
                 type="button"
                 onClick={() => setMobileSidebarOpen(false)}
@@ -223,7 +191,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Area (Sure uses clean white/dark container canvas for main) */}
       <div className="flex-1 min-w-0 flex flex-col bg-container pb-16 lg:pb-0">
         {/* Sticky Top Bar */}
-        <header className="sticky top-0 z-20 bg-container/85 backdrop-blur-xl border-b border-divider px-4 lg:px-10 py-3.5 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 bg-container/90 backdrop-blur border-b border-divider px-4 lg:px-10 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -274,41 +242,106 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={handleLogout}
               title="Sign out"
-              className="p-2 rounded-lg text-secondary hover:text-destructive hover:bg-surface-hover transition-colors lg:hidden"
+              className="w-8 h-8 rounded-full bg-surface-inset text-[10px] font-semibold text-secondary hover:text-primary hover:bg-surface-hover transition-colors ml-0.5"
             >
-              <LogOut className="w-4 h-4" />
+              {user?.name ? user.name.slice(0, 2).toUpperCase() : "FS"}
             </button>
-          </div >
+          </div>
         </header>
 
-        <main className="flex-1 px-4 lg:px-10 py-7 lg:py-8 max-w-[1280px] w-full mx-auto">
+        <main className="flex-1 px-4 lg:px-10 py-7 max-w-[1200px] w-full mx-auto">
           {children}
         </main>
       </div >
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/90 backdrop-blur-xl border-t border-divider flex items-center justify-around py-2 px-2 shadow-[0_-8px_24px_rgba(16,24,40,0.04)]">
-        {NAV_ITEMS.slice(0, 5).map((item) => {
+      {/* Mobile Bottom Navigation — 5 primary + More */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-divider flex items-center justify-around py-1.5 px-2">
+        {NAV_ITEMS.filter((item) => MOBILE_PRIMARY.has(item.to)).map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
-              // Added transition duration for mobile nav items
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-medium transition-colors duration-200",
-                  isActive ? "text-primary" : "text-secondary hover:text-primary"
+                  "flex flex-col items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors duration-200",
+                  isActive ? "text-accent" : "text-subdued hover:text-secondary"
                 )
               }
             >
-              <Icon className="w-4 h-4" />
-              <span>{item.label}</span>
+              {({ isActive }) => (
+                <>
+                  <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.2 : 1.8} />
+                  <span>{item.label}</span>
+                </>
+              )}
             </NavLink>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen(true)}
+          className={cn(
+            "flex flex-col items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors duration-200",
+            NAV_ITEMS.some(
+              (item) => !MOBILE_PRIMARY.has(item.to) && location.pathname.startsWith(item.to)
+            )
+              ? "text-accent"
+              : "text-subdued hover:text-secondary"
+          )}
+          aria-label="More navigation"
+        >
+          <MoreHorizontal className="w-[18px] h-[18px]" strokeWidth={1.8} />
+          <span>More</span>
+        </button>
       </nav>
+
+      {/* Mobile "More" sheet — every destination */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end">
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <div className="relative bg-container rounded-t-2xl border-t border-divider p-4 pb-8 space-y-1 finos-dropdown">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-sm font-medium">Go to</span>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                className="p-1.5 rounded-lg text-secondary hover:text-primary"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-primary hover:bg-surface-hover transition-colors"
+                >
+                  <Icon className="w-4 h-4 text-secondary" />
+                  {item.label}
+                </Link>
+              );
+            })}
+            <div className="pt-2 mt-2 border-t border-divider">
+              <Link
+                to="/activity"
+                onClick={() => setMobileNavOpen(false)}
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-secondary hover:bg-surface-hover"
+              >
+                Ingest Activity
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div >
   );
 }

@@ -6,18 +6,8 @@ import { Tag } from "lucide-react";
 import { finosApi } from "@/api/client";
 import { CollapsibleCard, SureWellTable } from "@/components/ds/Card";
 import { formatCurrency, formatMonthKey, toNumber } from "@/lib/format";
+import { categoryColor } from "@/lib/categories";
 import { cn } from "@/lib/cn";
-
-const DONUT_COLORS = [
-  "#EF4444",
-  "#0EA5E9",
-  "#10B981",
-  "#F59E0B",
-  "#3B82F6",
-  "#8B5CF6",
-  "#EC4899",
-  "#6B7280",
-];
 
 export function OutflowsDonutWidget({ month }: { month: string }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -28,11 +18,11 @@ export function OutflowsDonutWidget({ month }: { month: string }) {
     staleTime: 30_000,
   });
 
-  const items = (summary?.categories ?? []).map((c, i) => ({
+  const items = (summary?.categories ?? []).map((c) => ({
     name: c.category || "Uncategorized",
     amount: Math.abs(toNumber(c.total)),
     pct: c.pct,
-    color: DONUT_COLORS[i % DONUT_COLORS.length],
+    color: categoryColor(c.category),
   }));
 
   const total = items.reduce((s, it) => s + it.amount, 0);
