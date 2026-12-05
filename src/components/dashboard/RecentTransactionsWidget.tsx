@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { TransactionRead } from "@/api/types";
 import { displayMerchant, effectiveCategory } from "@/api/adapters";
 import { CollapsibleCard, PastelAvatar, SureWellTable } from "@/components/ds/Card";
+import { CategoryIcon } from "@/components/ds/CategoryIcon";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -65,8 +66,9 @@ export function RecentTransactionsWidget({
                   </div>
                 </div>
                 <div className="col-span-3 min-w-0">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-container-inset border border-border-subdued text-secondary truncate max-w-full">
-                    {cat}
+                  <span className="inline-flex items-center gap-1.5 max-w-full">
+                    <CategoryIcon category={cat} size="sm" />
+                    <span className="truncate text-[11px] font-medium text-secondary">{cat}</span>
                   </span>
                 </div>
                 <div

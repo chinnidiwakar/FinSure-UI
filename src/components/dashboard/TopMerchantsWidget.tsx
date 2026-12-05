@@ -90,7 +90,7 @@ export function TopMerchantsWidget({ month }: { month: string }) {
                   <div className="col-span-2 text-right text-xs text-subdued tabular-nums">
                     {m.txn_count ?? "—"}
                   </div>
-                  <div className="col-span-3 text-right font-medium tabular-nums" data-privacy>
+                  <div className="col-span-3 text-right font-medium tabular-nums text-destructive" data-privacy>
                     {formatCurrency(amt)}
                   </div>
                 </Link>

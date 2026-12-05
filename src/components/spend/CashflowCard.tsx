@@ -1,5 +1,15 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Info, Loader2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  CreditCard,
+  Info,
+  Loader2,
+  Receipt,
+  TrendingUp,
+  ArrowLeftRight,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import type { CashflowSummary } from "@/api/types";
@@ -10,17 +20,17 @@ import { categoryColorAt } from "@/lib/categories";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
-const ALLOCATION_COLOR: Record<string, string> = {
-  expense: "var(--color-destructive)",
-  investment: "#6366f1",
-  transfer: "#0ea5e9",
-  cc_payment: "#94a3b8",
+const ALLOCATION_META: Record<string, { color: string; icon: LucideIcon }> = {
+  expense: { color: "var(--color-destructive)", icon: Receipt },
+  investment: { color: "#6366f1", icon: TrendingUp },
+  transfer: { color: "#0ea5e9", icon: ArrowLeftRight },
+  cc_payment: { color: "#94a3b8", icon: CreditCard },
 };
 
 // Category buckets carry an index (`cat-0`, `cat-1`, …). Resolve them through
 // the shared category ramp so the composition bar matches the category lists.
 function allocationColor(type: string, fallbackIndex = 0): string {
-  if (ALLOCATION_COLOR[type]) return ALLOCATION_COLOR[type];
+  if (ALLOCATION_META[type]) return ALLOCATION_META[type].color;
   const m = /^cat-(\d+)$/.exec(type);
   return categoryColorAt(m ? Number(m[1]) : fallbackIndex);
 }
@@ -125,10 +135,19 @@ export function CashflowCard({
                   isOpen ? "bg-container-inset" : "hover:bg-container-hover"
                 )}
               >
-                <span
-                  className="w-2.5 h-2.5 rounded-sm shrink-0"
-                  style={{ backgroundColor: allocationColor(item.type) }}
-                />
+                {(() => {
+                  const meta = ALLOCATION_META[item.type];
+                  const Icon: LucideIcon = meta?.icon ?? Receipt;
+                  const color = allocationColor(item.type);
+                  return (
+                    <span
+                      className="w-6 h-6 rounded-md flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: `${color}1f`, color }}
+                    >
+                      <Icon className="w-3.5 h-3.5" strokeWidth={2} />
+                    </span>
+                  );
+                })()}
                 <span className="text-sm flex-1">{item.label}</span>
                 <span className="text-xs text-subdued tabular-nums">
                   {share(item).toFixed(0)}%
@@ -204,7 +223,9 @@ export function CashflowCard({
       {/* CC settlement — settles card balance, not additive */}
       {excluded.map((item) => (
         <div key={item.type} className="flex items-center gap-2 text-secondary">
-          <span className="w-2.5 h-2.5 rounded-sm shrink-0 border border-dashed border-border-primary" />
+          <span className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 border border-dashed border-border-primary text-subdued">
+            <CreditCard className="w-3.5 h-3.5" strokeWidth={1.8} />
+          </span>
           <span className="text-[11px] flex-1">
             {item.label} <span className="italic">(settles card balance, not additive)</span>
           </span>

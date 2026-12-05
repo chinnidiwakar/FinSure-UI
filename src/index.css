@@ -47,15 +47,18 @@
   --color-alpha-white-800: rgba(255, 255, 255, 0.7);
   --color-alpha-white-900: rgba(255, 255, 255, 0.85);
 
-  /* Surfaces & containers */
+  /* Surfaces & containers.
+     Light-mode hovers need a real step to register on white: the previous
+     #f7f7f7 hover on a #ffffff surface was ~3% and all but invisible. These
+     values keep the neutral ladder but make hover legible at a glance. */
   --color-surface: #f7f7f7;
-  --color-surface-hover: #f0f0f0;
+  --color-surface-hover: #e8e8e8;
   --color-surface-inset: #f0f0f0;
-  --color-surface-inset-hover: #e7e7e7;
+  --color-surface-inset-hover: #dedede;
   --color-container: #ffffff;
-  --color-container-hover: #f7f7f7;
+  --color-container-hover: #f0f0f0;
   --color-container-inset: #f7f7f7;
-  --color-container-inset-hover: #f0f0f0;
+  --color-container-inset-hover: #e8e8e8;
 
   /* Text */
   --color-text-primary: #171717;
@@ -103,12 +106,12 @@
 
   /* RGB channels for Tailwind alpha variants (bg-container/90, ring-primary/20) */
   --rgb-surface: 247 247 247;
-  --rgb-surface-hover: 240 240 240;
+  --rgb-surface-hover: 232 232 232;
   --rgb-surface-inset: 240 240 240;
   --rgb-container: 255 255 255;
-  --rgb-container-hover: 247 247 247;
+  --rgb-container-hover: 240 240 240;
   --rgb-container-inset: 247 247 247;
-  --rgb-container-inset-hover: 240 240 240;
+  --rgb-container-inset-hover: 232 232 232;
   --rgb-text-primary: 23 23 23;
   --rgb-text-secondary: 115 115 115;
   --rgb-text-subdued: 158 158 158;

@@ -15,16 +15,20 @@ import { PageHeader } from "@/components/ds/PageHeader";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
-type PeriodId = "all" | "this_month" | "last_month" | "3m" | "6m" | "this_year";
+type PeriodId = "this_month" | "last_month" | "3m" | "6m" | "this_year" | "all";
 
+// "All time" is the catch-all, so it belongs at the end; the list leads with the
+// most useful window (this month) which is also the default selection.
 const PERIODS: { id: PeriodId; label: string }[] = [
-  { id: "all", label: "All time" },
   { id: "this_month", label: "This month" },
   { id: "last_month", label: "Last month" },
   { id: "3m", label: "3 months" },
   { id: "6m", label: "6 months" },
   { id: "this_year", label: "This year" },
+  { id: "all", label: "All time" },
 ];
+
+const DEFAULT_PERIOD: PeriodId = "this_month";
 
 function periodToDates(period: PeriodId): { from_date?: string; to_date?: string } {
   if (period === "all") return {};
@@ -69,9 +73,17 @@ export function TransactionsPage() {
   const [needsReview, setNeedsReview] = useState(
     searchParams.get("needs_review") === "true"
   );
-  const [period, setPeriod] = useState<PeriodId>(
-    (searchParams.get("period") as PeriodId) || "all"
-  );
+  const [period, setPeriod] = useState<PeriodId>(() => {
+    const explicit = searchParams.get("period") as PeriodId | null;
+    if (explicit) return explicit;
+    // A deep link to a specific txn/category/search has its own implicit scope;
+    // silently clipping it to "this month" would show an empty ledger for older
+    // data. Show all time in that case, otherwise land on the current month.
+    const hasFilter = ["txn_id", "category", "search", "account_id", "needs_review"].some(
+      (k) => searchParams.get(k)
+    );
+    return hasFilter ? "all" : DEFAULT_PERIOD;
+  });
   const [page, setPage] = useState(1);
   const [selectedTxn, setSelectedTxn] = useState<TransactionRead | null>(null);
   const [notesDraft, setNotesDraft] = useState("");
@@ -131,6 +143,20 @@ export function TransactionsPage() {
     if (nextCategory !== categoryFilter) setCategoryFilter(nextCategory);
     if (nextTxnId || nextCategory) setPage(1);
   }, [searchParams]);
+
+  // A fresh filter deep-link (e.g. from dashboard/sidebar) should widen the window
+  // so the linked rows are actually visible, unless the URL explicitly pins a period.
+  useEffect(() => {
+    const explicit = searchParams.get("period") as PeriodId | null;
+    if (explicit) {
+      setPeriod(explicit);
+      return;
+    }
+    const hasFilter = ["txn_id", "category", "search", "account_id", "needs_review"].some(
+      (k) => searchParams.get(k)
+    );
+    if (hasFilter) setPeriod("all");
+  }, [searchParams.get("txn_id"), searchParams.get("category"), searchParams.get("search"), searchParams.get("account_id"), searchParams.get("needs_review"), searchParams.get("period")]);
 
   const items = txnsPage?.items ?? [];
   const total = txnsPage?.total ?? 0;
@@ -291,7 +317,7 @@ export function TransactionsPage() {
             Needs review
           </button>
 
-          {(txnIdFilter || search || categoryFilter || accountFilter || needsReview || period !== "all") && (
+          {(txnIdFilter || search || categoryFilter || accountFilter || needsReview || period !== DEFAULT_PERIOD) && (
             <button
               type="button"
               onClick={() => {
@@ -300,7 +326,7 @@ export function TransactionsPage() {
                 setCategoryFilter("");
                 setAccountFilter("");
                 setNeedsReview(false);
-                setPeriod("all");
+                setPeriod(DEFAULT_PERIOD);
                 setSearchParams({});
                 setPage(1);
               }}
@@ -355,7 +381,17 @@ export function TransactionsPage() {
                   <span>
                     {formatDate(group.date)} · {group.txns.length}
                   </span>
-                  <span className="tabular-nums" data-privacy>
+                  <span
+                    className={cn(
+                      "tabular-nums",
+                      group.net > 0
+                        ? "text-success"
+                        : group.net < 0
+                          ? "text-destructive"
+                          : "text-subdued"
+                    )}
+                    data-privacy
+                  >
                     {formatCurrency(group.net, "INR", { showSign: group.net > 0 })}
                   </span>
                 </div>

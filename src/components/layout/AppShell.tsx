@@ -14,6 +14,7 @@ import {
   EyeOff,
   Sun,
   Moon,
+  LogOut,
   X,
   ChevronRight,
   MoreHorizontal,
@@ -23,17 +24,18 @@ import { AccountSidebar } from "./AccountSidebar";
 import { BrandMark } from "@/components/ds/BrandMark";
 import { cn } from "@/lib/cn";
 
-// One restrained accent across the rail. A different hue per section reads as
-// decorative noise; a single accent reads as a considered system.
+// Each destination carries its own hue so the rail reads as a set of distinct,
+// recognisable places rather than a row of identical glyphs. Hues are drawn from
+// the shared chart ramp to stay harmonious with category colours elsewhere.
 const NAV_ITEMS = [
-  { to: "/", label: "Home", icon: PieChart, end: true },
-  { to: "/transactions", label: "Transactions", icon: CreditCard },
-  { to: "/spend", label: "Spend", icon: Receipt },
-  { to: "/bills", label: "Bills", icon: CalendarClock },
-  { to: "/reports", label: "Reports", icon: BarChart3 },
-  { to: "/portfolio", label: "Portfolio", icon: TrendingUp },
-  { to: "/accounts", label: "Accounts", icon: Landmark },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/", label: "Home", icon: PieChart, end: true, hue: "#12b76a" },
+  { to: "/transactions", label: "Transactions", icon: CreditCard, hue: "#2e90fa" },
+  { to: "/spend", label: "Spend", icon: Receipt, hue: "#ff692e" },
+  { to: "/bills", label: "Bills", icon: CalendarClock, hue: "#f79009" },
+  { to: "/reports", label: "Reports", icon: BarChart3, hue: "#875bf7" },
+  { to: "/portfolio", label: "Portfolio", icon: TrendingUp, hue: "#06aed4" },
+  { to: "/accounts", label: "Accounts", icon: Landmark, hue: "#6172f3" },
+  { to: "/settings", label: "Settings", icon: Settings, hue: "#737373" },
 ];
 
 // First five stay in the mobile tab bar; the rest are reachable via "More".
@@ -108,20 +110,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {({ isActive }) => (
                     <>
                       <div
-                        className={cn(
-                          "w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-200",
+                        className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-200"
+                        style={
                           isActive
-                            ? "bg-accent/12 text-accent ring-1 ring-inset ring-accent/20"
-                            : "text-secondary group-hover:bg-surface-hover group-hover:text-primary"
-                        )}
+                            ? {
+                                backgroundColor: `${item.hue}18`,
+                                color: item.hue,
+                                boxShadow: `inset 0 0 0 1px ${item.hue}33`,
+                              }
+                            : { color: item.hue }
+                        }
                       >
-                        <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.2 : 1.8} />
+                        <Icon
+                          className={cn(
+                            "w-[18px] h-[18px] transition-opacity duration-200",
+                            isActive ? "opacity-100" : "opacity-70 group-hover:opacity-100"
+                          )}
+                          strokeWidth={isActive ? 2.2 : 1.8}
+                        />
                       </div>
                       <span
                         className={cn(
                           "text-[10px] leading-none tracking-[0.01em]",
-                          isActive ? "font-semibold text-accent" : "font-medium"
+                          isActive ? "font-semibold" : "font-medium text-subdued group-hover:text-secondary"
                         )}
+                        style={isActive ? { color: item.hue } : undefined}
                       >
                         {item.label}
                       </span>
@@ -131,17 +144,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-        </div>
-
-        <div className="flex flex-col items-center gap-3">
-          <button
-            type="button"
-            onClick={handleLogout}
-            title={`Signed in as ${user?.name ?? "User"} — Click to sign out`}
-            className="w-8 h-8 rounded-full bg-accent/12 text-accent flex items-center justify-center text-[10px] font-semibold hover:bg-accent/20 transition-colors ring-1 ring-inset ring-border-subdued"
-          >
-            {user?.name ? user.name.slice(0, 2).toUpperCase() : "FS"}
-          </button>
         </div>
       </aside>
 
@@ -239,10 +241,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={handleLogout}
-              title="Sign out"
-              className="w-8 h-8 rounded-full bg-surface-inset text-[10px] font-semibold text-secondary hover:text-primary hover:bg-surface-hover transition-colors ml-0.5"
+              title={user?.name ? `Sign out (${user.name})` : "Sign out"}
+              aria-label="Sign out"
+              className="p-2 rounded-lg text-secondary hover:text-destructive hover:bg-surface-hover transition-colors ml-0.5"
             >
-              {user?.name ? user.name.slice(0, 2).toUpperCase() : "FS"}
+              <LogOut className="w-4 h-4" />
             </button>
           </div>
         </header>
@@ -264,14 +267,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className={({ isActive }) =>
                 cn(
                   "flex flex-col items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors duration-200",
-                  isActive ? "text-accent" : "text-subdued hover:text-secondary"
+                  isActive ? "font-semibold" : "text-subdued hover:text-secondary"
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.2 : 1.8} />
-                  <span>{item.label}</span>
+                  <Icon
+                    className="w-[18px] h-[18px]"
+                    strokeWidth={isActive ? 2.2 : 1.8}
+                    style={{ color: isActive ? item.hue : undefined }}
+                  />
+                  <span style={isActive ? { color: item.hue } : undefined}>{item.label}</span>
                 </>
               )}
             </NavLink>
@@ -323,7 +330,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={() => setMobileNavOpen(false)}
                   className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-primary hover:bg-surface-hover transition-colors"
                 >
-                  <Icon className="w-4 h-4 text-secondary" />
+                  <span
+                    className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: `${item.hue}18`, color: item.hue }}
+                  >
+                    <Icon className="w-4 h-4" strokeWidth={2} />
+                  </span>
                   {item.label}
                 </Link>
               );

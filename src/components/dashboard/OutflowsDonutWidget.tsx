@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
-import { Tag } from "lucide-react";
 import { finosApi } from "@/api/client";
 import { CollapsibleCard, SureWellTable } from "@/components/ds/Card";
+import { CategoryIcon } from "@/components/ds/CategoryIcon";
 import { formatCurrency, formatMonthKey, toNumber } from "@/lib/format";
 import { categoryColor } from "@/lib/categories";
 import { cn } from "@/lib/cn";
@@ -112,15 +112,7 @@ export function OutflowsDonutWidget({ month }: { month: string }) {
                     )}
                   >
                     <div className="col-span-7 flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
-                        style={{
-                          backgroundColor: `${item.color}18`,
-                          color: item.color,
-                        }}
-                      >
-                        <Tag className="w-3 h-3" />
-                      </span>
+                      <CategoryIcon category={item.name} size="md" />
                       <span className="truncate font-medium text-primary">{item.name}</span>
                     </div>
                     <span className="col-span-3 text-right font-medium tabular-nums" data-privacy>

@@ -115,7 +115,7 @@ export function MoneyFlowWidget({
                 Income
               </span>
               <span className="flex items-center gap-1.5 font-medium tabular-nums text-success" data-privacy>
-                {formatCurrency(income)}
+                {formatCurrency(income, "INR", { showSign: true })}
                 <ChevronRight className="w-3.5 h-3.5 text-subdued" />
               </span>
             </Link>
@@ -127,8 +127,8 @@ export function MoneyFlowWidget({
                 <span className="w-2 h-2 rounded-full bg-zinc-400" />
                 Expenses
               </span>
-              <span className="flex items-center gap-1.5 font-medium tabular-nums text-primary" data-privacy>
-                {formatCurrency(expenses)}
+              <span className="flex items-center gap-1.5 font-medium tabular-nums text-destructive" data-privacy>
+                {formatCurrency(-expenses)}
                 <ChevronRight className="w-3.5 h-3.5 text-subdued" />
               </span>
             </Link>

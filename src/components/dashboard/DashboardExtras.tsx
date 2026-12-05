@@ -222,7 +222,7 @@ export function DashboardKpis({
         <p className="text-[11px] font-medium text-secondary">
           {isCurrent ? "Spent this month" : `Spent in ${monthLabel}`}
         </p>
-        <p className="money text-[22px] leading-tight font-semibold mt-1" data-privacy>
+        <p className="money text-[22px] leading-tight font-semibold mt-1 text-destructive" data-privacy>
           {spendTotal !== null ? formatCurrency(spendTotal) : "—"}
         </p>
         {change !== null && (

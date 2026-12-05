@@ -5,10 +5,12 @@ import { cn } from "@/lib/cn";
  * The FinSure mark (falcon). One component so the rail, login screen, loading
  * state and favicon all stay identical.
  *
- * The artwork is a dark navy faceted bird on transparent, so on dark surfaces
- * it sits on a soft light plate to stay legible; on light surfaces the plate
- * recedes to a hairline. `plate={false}` renders the bare artwork for places
- * where the background is already light.
+ * The artwork is a dark navy faceted bird on a genuinely transparent PNG, so on
+ * the near-black dark canvas it can sit bare — the light facets carry the shape
+ * and a white plate would read as a mismatched sticker. On light surfaces the
+ * navy would otherwise merge with the page, so a soft plate gives it an edge.
+ * `plate={false}` always renders bare artwork for backgrounds that already
+ * contrast with it.
  */
 export function BrandMark({
   size = 36,
@@ -44,10 +46,10 @@ export function BrandMark({
     <div
       className={cn(
         "shrink-0 overflow-hidden",
-        // Light: white plate with a hairline. Dark: a slightly lifted plate so
-        // the navy facets keep their edge instead of sinking into the canvas.
+        // Light: a soft plate with a hairline so the navy facets read as an icon.
+        // Dark: no plate at all — let the transparent mark sit on the canvas.
         "bg-white ring-1 ring-inset ring-black/[0.06]",
-        "dark:bg-white/[0.94] dark:ring-white/[0.10]",
+        "dark:bg-transparent dark:ring-0",
         className
       )}
       style={{
@@ -61,4 +63,3 @@ export function BrandMark({
     </div>
   );
 }
-

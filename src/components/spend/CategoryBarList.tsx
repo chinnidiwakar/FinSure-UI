@@ -2,6 +2,7 @@ import { AlertCircle, ChevronRight } from "lucide-react";
 import type { CategorySpend } from "@/api/types";
 import { formatCurrency, toNumber } from "@/lib/format";
 import { categoryColor as colorFor } from "@/lib/categories";
+import { CategoryIcon } from "@/components/ds/CategoryIcon";
 import { cn } from "@/lib/cn";
 
 function MomChip({ current, prev }: { current: number; prev: number }) {
@@ -60,10 +61,7 @@ export function CategoryBarList({
               isSelected ? "bg-container-inset" : "hover:bg-container-hover"
             )}
           >
-            <span
-              className="w-3 h-3 rounded-sm shrink-0"
-              style={{ backgroundColor: color }}
-            />
+            <CategoryIcon category={cat.category} size="md" />
             <span className="flex-1 min-w-0">
               <span className="flex items-center justify-between gap-3 mb-1.5">
                 <span className="flex items-center gap-1.5 min-w-0">

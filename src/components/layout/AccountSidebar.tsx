@@ -7,6 +7,7 @@ import { displayMerchant, formatHoldingType, groupHoldings } from "@/api/adapter
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { PastelAvatar } from "@/components/ds/Card";
+import { CategoryIcon } from "@/components/ds/CategoryIcon";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/context/AppContext";
 
@@ -126,11 +127,11 @@ export function AccountSidebar({
           return <div key={group.key} className="space-y-1 mb-2">
             <button type="button" onClick={() => toggleGroup(group.key)} className="w-full flex items-center justify-between px-1.5 py-1.5 text-[13px] font-medium text-primary hover:bg-surface-hover rounded-lg transition-colors">
               <span className="flex items-center gap-1.5 truncate">{isClosed ? <ChevronRight className="w-3.5 h-3.5 text-secondary" /> : <ChevronDown className="w-3.5 h-3.5 text-secondary" />}<span className="truncate">{group.label}</span></span>
-              <span className="money text-[13px] font-medium" data-privacy>{formatCurrency(group.total)}</span>
+              <span className={cn("money text-[13px] font-medium", group.isAsset ? "text-success" : "text-destructive")} data-privacy>{formatCurrency(group.total)}</span>
             </button>
             {!isClosed && <div className="space-y-0.5 pl-1">{group.accounts.map((acc) => <Link key={acc.id} to={`/accounts/${acc.id}`} onClick={onNavigate} className={cn("flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-[10px] transition-colors", location.pathname === `/accounts/${acc.id}` ? "bg-container-inset text-primary ring-1 ring-inset ring-border-subdued" : "hover:bg-surface-hover")}>
               <div className="flex items-center gap-2.5 min-w-0"><PastelAvatar label={acc.institution || acc.nickname} size="sm" /><div className="min-w-0"><div className="truncate text-[13px] font-medium text-primary leading-tight">{acc.nickname}</div><div className="truncate text-[11px] text-subdued leading-tight mt-0.5">{acc.institution || formatHoldingType(acc.holding_type)}</div></div></div>
-              <span className={cn("money shrink-0 text-[13px] font-medium", !acc.is_asset ? "text-destructive" : "text-primary")} data-privacy>{formatCurrency(acc.current_balance, acc.currency)}</span>
+              <span className={cn("money shrink-0 text-[13px] font-medium", acc.is_asset ? "text-success" : "text-destructive")} data-privacy>{formatCurrency(acc.current_balance, acc.currency)}</span>
             </Link>)}</div>}
           </div>;
         }) : <Empty label="No accounts found." />)}
@@ -144,7 +145,7 @@ export function AccountSidebar({
                 <span className="block truncate text-[12px] font-medium text-primary">{displayMerchant(txn)}</span>
                 <span className="block text-[11px] text-subdued">{formatDate(txn.txn_date, "short")}</span>
               </span>
-              <span className={cn("money text-[12px] font-medium shrink-0", inflow ? "text-success" : "text-primary")} data-privacy>{formatCurrency(txn.amount, "INR", { showSign: inflow })}</span>
+              <span className={cn("money text-[12px] font-medium shrink-0", inflow ? "text-success" : "text-destructive")} data-privacy>{formatCurrency(txn.amount, "INR", { showSign: inflow })}</span>
             </Link>
           );
         }) : <Empty label="No matching transactions." />)}
@@ -156,20 +157,38 @@ export function AccountSidebar({
 
         {!loading && screen === "spend" && (() => {
           const items = tab === "inflows" ? inflowItems : tab === "outflows" ? outflowItems : [...outflowItems, ...inflowItems];
-          return items.length ? items.map((item) => <Link key={item.key} to={`/transactions?category=${encodeURIComponent(item.label)}`} onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl hover:bg-surface-hover transition-colors">
-            <span className="min-w-0"><span className="block truncate text-[12px] font-medium text-primary">{item.label}</span><span className="block text-[11px] text-subdued">{item.key.startsWith("in-") ? "Income" : "Expense"}</span></span>
-            <span className="money text-[12px] font-medium text-primary" data-privacy>{formatCurrency(item.total)}</span>
-          </Link>) : <Empty label="No categories in this view." />;
+          return items.length ? items.map((item) => {
+            const isIncome = item.key.startsWith("in-");
+            return <Link key={item.key} to={`/transactions?category=${encodeURIComponent(item.label)}`} onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl hover:bg-surface-hover transition-colors">
+            <span className="flex items-center gap-2 min-w-0"><CategoryIcon category={item.label} size="sm" /><span className="min-w-0"><span className="block truncate text-[12px] font-medium text-primary">{item.label}</span><span className="block text-[11px] text-subdued">{isIncome ? "Income" : "Expense"}</span></span></span>
+            <span className={cn("money text-[12px] font-medium", isIncome ? "text-success" : "text-destructive")} data-privacy>{formatCurrency(item.total)}</span>
+          </Link>;
+          }) : <Empty label="No categories in this view." />;
         })()}
 
-        {!loading && screen === "reports" && (reportItems.length ? reportItems.map((item) => <Link key={item.key} to={`/transactions?category=${encodeURIComponent(item.label)}`} onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl hover:bg-surface-hover transition-colors">
-          <span className="truncate text-[12px] font-medium text-primary">{item.label}</span><span className="money text-[12px] font-medium text-primary" data-privacy>{formatCurrency(item.total)}</span>
-        </Link>) : <Empty label="No categories in this view." />)}
+        {!loading && screen === "reports" && (reportItems.length ? reportItems.map((item) => {
+          const isIncome = item.key.startsWith("in-");
+          return <Link key={item.key} to={`/transactions?category=${encodeURIComponent(item.label)}`} onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl hover:bg-surface-hover transition-colors">
+          <span className="flex items-center gap-2 min-w-0"><CategoryIcon category={item.label} size="sm" /><span className="truncate text-[12px] font-medium text-primary">{item.label}</span></span><span className={cn("money text-[12px] font-medium", isIncome ? "text-success" : "text-destructive")} data-privacy>{formatCurrency(item.total)}</span>
+        </Link>;
+        }) : <Empty label="No categories in this view." />)}
 
-        {!loading && screen === "portfolio" && (portfolioItems.length ? portfolioItems.map((holding) => <Link key={holding.id} to={`/portfolio#holding-${encodeURIComponent(holding.id)}`} onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl hover:bg-surface-hover transition-colors">
+        {!loading && screen === "portfolio" && (portfolioItems.length ? portfolioItems.map((holding) => {
+          // Tint each holding by its movement: gaining green, losing red, and
+          // balance-only / stale holdings (no live P&L) stay neutral.
+          const pnl = holding.pnl;
+          const tone = pnl === null || pnl === undefined
+            ? "text-primary"
+            : pnl > 0
+              ? "text-success"
+              : pnl < 0
+                ? "text-destructive"
+                : "text-primary";
+          return <Link key={holding.id} to={`/portfolio#holding-${encodeURIComponent(holding.id)}`} onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl hover:bg-surface-hover transition-colors">
           <span className="min-w-0"><span className="block truncate text-[12px] font-medium text-primary">{holding.trading_symbol || holding.nickname}</span><span className="block text-[11px] text-subdued">{formatHoldingType(holding.holding_type)}</span></span>
-          <span className="money text-[12px] font-medium text-primary" data-privacy>{formatCurrency(holding.current_value ?? holding.invested_value)}</span>
-        </Link>) : <Empty label="No holdings in this category." />)}
+          <span className={cn("money text-[12px] font-medium", tone)} data-privacy>{formatCurrency(holding.current_value ?? holding.invested_value)}</span>
+        </Link>;
+        }) : <Empty label="No holdings in this category." />)}
       </div>
 
       <div className="p-3 border-t border-divider">
