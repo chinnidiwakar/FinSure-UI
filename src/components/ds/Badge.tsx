@@ -3,12 +3,14 @@ import { cn } from "@/lib/cn";
 
 type BadgeVariant = "neutral" | "success" | "destructive" | "warning" | "info";
 
+// Tints derive from the semantic tokens at low alpha so pills stay vivid but
+// controlled, and read correctly on both themes.
 const VARIANTS: Record<BadgeVariant, string> = {
   neutral: "bg-container-inset text-secondary border-border-subdued",
-  success: "bg-emerald-500/10 text-success border-emerald-500/20",
-  destructive: "bg-red-500/10 text-destructive border-red-500/20",
-  warning: "bg-amber-500/10 text-warning border-amber-500/20",
-  info: "bg-blue-500/10 text-info border-blue-500/20",
+  success: "bg-success/10 text-success border-success/20",
+  destructive: "bg-destructive/10 text-destructive border-destructive/20",
+  warning: "bg-warning/10 text-warning border-warning/20",
+  info: "bg-info/10 text-info border-info/20",
 };
 
 export function Badge({

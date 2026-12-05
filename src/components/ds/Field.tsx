@@ -20,8 +20,17 @@ export function Label({
   );
 }
 
+/**
+ * Sure form-field recipe: container surface, hairline border, and an always-on
+ * soft halo (ring-4 at low alpha) that intensifies on focus. The halo is a
+ * resting decoration, not a keyboard-only focus ring.
+ */
 const FIELD_BASE =
-  "w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-sm text-primary placeholder:text-subdued focus:outline-none focus:ring-2 focus:ring-primary/20 transition-shadow disabled:opacity-50";
+  "w-full rounded-lg bg-container border border-border-secondary px-3 py-2 text-sm text-primary shadow-xs " +
+  "placeholder:text-subdued transition-[box-shadow,border-color] duration-300 " +
+  "focus:outline-none focus:border-border-secondary focus:shadow-none " +
+  "focus:ring-4 focus:ring-alpha-black-200 dark:focus:ring-alpha-white-300 " +
+  "disabled:opacity-50";
 
 export function Input({
   className,
@@ -66,7 +75,7 @@ export function Checkbox({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-3.5 w-3.5 rounded border-border-primary accent-emerald-600"
+        className="h-3.5 w-3.5 rounded border-border-primary accent-[color:var(--color-text-primary)]"
       />
       <span className="text-xs text-primary">{label}</span>
     </label>
@@ -94,7 +103,7 @@ export function Switch({
       onClick={() => onChange(!checked)}
       className={cn(
         "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-50",
-        checked ? "bg-emerald-600" : "bg-border-primary"
+        checked ? "bg-success" : "bg-gray-200 dark:bg-gray-700"
       )}
     >
       <span
@@ -129,10 +138,10 @@ export function Progress({
       : tone;
   const bar =
     resolved === "destructive"
-      ? "bg-red-500"
+      ? "bg-destructive"
       : resolved === "warning"
-        ? "bg-amber-500"
-        : "bg-emerald-500";
+        ? "bg-warning"
+        : "bg-success";
   return (
     <div className={cn("h-1.5 rounded-full bg-container-inset overflow-hidden", className)}>
       <div
@@ -176,7 +185,8 @@ export function Tooltip({
         <span
           role="tooltip"
           className={cn(
-            "absolute left-1/2 -translate-x-1/2 z-40 w-max max-w-[240px] rounded-lg bg-primary text-inverse px-2.5 py-1.5 text-[11px] leading-snug shadow-border-md finos-dropdown",
+            "absolute left-1/2 -translate-x-1/2 z-40 w-max max-w-[240px] rounded-lg bg-container text-primary",
+            "border border-border-subdued px-2.5 py-1.5 text-[11px] leading-snug shadow-border-md finos-dropdown",
             side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5"
           )}
         >

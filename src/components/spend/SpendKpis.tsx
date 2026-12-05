@@ -71,7 +71,7 @@ export function SpendKpis({
           <span className="text-[11px] font-medium text-secondary">Total Spend</span>
           <TrendingDown className="w-3.5 h-3.5 text-destructive" />
         </div>
-        <div className="mt-1 text-lg leading-tight font-semibold tabular-nums text-destructive" data-privacy>
+        <div className="money mt-1 text-lg leading-tight font-semibold text-destructive" data-privacy>
           {formatCurrency(spend)}
         </div>
         <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
@@ -89,7 +89,7 @@ export function SpendKpis({
           <span className="text-[11px] font-medium text-secondary">Total Income</span>
           <TrendingUp className="w-3.5 h-3.5 text-success" />
         </div>
-        <div className="mt-1 text-lg leading-tight font-semibold tabular-nums text-success" data-privacy>
+        <div className="money mt-1 text-lg leading-tight font-semibold text-success" data-privacy>
           {formatCurrency(income)}
         </div>
         <div className="mt-0.5">
@@ -108,7 +108,7 @@ export function SpendKpis({
         </div>
         <div
           className={cn(
-            "mt-1 text-lg leading-tight font-semibold tabular-nums",
+            "money mt-1 text-lg leading-tight font-semibold",
             net >= 0 ? "text-success" : "text-destructive"
           )}
           data-privacy
@@ -130,7 +130,7 @@ export function SpendKpis({
             <span className="text-[11px] font-medium text-secondary">Final Spend</span>
             <TrendingDown className="w-3.5 h-3.5 text-subdued" />
           </div>
-          <div className="mt-1 text-lg leading-tight font-semibold tabular-nums" data-privacy>
+          <div className="money mt-1 text-lg leading-tight font-semibold" data-privacy>
             {formatCurrency(spend)}
           </div>
           <p className="mt-0.5 text-[11px] text-secondary">month closed</p>
@@ -140,7 +140,7 @@ export function SpendKpis({
           <span className="text-[11px] font-medium text-secondary">To Review</span>
           <div
             className={cn(
-              "mt-1 text-lg leading-tight font-semibold tabular-nums",
+              "money mt-1 text-lg leading-tight font-semibold",
               reviewCount > 0 ? "text-warning" : "text-secondary"
             )}
           >
@@ -154,7 +154,7 @@ export function SpendKpis({
             <span className="text-[11px] font-medium text-secondary">Pace Estimate</span>
             <TrendingDown className="w-3.5 h-3.5 text-subdued" />
           </div>
-          <div className="mt-1 text-lg leading-tight font-semibold tabular-nums" data-privacy>
+          <div className="money mt-1 text-lg leading-tight font-semibold" data-privacy>
             {formatCurrency(pace)}
           </div>
           <p className="mt-0.5 text-[11px] text-secondary">projected month-end</p>

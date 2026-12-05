@@ -183,7 +183,7 @@ export function DeleteHoldingButton({
             type="button"
             disabled={deleteMut.isPending}
             onClick={() => deleteMut.mutate()}
-            className="px-4 py-1.5 rounded-lg text-xs font-medium bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
+            className="px-4 py-1.5 rounded-lg text-xs font-medium bg-destructive text-inverse hover:opacity-90 disabled:opacity-50"
           >
             {deleteMut.isPending ? "Deleting..." : "Delete"}
           </button>

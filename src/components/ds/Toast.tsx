@@ -24,10 +24,10 @@ const ICONS = {
 } as const;
 
 const STYLES: Record<ToastVariant, string> = {
-  success: "text-success border-emerald-500/20 bg-emerald-500/5",
-  error: "text-destructive border-red-500/20 bg-red-500/5",
-  info: "text-info border-blue-500/20 bg-blue-500/5",
-  warning: "text-warning border-amber-500/20 bg-amber-500/5",
+  success: "text-success border-success/20 bg-success/5",
+  error: "text-destructive border-destructive/20 bg-destructive/5",
+  info: "text-info border-info/20 bg-info/5",
+  warning: "text-warning border-warning/20 bg-warning/5",
 };
 
 let nextId = 1;

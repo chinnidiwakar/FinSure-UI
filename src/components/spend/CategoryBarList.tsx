@@ -125,8 +125,8 @@ export function ReviewChip({
       className={cn(
         "shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
         active
-          ? "border-transparent bg-amber-500 text-white"
-          : "border-amber-500/40 text-warning hover:bg-amber-500/10"
+          ? "border-transparent bg-warning text-inverse"
+          : "border-warning/40 text-warning hover:bg-warning/10"
       )}
     >
       <AlertCircle className="w-3.5 h-3.5" />

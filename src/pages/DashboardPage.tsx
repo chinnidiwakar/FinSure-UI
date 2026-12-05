@@ -6,6 +6,7 @@ import { finosApi } from "@/api/client";
 import { useApp, type PeriodOption } from "@/context/AppContext";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { Card } from "@/components/ds/Card";
+import { Button } from "@/components/ds/Button";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { MonthStepper } from "@/components/ds/MonthStepper";
 import { InsightsFeedWidget } from "@/components/dashboard/InsightsFeedWidget";
@@ -22,7 +23,6 @@ import {
   UpcomingBillsCard,
   DashboardKpis,
 } from "@/components/dashboard/DashboardExtras";
-import { cn } from "@/lib/cn";
 
 type WidgetId =
   | "pulse"
@@ -125,19 +125,14 @@ export function DashboardPage() {
         description="Here's your money at a glance."
         actions={
           <>
-            <button
-              type="button"
+            <Button
+              variant={customize ? "primary" : "outline"}
+              size="sm"
               onClick={() => setCustomize((c) => !c)}
-              className={cn(
-                "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors",
-                customize
-                  ? "bg-primary text-inverse border-primary"
-                  : "bg-container border-border-subdued text-secondary hover:text-primary"
-              )}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
               {customize ? "Done" : "Customize"}
-            </button>
+            </Button>
             <Link
               to="/accounts?new=1"
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 transition-opacity"

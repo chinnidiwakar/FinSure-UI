@@ -124,7 +124,7 @@ export function CategorySelect({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search category..."
-                className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-surface border border-border-subdued text-xs text-primary placeholder:text-subdued focus:outline-none focus:ring-1 focus:ring-primary/25"
+                className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-container border border-border-secondary text-xs text-primary placeholder:text-subdued transition-[box-shadow,border-color] duration-300 focus:outline-none focus:border-border-secondary focus:ring-4 focus:ring-alpha-black-200 dark:focus:ring-alpha-white-300"
               />
             </div>
           </div>

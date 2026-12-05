@@ -2,15 +2,21 @@ import React, { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 
+/**
+ * Surface card. A single container tone + hairline ring carries the edge; no
+ * border + shadow stacking. Hover lift is opt-in via `interactive`.
+ */
 export function Card({
   children,
   className,
+  interactive = false,
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+}: React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) {
   return (
     <div
       className={cn(
-        "finos-card bg-container rounded-2xl",
+        "bg-container rounded-xl shadow-border-sm",
+        interactive && "finos-card finos-card-interactive finos-lift",
         className
       )}
       {...props}
@@ -40,7 +46,7 @@ export function CollapsibleCard({
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:opacity-80 transition-opacity"
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-secondary transition-colors"
         >
           {open ? (
             <ChevronDown className="w-4 h-4 text-subdued" />
@@ -66,7 +72,7 @@ export function InsetWell({
   return (
     <div
       className={cn(
-        "bg-container-inset rounded-2xl p-1.5 border border-border-subdued",
+        "bg-container-inset rounded-xl p-1.5 border border-border-subdued",
         className
       )}
     >
@@ -83,7 +89,7 @@ export function InsetCard({
   className?: string;
 }) {
   return (
-    <div className={cn("bg-container rounded-xl border border-border-subdued", className)}>
+    <div className={cn("bg-container rounded-lg border border-border-subdued", className)}>
       {children}
     </div>
   );
@@ -91,7 +97,8 @@ export function InsetCard({
 
 /**
  * Sure's signature Inset Well Table:
- * Soft #FAFAFA outer well with 11px uppercase header bar + unified white inner sheet with hairline dividers.
+ * Soft inset outer well with a small uppercase header bar + unified inner sheet
+ * with hairline dividers.
  */
 export function SureWellTable({
   header,
@@ -105,7 +112,7 @@ export function SureWellTable({
   return (
     <div
       className={cn(
-        "bg-container-inset rounded-2xl p-1.5 border border-border-subdued",
+        "bg-container-inset rounded-xl p-1.5 border border-border-subdued",
         className
       )}
     >
@@ -121,14 +128,16 @@ export function SureWellTable({
   );
 }
 
-const PASTEL_PALETTES = [
-  "bg-indigo-500/10 text-indigo-600 dark:text-indigo-300",
-  "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
-  "bg-sky-500/10 text-sky-600 dark:text-sky-300",
-  "bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  "bg-rose-500/10 text-rose-600 dark:text-rose-300",
-  "bg-violet-500/10 text-violet-600 dark:text-violet-300",
-  "bg-teal-500/10 text-teal-600 dark:text-teal-300",
+// Curated, vivid but harmonious — derived from the same chart ramp so avatars,
+// donuts and category bars stay one color language.
+const AVATAR_PALETTE = [
+  "#6172f3", // indigo
+  "#12b76a", // green
+  "#2e90fa", // blue
+  "#f79009", // amber
+  "#f23e94", // pink
+  "#875bf7", // violet
+  "#06aed4", // cyan
 ];
 
 export function PastelAvatar({
@@ -145,7 +154,7 @@ export function PastelAvatar({
   for (let i = 0; i < clean.length; i++) {
     hash = (hash * 31 + clean.charCodeAt(i)) | 0;
   }
-  const palette = PASTEL_PALETTES[Math.abs(hash) % PASTEL_PALETTES.length];
+  const color = AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
   const initial = clean.charAt(0).toUpperCase() || "?";
 
   return (
@@ -153,9 +162,9 @@ export function PastelAvatar({
       className={cn(
         "rounded-full flex items-center justify-center font-semibold shrink-0",
         size === "sm" ? "w-6 h-6 text-[10px]" : "w-7 h-7 text-[11px]",
-        palette,
         className
       )}
+      style={{ backgroundColor: `${color}24`, color }}
     >
       {initial}
     </div>

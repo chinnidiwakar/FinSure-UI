@@ -109,18 +109,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <>
                       <div
                         className={cn(
-                          "w-8 h-8 rounded-[9px] flex items-center justify-center transition-colors duration-200",
+                          "w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-200",
                           isActive
-                            ? "bg-accent/15 text-accent"
-                            : "group-hover:bg-surface-hover"
+                            ? "bg-accent/12 text-accent ring-1 ring-inset ring-accent/20"
+                            : "text-secondary group-hover:bg-surface-hover group-hover:text-primary"
                         )}
                       >
-                        <Icon className="w-[17px] h-[17px]" strokeWidth={isActive ? 2.2 : 1.8} />
+                        <Icon className="w-[18px] h-[18px]" strokeWidth={isActive ? 2.2 : 1.8} />
                       </div>
                       <span
                         className={cn(
                           "text-[10px] leading-none tracking-[0.01em]",
-                          isActive ? "font-semibold text-primary" : "font-medium"
+                          isActive ? "font-semibold text-accent" : "font-medium"
                         )}
                       >
                         {item.label}
@@ -138,7 +138,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={handleLogout}
             title={`Signed in as ${user?.name ?? "User"} — Click to sign out`}
-            className="w-8 h-8 rounded-full bg-accent/15 text-accent flex items-center justify-center text-[10px] font-semibold hover:bg-accent/25 transition-colors ring-1 ring-inset ring-accent/20"
+            className="w-8 h-8 rounded-full bg-accent/12 text-accent flex items-center justify-center text-[10px] font-semibold hover:bg-accent/20 transition-colors ring-1 ring-inset ring-border-subdued"
           >
             {user?.name ? user.name.slice(0, 2).toUpperCase() : "FS"}
           </button>
@@ -156,7 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {mobileSidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setMobileSidebarOpen(false)}
           />
           <div className="relative w-[300px] max-w-[85vw] h-full bg-surface border-r border-divider z-10 flex flex-col">
@@ -299,10 +299,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex flex-col justify-end">
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setMobileNavOpen(false)}
           />
-          <div className="relative bg-container rounded-t-2xl border-t border-divider p-4 pb-8 space-y-1 finos-dropdown">
+          <div className="relative bg-container rounded-t-xl border-t border-divider p-4 pb-8 space-y-1 finos-dropdown">
             <div className="flex items-center justify-between mb-1">
               <span className="text-sm font-medium">Go to</span>
               <button

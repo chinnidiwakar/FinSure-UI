@@ -36,7 +36,7 @@ export function ConnectionBanner() {
   return (
     <Link
       to="/settings?tab=connections"
-      className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] px-3.5 py-2.5 text-sm text-warning hover:bg-amber-500/10 transition-colors"
+      className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/[0.07] px-3.5 py-2.5 text-sm text-warning hover:bg-warning/10 transition-colors"
     >
       <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
       <div>
@@ -181,7 +181,7 @@ export function UpcomingBillsCard() {
                   </p>
                 </div>
               </div>
-              <span className="text-sm font-semibold tabular-nums shrink-0" data-privacy>
+              <span className="money text-sm font-semibold shrink-0" data-privacy>
                 {formatCurrency(b.amount_due)}
               </span>
             </Link>
@@ -222,7 +222,7 @@ export function DashboardKpis({
         <p className="text-[11px] font-medium text-secondary">
           {isCurrent ? "Spent this month" : `Spent in ${monthLabel}`}
         </p>
-        <p className="text-[22px] leading-tight font-semibold tabular-nums mt-1" data-privacy>
+        <p className="money text-[22px] leading-tight font-semibold mt-1" data-privacy>
           {spendTotal !== null ? formatCurrency(spendTotal) : "—"}
         </p>
         {change !== null && (
@@ -233,14 +233,14 @@ export function DashboardKpis({
       </Card>
       <Card className="p-4">
         <p className="text-[11px] font-medium text-secondary">Net worth</p>
-        <p className="text-[22px] leading-tight font-semibold tabular-nums mt-1" data-privacy>
+        <p className="money text-[22px] leading-tight font-semibold mt-1" data-privacy>
           {formatCurrency(summary.net_worth)}
         </p>
         <p className="text-[10px] text-subdued mt-0.5">Assets − liabilities</p>
       </Card>
       <Card className="p-4">
         <p className="text-[11px] font-medium text-secondary">Accounts</p>
-        <p className="text-[22px] leading-tight font-semibold tabular-nums mt-1">
+        <p className="money text-[22px] leading-tight font-semibold mt-1">
           {summary.accounts.length}
         </p>
         <p className="text-[10px] text-subdued mt-0.5">
@@ -249,7 +249,7 @@ export function DashboardKpis({
       </Card>
       <Card className="p-4">
         <p className="text-[11px] font-medium text-secondary">Transactions</p>
-        <p className="text-[22px] leading-tight font-semibold tabular-nums mt-1">
+        <p className="money text-[22px] leading-tight font-semibold mt-1">
           {summary.total_transactions.toLocaleString("en-IN")}
         </p>
         <p className="text-[10px] text-subdued mt-0.5">Imported all time</p>

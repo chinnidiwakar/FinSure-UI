@@ -241,7 +241,7 @@ export function PortfolioPage() {
       />
 
       {statusMsg && (
-        <Card className="p-3.5 text-xs text-success bg-emerald-500/5 border border-emerald-500/20">
+        <Card className="p-3.5 text-xs text-success bg-success/5 border border-success/20">
           {statusMsg}
         </Card>
       )}

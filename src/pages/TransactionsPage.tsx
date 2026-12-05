@@ -231,7 +231,7 @@ export function TransactionsPage() {
               setPage(1);
             }}
             placeholder="Search transactions..."
-            className="w-full pl-9 pr-8 py-2 rounded-lg bg-container border border-border-secondary text-sm focus:outline-none focus:ring-2 focus:ring-accent/25"
+            className="w-full pl-9 pr-8 py-2 rounded-lg bg-container border border-border-secondary text-sm shadow-xs transition-[box-shadow,border-color] duration-300 focus:outline-none focus:border-border-secondary focus:ring-4 focus:ring-alpha-black-200 dark:focus:ring-alpha-white-300"
           />
           {search && (
             <button

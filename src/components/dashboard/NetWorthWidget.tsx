@@ -55,7 +55,7 @@ export function NetWorthWidget({
       <div className="space-y-4">
         <div>
           <div
-            className="text-[30px] leading-tight font-semibold tracking-tight tabular-nums"
+            className="money text-[30px] leading-tight font-semibold tracking-tight"
             data-privacy
           >
             {formatCurrency(netWorth)}

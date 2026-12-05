@@ -124,7 +124,7 @@ export function SpendDrilldown({
               type="button"
               onClick={() => confirmMut.mutate()}
               disabled={confirmMut.isPending}
-              className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-success font-medium hover:bg-emerald-500/15 disabled:opacity-50"
+              className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border border-success/30 bg-success/10 text-success font-medium hover:bg-success/15 disabled:opacity-50"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               {confirmMut.isPending ? "Confirming…" : "Confirm All"}

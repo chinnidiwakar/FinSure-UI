@@ -52,7 +52,7 @@ export function SegmentedTabs<T extends string>({
       ref={containerRef}
       role="tablist"
       className={cn(
-        "relative rounded-xl bg-surface-inset p-1 border border-border-secondary shadow-inner",
+        "relative rounded-xl bg-surface-inset dark:bg-alpha-black-700 p-1 border border-border-subdued",
         fullWidth ? "grid w-full gap-1" : "inline-flex items-center gap-0.5",
         className
       )}
@@ -64,7 +64,7 @@ export function SegmentedTabs<T extends string>({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-container border border-border-subdued shadow-border-sm transition-[left,width] duration-300 ease-[cubic-bezier(.2,.75,.25,1)]"
+        className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-container dark:bg-gray-700 border border-border-subdued shadow-border-sm transition-[left,width] duration-200 ease-[cubic-bezier(.2,.75,.25,1)]"
         style={{ left: indicator.left, width: indicator.width }}
       />
       {items.map((item) => {
