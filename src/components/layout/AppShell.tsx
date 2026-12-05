@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { AccountSidebar } from "./AccountSidebar";
+import { BrandMark } from "@/components/ds/BrandMark";
 import { cn } from "@/lib/cn";
 
 // One restrained accent across the rail. A different hue per section reads as
@@ -82,17 +83,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex flex-col items-center gap-6">
           <Link
             to="/"
-            className="w-9 h-9 rounded-xl flex flex-col items-center justify-center leading-none font-bold tracking-tighter text-[13px] select-none hover:opacity-80 transition-opacity"
-            title="FinSure"
+            className="rounded-xl hover:opacity-85 transition-opacity"
+            title="FinSure — Home"
+            aria-label="FinSure home"
           >
-            <div className="flex items-center gap-0.5">
-              <span className="text-accent">f</span>
-              <span className="text-primary/60">i</span>
-            </div>
-            <div className="flex items-center gap-0.5 -mt-0.5">
-              <span className="text-primary">n</span>
-              <span className="text-primary">s</span>
-            </div>
+            <BrandMark size={38} />
           </Link>
 
           <nav className="flex flex-col items-center gap-0.5 w-full px-2">
@@ -207,7 +202,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <PanelLeft className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-1.5 text-[13px] min-w-0">
+            <div className="flex items-center gap-2 text-[13px] min-w-0">
+              <Link to="/" className="lg:hidden shrink-0" aria-label="FinSure home">
+                <BrandMark size={24} />
+              </Link>
               <Link to="/" className="text-secondary hover:text-primary hidden sm:inline">
                 Home
               </Link>

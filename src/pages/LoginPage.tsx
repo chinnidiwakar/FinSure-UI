@@ -32,7 +32,7 @@ export function LoginPage() {
     <div className="min-h-screen bg-surface flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-[360px] flex flex-col gap-8">
         <div className="flex flex-col items-center gap-4 text-center">
-          <BrandMark size={44} />
+          <BrandMark size={56} />
           <div className="space-y-1">
             <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-primary">
               Welcome to FinSure
