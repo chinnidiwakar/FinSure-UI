@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { cn } from "@/lib/cn";
+import { bankLogoSrc, resolveBank } from "@/lib/banks";
 
 /**
  * FinOS ships ~80 bank logo SVGs. Rather than vendoring those assets (they're
@@ -82,6 +84,8 @@ export function BankBadge({
   size?: "sm" | "md";
   className?: string;
 }) {
+  const [imgError, setImgError] = useState(false);
+
   if (!institution) {
     return (
       <span
@@ -93,6 +97,29 @@ export function BankBadge({
         aria-hidden="true"
       >
         —
+      </span>
+    );
+  }
+
+  const bank = resolveBank(institution);
+  const logo = bankLogoSrc(bank);
+  if (logo && !imgError) {
+    return (
+      <span
+        className={cn(
+          "inline-flex items-center justify-center rounded-md bg-white border border-border-subdued shadow-border-xs overflow-hidden shrink-0",
+          size === "sm" ? "h-5 w-5" : "h-7 w-7",
+          className
+        )}
+        title={bank?.name ?? institution}
+        aria-label={bank?.name ?? institution}
+      >
+        <img
+          src={logo}
+          alt={bank?.name ?? institution}
+          onError={() => setImgError(true)}
+          className="w-full h-full object-contain p-0.5"
+        />
       </span>
     );
   }
@@ -109,7 +136,6 @@ export function BankBadge({
       style={{
         backgroundColor: `${color}18`,
         color,
-        // Ring colour tracks the brand colour at low opacity.
         ["--tw-ring-color" as string]: `${color}33`,
       }}
       title={institution}

@@ -5,7 +5,7 @@ import { Download, Search, X, ChevronLeft, ChevronRight, Filter } from "lucide-r
 import { finosApi } from "@/api/client";
 import { displayMerchant, effectiveCategory } from "@/api/adapters";
 import type { TransactionRead } from "@/api/types";
-import { Card, InsetWell, InsetCard, PastelAvatar, SureWellTable } from "@/components/ds/Card";
+import { BrandAvatar, Card, InsetWell, InsetCard, SureWellTable } from "@/components/ds/Card";
 import { CategorySelect } from "@/components/ds/CategorySelect";
 import { Badge } from "@/components/ds/Badge";
 import { BankBadge } from "@/components/ds/BankBadge";
@@ -409,7 +409,7 @@ export function TransactionsPage() {
                     onClick={() => openDrawer(txn)}
                     className="flex items-center gap-3 px-4 py-3 hover:bg-container-hover cursor-pointer transition-colors text-[13px]"
                   >
-                    <PastelAvatar label={merchant} size="md" />
+                    <BrandAvatar label={merchant} size="md" />
 
                     {/* Merchant + meta + category */}
                     <div className="min-w-0 flex-1">
@@ -513,7 +513,7 @@ export function TransactionsPage() {
           onClose={() => setSelectedTxn(null)}
           title={displayMerchant(selectedTxn)}
           subtitle={formatDate(selectedTxn.txn_date)}
-          leading={<PastelAvatar label={displayMerchant(selectedTxn)} size="md" />}
+          leading={<BrandAvatar label={displayMerchant(selectedTxn)} size="md" />}
         >
           <div className="p-4 rounded-xl bg-container-inset border border-border-subdued flex items-center justify-between">
             <span className="text-xs text-secondary">Amount</span>

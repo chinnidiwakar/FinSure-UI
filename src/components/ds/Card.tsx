@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { bankLogoSrc, resolveBank, resolveBrandLogo } from "@/lib/banks";
 
 /**
  * Surface card. A single container tone + hairline ring carries the edge; no
@@ -169,4 +170,114 @@ export function PastelAvatar({
       {initial}
     </div>
   );
+}
+
+/**
+ * Renders the real bank/institution logo from /banks/<id>.<ext> when available,
+ * a brand-colored badge for known logo-less institutions, or PastelAvatar fallback.
+ */
+export function InstitutionAvatar({
+  institution,
+  nickname,
+  size = "sm",
+  className,
+}: {
+  institution?: string | null;
+  nickname: string;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
+  const [imgError, setImgError] = useState(false);
+  const bank = resolveBank(institution, nickname);
+  const logo = bankLogoSrc(bank);
+
+  const dims =
+    size === "lg"
+      ? "w-9 h-9"
+      : size === "md"
+        ? "w-7 h-7"
+        : "w-6 h-6";
+
+  if (logo && !imgError) {
+    return (
+      <div
+        className={cn(
+          "rounded-full bg-white border border-border-subdued shadow-border-xs flex items-center justify-center overflow-hidden shrink-0",
+          dims,
+          className
+        )}
+        title={bank?.name ?? institution ?? nickname}
+      >
+        <img
+          src={logo}
+          alt={bank?.name ?? nickname}
+          onError={() => setImgError(true)}
+          className="w-full h-full object-contain p-1"
+        />
+      </div>
+    );
+  }
+
+  if (bank?.color && bank?.abbr) {
+    return (
+      <div
+        className={cn(
+          "rounded-full text-white flex items-center justify-center font-bold tracking-tight shrink-0",
+          size === "lg" ? "w-9 h-9 text-[10px]" : size === "md" ? "w-7 h-7 text-[9px]" : "w-6 h-6 text-[8px]",
+          bank.color,
+          className
+        )}
+        title={bank.name}
+      >
+        {bank.abbr.slice(0, 3)}
+      </div>
+    );
+  }
+
+  return (
+    <PastelAvatar
+      label={institution || nickname}
+      size={size === "lg" ? "md" : size}
+      className={className}
+    />
+  );
+}
+
+/**
+ * Renders a merchant/brand logo from /brands/* (or bank logo fallback) when matched,
+ * otherwise falls back cleanly to PastelAvatar.
+ */
+export function BrandAvatar({
+  label,
+  size = "sm",
+  className,
+}: {
+  label: string;
+  size?: "sm" | "md";
+  className?: string;
+}) {
+  const [imgError, setImgError] = useState(false);
+  const brand = resolveBrandLogo(label);
+
+  if (brand && !imgError) {
+    return (
+      <div
+        className={cn(
+          "rounded-full bg-white border border-border-subdued shadow-border-xs flex items-center justify-center overflow-hidden shrink-0",
+          size === "sm" ? "w-6 h-6" : "w-7 h-7",
+          className
+        )}
+        title={brand.name}
+      >
+        <img
+          src={brand.src}
+          alt={brand.name}
+          onError={() => setImgError(true)}
+          className="w-full h-full object-contain p-1"
+        />
+      </div>
+    );
+  }
+
+  return <PastelAvatar label={label} size={size} className={className} />;
 }

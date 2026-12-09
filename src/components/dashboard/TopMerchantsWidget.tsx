@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
-import { CollapsibleCard, PastelAvatar, SureWellTable } from "@/components/ds/Card";
+import { BrandAvatar, CollapsibleCard, SureWellTable } from "@/components/ds/Card";
 import { formatCurrency, formatMonthKey, formatPercent, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -84,7 +84,7 @@ export function TopMerchantsWidget({ month }: { month: string }) {
                   className="grid grid-cols-12 items-center px-3.5 py-2.5 text-[13px] hover:bg-container-hover transition-colors"
                 >
                   <div className="col-span-7 flex items-center gap-2.5 min-w-0">
-                    <PastelAvatar label={label} size="sm" />
+                    <BrandAvatar label={label} size="sm" />
                     <span className="font-medium text-primary truncate">{label}</span>
                   </div>
                   <div className="col-span-2 text-right text-xs text-subdued tabular-nums">

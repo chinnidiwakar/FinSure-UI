@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { TransactionRead } from "@/api/types";
 import { displayMerchant, effectiveCategory } from "@/api/adapters";
-import { CollapsibleCard, PastelAvatar, SureWellTable } from "@/components/ds/Card";
+import { BrandAvatar, CollapsibleCard, SureWellTable } from "@/components/ds/Card";
 import { CategoryIcon } from "@/components/ds/CategoryIcon";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -49,7 +49,7 @@ export function RecentTransactionsWidget({
                 className="grid grid-cols-12 items-center px-3.5 py-2.5 text-[13px] hover:bg-container-hover transition-colors"
               >
                 <div className="col-span-6 flex items-center gap-2.5 min-w-0">
-                  <PastelAvatar label={merchant} size="sm" />
+                  <BrandAvatar label={merchant} size="sm" />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-medium text-primary truncate">{merchant}</span>

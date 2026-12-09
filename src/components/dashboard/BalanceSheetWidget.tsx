@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { HoldingRead } from "@/api/types";
 import { groupHoldings } from "@/api/adapters";
-import { CollapsibleCard, PastelAvatar, SureWellTable } from "@/components/ds/Card";
+import { CollapsibleCard, InstitutionAvatar, SureWellTable } from "@/components/ds/Card";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -177,7 +177,11 @@ export function BalanceSheetWidget({ accounts }: { accounts: HoldingRead[] }) {
                           className="grid grid-cols-12 items-center pl-9 pr-3.5 py-2 text-xs hover:bg-container-hover transition-colors"
                         >
                           <span className="col-span-8 flex items-center gap-2 min-w-0">
-                            <PastelAvatar label={acc.nickname} size="sm" />
+                            <InstitutionAvatar
+                              institution={acc.institution}
+                              nickname={acc.nickname}
+                              size="sm"
+                            />
                             <span className="truncate text-secondary hover:text-primary">
                               {acc.nickname}
                             </span>

@@ -6,7 +6,7 @@ import { finosApi } from "@/api/client";
 import { displayMerchant, formatHoldingType, groupHoldings } from "@/api/adapters";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { SegmentedTabs } from "@/components/ds/Tabs";
-import { PastelAvatar } from "@/components/ds/Card";
+import { BrandAvatar, InstitutionAvatar } from "@/components/ds/Card";
 import { CategoryIcon } from "@/components/ds/CategoryIcon";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/context/AppContext";
@@ -130,7 +130,7 @@ export function AccountSidebar({
               <span className={cn("money text-[13px] font-medium", group.isAsset ? "text-success" : "text-destructive")} data-privacy>{formatCurrency(group.total)}</span>
             </button>
             {!isClosed && <div className="space-y-0.5 pl-1">{group.accounts.map((acc) => <Link key={acc.id} to={`/accounts/${acc.id}`} onClick={onNavigate} className={cn("flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-[10px] transition-colors", location.pathname === `/accounts/${acc.id}` ? "bg-container-inset text-primary ring-1 ring-inset ring-border-subdued" : "hover:bg-surface-hover")}>
-              <div className="flex items-center gap-2.5 min-w-0"><PastelAvatar label={acc.institution || acc.nickname} size="sm" /><div className="min-w-0"><div className="truncate text-[13px] font-medium text-primary leading-tight">{acc.nickname}</div><div className="truncate text-[11px] text-subdued leading-tight mt-0.5">{acc.institution || formatHoldingType(acc.holding_type)}</div></div></div>
+              <div className="flex items-center gap-2.5 min-w-0"><InstitutionAvatar institution={acc.institution} nickname={acc.nickname} size="sm" /><div className="min-w-0"><div className="truncate text-[13px] font-medium text-primary leading-tight">{acc.nickname}</div><div className="truncate text-[11px] text-subdued leading-tight mt-0.5">{acc.institution || formatHoldingType(acc.holding_type)}</div></div></div>
               <span className={cn("money shrink-0 text-[13px] font-medium", acc.is_asset ? "text-success" : "text-destructive")} data-privacy>{formatCurrency(acc.current_balance, acc.currency)}</span>
             </Link>)}</div>}
           </div>;
@@ -140,7 +140,7 @@ export function AccountSidebar({
           const inflow = toNumber(txn.amount) >= 0;
           return (
             <Link key={txn.id} to={`/transactions?txn_id=${encodeURIComponent(txn.id)}`} onClick={onNavigate} className="group flex items-center gap-2.5 px-2.5 py-2 rounded-[10px] hover:bg-surface-hover transition-colors">
-              <PastelAvatar label={displayMerchant(txn)} size="sm" />
+              <BrandAvatar label={displayMerchant(txn)} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12px] font-medium text-primary">{displayMerchant(txn)}</span>
                 <span className="block text-[11px] text-subdued">{formatDate(txn.txn_date, "short")}</span>
