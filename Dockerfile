@@ -1,5 +1,7 @@
-# Stage 1: Build static SPA bundle
+
+# Build stage
 FROM node:22-alpine AS builder
+
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -8,16 +10,23 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-# Stage 2: Serve with lightweight Nginx + runtime envsubst proxy
-FROM nginx:1.27-alpine
+# Production runtime
+FROM node:22-alpine AS runtime
 
-ENV FINOS_API_URL=http://host.docker.internal:8000 \
-    NGINX_ENVSUBST_FILTER=FINOS_API_URL
+ENV NODE_ENV=production \
+    PORT=3000 \
+    FINOS_API_URL=http://api:8000
 
-COPY --from=builder /app/dist /usr/share/nginx/html
-COPY infra/nginx.conf.template /etc/nginx/templates/default.conf.template
+WORKDIR /app
 
-EXPOSE 80
+COPY --from=builder --chown=node:node /app/dist ./dist
+COPY --chown=node:node server.mjs ./server.mjs
+
+USER node
+
+EXPOSE 3000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=5s --retries=3 \
-  CMD wget -qO- http://127.0.0.1/healthz >/dev/null 2>&1 || exit 1
+  CMD node -e "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["node", "server.mjs"]
