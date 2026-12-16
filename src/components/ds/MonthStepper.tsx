@@ -36,7 +36,7 @@ export function MonthStepper({
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
-      <span className="text-xs font-medium px-1.5 min-w-[112px] text-center tabular-nums">
+      <span className="text-xs font-medium px-1.5 min-w-[112px] text-center tabular-nums" data-privacy="off">
         {formatMonthKey(month)}
       </span>
       <button

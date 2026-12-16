@@ -79,8 +79,8 @@ export function MoneyFlowWidget({
                     name === "income" ? "Income" : "Expenses",
                   ]}
                 />
-                <Bar dataKey="income" fill="#078C52" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                <Bar dataKey="expenses" fill="#A1A1AA" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                <Bar dataKey="income" fill="var(--chart-1)" radius={[4, 4, 0, 0]} maxBarSize={28} />
+                <Bar dataKey="expenses" fill="var(--color-text-subdued)" radius={[4, 4, 0, 0]} maxBarSize={28} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -111,7 +111,7 @@ export function MoneyFlowWidget({
               className="flex items-center justify-between px-4 py-3 text-[13px] hover:bg-container-hover transition-colors"
             >
               <span className="flex items-center gap-2.5 font-medium text-primary">
-                <span className="w-2 h-2 rounded-full bg-[#078C52]" />
+                <span className="w-2 h-2 rounded-full bg-success" />
                 Income
               </span>
               <span className="flex items-center gap-1.5 font-medium tabular-nums text-success" data-privacy>
@@ -124,7 +124,7 @@ export function MoneyFlowWidget({
               className="flex items-center justify-between px-4 py-3 text-[13px] hover:bg-container-hover transition-colors"
             >
               <span className="flex items-center gap-2.5 font-medium text-primary">
-                <span className="w-2 h-2 rounded-full bg-zinc-400" />
+                <span className="w-2 h-2 rounded-full bg-subdued" />
                 Expenses
               </span>
               <span className="flex items-center gap-1.5 font-medium tabular-nums text-destructive" data-privacy>

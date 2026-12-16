@@ -159,7 +159,7 @@ export function DeleteHoldingButton({
         type="button"
         onClick={() => setOpen(true)}
         title="Delete account"
-        className={`p-1.5 rounded-lg text-secondary hover:text-destructive hover:bg-red-500/10 transition-colors ${
+        className={`p-1.5 rounded-lg text-secondary hover:text-destructive hover:bg-destructive/10 transition-colors ${
           alwaysVisible ? "" : "opacity-0 group-hover:opacity-100 focus:opacity-100"
         }`}
       >

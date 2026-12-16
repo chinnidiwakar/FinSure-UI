@@ -22,7 +22,7 @@ export function NetWorthWidget({
   netWorth: string | number;
   asOf: string | null;
 }) {
-  const { period, theme } = useApp();
+  const { period } = useApp();
 
   const { data: history = [], isLoading } = useQuery({
     queryKey: ["investments", "net-worth-history"],
@@ -41,7 +41,8 @@ export function NetWorthWidget({
   const deltaPct = firstVal !== 0 ? (delta / Math.abs(firstVal)) * 100 : 0;
   const isPositive = delta >= 0;
 
-  const strokeColor = theme === "dark" ? "#32d583" : "#078c52";
+  // Theme-aware via the chart ramp token rather than a duplicated hex pair.
+  const strokeColor = "var(--chart-1)";
 
   return (
     <CollapsibleCard

@@ -29,7 +29,7 @@ const FIELD_BASE =
   "w-full rounded-lg bg-container border border-border-secondary px-3 py-2 text-sm text-primary shadow-xs " +
   "placeholder:text-subdued transition-[box-shadow,border-color] duration-300 " +
   "focus:outline-none focus:border-border-secondary focus:shadow-none " +
-  "focus:ring-4 focus:ring-alpha-black-200 dark:focus:ring-alpha-white-300 " +
+  "focus:ring-4 focus:ring-[color:var(--color-focus-halo)] " +
   "disabled:opacity-50";
 
 export function Input({
@@ -103,7 +103,7 @@ export function Switch({
       onClick={() => onChange(!checked)}
       className={cn(
         "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-50",
-        checked ? "bg-success" : "bg-gray-200 dark:bg-gray-700"
+        checked ? "bg-success" : "bg-container-inset"
       )}
     >
       <span

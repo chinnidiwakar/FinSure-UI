@@ -7,14 +7,15 @@ import { CollapsibleCard, InstitutionAvatar, SureWellTable } from "@/components/
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
+// Category ramp pulled from the theme's chart tokens so bars follow light/dark.
 const BAR_COLORS = [
-  "#078C52",
-  "#2E90FA",
-  "#F59E0B",
-  "#8B5CF6",
-  "#EC4899",
-  "#06AED4",
-  "#6B7280",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-7)",
+  "var(--chart-3)",
+  "var(--chart-5)",
+  "var(--chart-8)",
+  "var(--color-text-secondary)",
 ];
 
 /** Sure's 5-tick vertical weight indicator */
@@ -89,7 +90,7 @@ export function BalanceSheetWidget({ accounts }: { accounts: HoldingRead[] }) {
                     style={{
                       width: `${pct}%`,
                       backgroundColor: isDebt
-                        ? "#E12D39"
+                        ? "var(--color-destructive)"
                         : BAR_COLORS[idx % BAR_COLORS.length],
                     }}
                     className="h-full first:rounded-l-full last:rounded-r-full"
@@ -110,7 +111,7 @@ export function BalanceSheetWidget({ accounts }: { accounts: HoldingRead[] }) {
                       className="w-2 h-2 rounded-full"
                       style={{
                         backgroundColor: isDebt
-                          ? "#E12D39"
+                          ? "var(--color-destructive)"
                           : BAR_COLORS[idx % BAR_COLORS.length],
                       }}
                     />
@@ -139,7 +140,7 @@ export function BalanceSheetWidget({ accounts }: { accounts: HoldingRead[] }) {
               const id = `${g.isAsset}-${g.key}`;
               const isOpen = !!expanded[id];
               const pct = total > 0 ? (Math.abs(g.total) / denom) * 100 : 0;
-              const color = isDebt ? "#E12D39" : BAR_COLORS[idx % BAR_COLORS.length];
+              const color = isDebt ? "var(--color-destructive)" : BAR_COLORS[idx % BAR_COLORS.length];
 
               return (
                 <div key={id}>

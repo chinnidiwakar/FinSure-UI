@@ -183,7 +183,7 @@ export function InsuranceDetailPage() {
           onClick={() => {
             if (confirm(`Delete ${policy.policy_name}?`)) deletePolicyMut.mutate();
           }}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-destructive hover:bg-red-500/10"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-destructive hover:bg-destructive/10"
         >
           <Trash2 className="w-3.5 h-3.5" />
           Delete
@@ -490,7 +490,7 @@ export function InsuranceDetailPage() {
                     <button
                       type="button"
                       onClick={() => rejectEventMut.mutate(ev.id)}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-destructive hover:bg-red-500/10"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-destructive hover:bg-destructive/10"
                     >
                       <X className="w-3 h-3" /> Reject
                     </button>

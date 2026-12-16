@@ -68,7 +68,7 @@ function Row({ account }: { account: UnknownAccount }) {
             title="Dismiss — not a real account"
             onClick={() => dismissMut.mutate()}
             disabled={dismissMut.isPending}
-            className="p-1 rounded-lg text-secondary hover:text-destructive hover:bg-red-500/10 disabled:opacity-40"
+            className="p-1 rounded-lg text-secondary hover:text-destructive hover:bg-destructive/10 disabled:opacity-40"
           >
             <X className="w-4 h-4" />
           </button>
@@ -115,7 +115,7 @@ export function SuggestedAccountsCard() {
   if (accounts.length === 0) return null;
 
   return (
-    <Card className="p-5 sm:p-6 border-blue-500/30 bg-blue-500/5 space-y-3">
+    <Card className="p-5 sm:p-6 border-info/30 bg-info/5 space-y-3">
       <div className="flex items-center gap-2">
         <AlertTriangle className="w-4 h-4 text-info" />
         <h2 className="text-sm font-medium text-info">Transactions from untracked accounts</h2>

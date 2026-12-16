@@ -60,10 +60,11 @@
   --color-container-inset: #f7f7f7;
   --color-container-inset-hover: #e8e8e8;
 
-  /* Text */
+  /* Text. Secondary/subdued are tuned so even the lightest step clears
+     WCAG AA (4.5:1) on container, surface and inset backgrounds. */
   --color-text-primary: #171717;
-  --color-text-secondary: #737373;
-  --color-text-subdued: #9e9e9e;
+  --color-text-secondary: #5c5c5c;
+  --color-text-subdued: #6b6b6b;
   --color-text-inverse: #ffffff;
 
   /* Borders & dividers (alpha-based) */
@@ -72,13 +73,16 @@
   --color-border-secondary: var(--color-alpha-black-200);
   --color-border-subdued: var(--color-alpha-black-50);
 
-  /* Semantic */
-  --color-success: #078c52;
-  --color-warning: #d97706;
-  --color-destructive: #ec2222;
+  /* Semantic. Values are dark enough to clear 4.5:1 as text on white and
+     to carry white text when used as a button fill. */
+  --color-success: #056e40;
+  --color-warning: #92400e;
+  --color-destructive: #c41212;
   --color-info: #1570ef;
-  --color-accent: #078c52;
+  --color-accent: #056e40;
   --color-focus-ring: var(--color-alpha-black-700);
+  /* Soft halo around focused fields (the Sure recipe). */
+  --color-focus-halo: var(--color-alpha-black-200);
 
   /* Shadows — subtle, 6% black, plus hairline ring composition */
   --shadow-xs: 0 1px 2px rgba(11, 11, 11, 0.06);
@@ -113,14 +117,14 @@
   --rgb-container-inset: 247 247 247;
   --rgb-container-inset-hover: 232 232 232;
   --rgb-text-primary: 23 23 23;
-  --rgb-text-secondary: 115 115 115;
-  --rgb-text-subdued: 158 158 158;
+  --rgb-text-secondary: 92 92 92;
+  --rgb-text-subdued: 107 107 107;
   --rgb-text-inverse: 255 255 255;
-  --rgb-success: 7 140 82;
-  --rgb-destructive: 236 34 34;
-  --rgb-warning: 217 119 6;
+  --rgb-success: 5 110 64;
+  --rgb-destructive: 196 18 18;
+  --rgb-warning: 146 64 14;
   --rgb-info: 21 112 239;
-  --rgb-accent: 7 140 82;
+  --rgb-accent: 5 110 64;
 }
 
 [data-theme="dark"] {
@@ -131,7 +135,7 @@
   --color-surface: #050506;
   --color-surface-hover: #242424;
   --color-surface-inset: #242424;
-  --color-surface-inset-hover: #242424;
+  --color-surface-inset-hover: #363636;
   --color-container: #171717;
   --color-container-hover: #242424;
   --color-container-inset: #242424;
@@ -153,6 +157,7 @@
   --color-info: #2e90fa;
   --color-accent: #34d583;
   --color-focus-ring: var(--color-alpha-white-700);
+  --color-focus-halo: var(--color-alpha-white-300);
 
   /* Dark edges are carried by the hairline ring; drop shadows stay whisper-quiet. */
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -233,10 +238,22 @@
   letter-spacing: -0.01em;
 }
 
-.privacy-blur [data-privacy] {
+/* Privacy mode hides sensitive figures. [data-privacy] is the explicit marker;
+   the money surfaces (.money and tabular-nums figures, where every currency
+   amount renders) are covered implicitly so a screen can't leak by omission.
+   Date steppers and count pills opt out with data-privacy="off". */
+.privacy-blur [data-privacy],
+.privacy-blur .money,
+.privacy-blur .tabular-nums:not([data-privacy="off"]):not(:has([data-privacy="off"])) {
   filter: blur(7px);
   user-select: none;
   transition: filter 150ms ease;
+}
+.privacy-blur [data-privacy="off"] {
+  filter: none;
+}
+.privacy-blur .tabular-nums:has([data-privacy="off"]) {
+  filter: none;
 }
 
 ::-webkit-scrollbar {

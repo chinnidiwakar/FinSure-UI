@@ -55,7 +55,7 @@ export function RecentTransactionsWidget({
                       <span className="font-medium text-primary truncate">{merchant}</span>
                       {txn.needs_review && (
                         <span
-                          className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"
+                          className="w-1.5 h-1.5 rounded-full bg-warning shrink-0"
                           title="Needs review"
                         />
                       )}

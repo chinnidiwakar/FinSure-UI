@@ -336,12 +336,12 @@ function ConnectionsTab() {
   return (
     <div className="space-y-4">
       {connectedParam && (
-        <Card className="p-3.5 text-xs text-success bg-emerald-500/5 border border-emerald-500/20">
+        <Card className="p-3.5 text-xs text-success bg-success/5 border border-success/20">
           Connected {connectedParam} successfully.
         </Card>
       )}
       {errorParam && (
-        <Card className="p-3.5 text-xs text-destructive bg-red-500/5 border border-red-500/20">
+        <Card className="p-3.5 text-xs text-destructive bg-destructive/5 border border-destructive/20">
           {OAUTH_ERRORS[errorParam] ?? `Connection failed: ${errorParam}`}
         </Card>
       )}
@@ -394,7 +394,7 @@ function ConnectionsTab() {
                     </Badge>
                   </div>
                   {conn?.last_error && (
-                    <div className="text-[11px] text-destructive bg-red-500/5 border border-red-500/20 rounded-md px-2.5 py-1.5">
+                    <div className="text-[11px] text-destructive bg-destructive/5 border border-destructive/20 rounded-md px-2.5 py-1.5">
                       {conn.last_error}
                     </div>
                   )}
@@ -434,7 +434,7 @@ function ConnectionsTab() {
                         type="button"
                         disabled={disconnectMut.isPending}
                         onClick={() => disconnectMut.mutate(conn.id)}
-                        className="px-2.5 py-1 rounded-md text-destructive hover:bg-red-500/10 disabled:opacity-50"
+                        className="px-2.5 py-1 rounded-md text-destructive hover:bg-destructive/10 disabled:opacity-50"
                       >
                         Disconnect
                       </button>
@@ -845,7 +845,7 @@ function AccessTab() {
                   <button
                     type="button"
                     onClick={() => revokeMut.mutate(g.id)}
-                    className="shrink-0 px-2.5 py-1 rounded-md text-destructive hover:bg-red-500/10"
+                    className="shrink-0 px-2.5 py-1 rounded-md text-destructive hover:bg-destructive/10"
                   >
                     Revoke
                   </button>

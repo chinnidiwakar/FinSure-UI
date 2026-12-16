@@ -511,7 +511,7 @@ export function BillsPage() {
           ) : (
             <>
               {(recurringData?.candidates ?? []).length > 0 && (
-                <Card className="p-5 space-y-3 border-amber-500/30 bg-amber-500/[0.04]">
+                <Card className="p-5 space-y-3 border-warning/30 bg-warning/[0.04]">
                   <h2 className="text-sm font-medium text-warning">
                     Needs review ({recurringData!.candidates.length})
                   </h2>

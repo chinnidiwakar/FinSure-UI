@@ -86,7 +86,7 @@ export function LoginPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued focus:outline-none focus:ring-4 focus:ring-alpha-black-200 dark:focus:ring-alpha-white-300"
+                className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued focus:outline-none focus:ring-4 focus:ring-[color:var(--color-focus-halo)]"
               />
             </label>
           )}
@@ -101,7 +101,7 @@ export function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued transition-[box-shadow,border-color] duration-300 focus:outline-none focus:border-border-secondary focus:shadow-none focus:ring-4 focus:ring-alpha-black-200 dark:focus:ring-alpha-white-300"
+              className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued transition-[box-shadow,border-color] duration-300 focus:outline-none focus:border-border-secondary focus:shadow-none focus:ring-4 focus:ring-[color:var(--color-focus-halo)]"
             />
           </label>
 
@@ -115,7 +115,7 @@ export function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={mode === "signup" ? "At least 12 characters" : "••••••••••••"}
-              className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued transition-[box-shadow,border-color] duration-300 focus:outline-none focus:border-border-secondary focus:shadow-none focus:ring-4 focus:ring-alpha-black-200 dark:focus:ring-alpha-white-300"
+              className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued transition-[box-shadow,border-color] duration-300 focus:outline-none focus:border-border-secondary focus:shadow-none focus:ring-4 focus:ring-[color:var(--color-focus-halo)]"
             />
           </label>
 
@@ -128,7 +128,7 @@ export function LoginPage() {
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value)}
                 placeholder="Server invite code"
-                className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued focus:outline-none focus:ring-4 focus:ring-alpha-black-200 dark:focus:ring-alpha-white-300"
+                className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued focus:outline-none focus:ring-4 focus:ring-[color:var(--color-focus-halo)]"
               />
             </label>
           )}

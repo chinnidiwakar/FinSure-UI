@@ -53,7 +53,7 @@ function UnsupportedCard({ items }: { items: UnsupportedSender[] }) {
   if (items.length === 0) return null;
   const candidates = items.filter((s) => s.parser_candidate);
   return (
-    <Card className="p-5 sm:p-6 border-amber-500/30 bg-amber-500/5 space-y-3">
+    <Card className="p-5 sm:p-6 border-warning/30 bg-warning/5 space-y-3">
       <div className="flex items-center gap-2">
         <AlertTriangle className="w-4 h-4 text-warning" />
         <h2 className="text-sm font-medium text-warning">Needs attention</h2>
@@ -93,7 +93,7 @@ function UnsupportedCard({ items }: { items: UnsupportedSender[] }) {
                 <td className="py-2 pr-3 text-xs font-mono break-all">
                   {s.sender}
                   {s.parser_candidate && (
-                    <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-amber-500/15 text-warning text-[10px] font-semibold">
+                    <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-warning/15 text-warning text-[10px] font-semibold">
                       {CLASSIFICATION_LABEL[s.classification] ?? s.classification}
                     </span>
                   )}
@@ -128,7 +128,7 @@ function ActivityRow({ event }: { event: IngestEvent }) {
       <tr
         className={cn(
           "border-b border-divider last:border-0 align-top cursor-pointer hover:bg-container-hover",
-          isFailure && "bg-red-500/[0.03]"
+          isFailure && "bg-destructive/[0.03]"
         )}
         onClick={() => setOpen((o) => !o)}
       >

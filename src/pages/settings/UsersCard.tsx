@@ -76,7 +76,7 @@ export function UsersCard() {
                       purgeMut.mutate(p.id);
                     }
                   }}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-destructive hover:bg-red-500/10 disabled:opacity-50"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50"
                 >
                   Clear data
                 </button>

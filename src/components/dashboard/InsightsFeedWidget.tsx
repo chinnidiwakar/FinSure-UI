@@ -70,7 +70,7 @@ export function InsightsFeedWidget({ month }: { month: string }) {
         {needsReviewCount > 0 && (
           <div className="px-4 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-7 h-7 rounded-full bg-amber-500/10 text-warning flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-warning/10 text-warning flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -105,7 +105,7 @@ export function InsightsFeedWidget({ month }: { month: string }) {
         {dueBills.length > 0 && (
           <div className="px-4 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-7 h-7 rounded-full bg-red-500/10 text-destructive flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
                 <Receipt className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -134,7 +134,7 @@ export function InsightsFeedWidget({ month }: { month: string }) {
         {unknownAccounts.length > 0 && (
           <div className="px-4 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-7 h-7 rounded-full bg-blue-500/10 text-info flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-info/10 text-info flex items-center justify-center shrink-0">
                 <AlertCircle className="w-4 h-4" />
               </div>
               <div className="min-w-0">

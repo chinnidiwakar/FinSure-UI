@@ -246,7 +246,7 @@ export function PortfolioPage() {
         </Card>
       )}
       {errorMsg && (
-        <Card className="p-3.5 text-xs text-destructive bg-red-500/5 border border-red-500/20">
+        <Card className="p-3.5 text-xs text-destructive bg-destructive/5 border border-destructive/20">
           {errorMsg}
         </Card>
       )}
