@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ShieldCheck, Loader2 } from "lucide-react";
 import { finosApi, ApiError } from "@/api/client";
 import { useApp } from "@/context/AppContext";
@@ -8,8 +8,14 @@ import { BrandMark } from "@/components/ds/BrandMark";
 export function LoginPage() {
   const { refetchAuth } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [mode, setMode] = useState<"login" | "signup">(
+    location.pathname === "/signup" ? "signup" : "login"
+  );
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -18,11 +24,26 @@ export function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      await finosApi.login(email, password);
+      if (mode === "signup") {
+        await finosApi.signup({
+          name: name.trim(),
+          email: email.trim(),
+          password,
+          invite_code: inviteCode.trim(),
+        });
+      } else {
+        await finosApi.login(email, password);
+      }
       await refetchAuth();
       navigate("/");
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Unable to sign in");
+      setError(
+        err instanceof ApiError
+          ? err.detail
+          : mode === "signup"
+            ? "Unable to create account"
+            : "Unable to sign in"
+      );
     } finally {
       setLoading(false);
     }
@@ -35,10 +56,12 @@ export function LoginPage() {
           <BrandMark size={56} />
           <div className="space-y-1">
             <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-primary">
-              Welcome to FinSure
+              {mode === "signup" ? "Create your FinSure account" : "Welcome to FinSure"}
             </h1>
             <p className="text-[13px] text-secondary">
-              Sign in to see your complete financial picture
+              {mode === "signup"
+                ? "Enter your invite code to join this FinOS server"
+                : "Sign in to see your complete financial picture"}
             </p>
           </div>
         </div>
@@ -50,12 +73,27 @@ export function LoginPage() {
             </div>
           )}
 
+          {mode === "signup" && (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-medium text-secondary">Name</span>
+              <input
+                type="text"
+                required
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Your name"
+                className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued focus:outline-none focus:ring-4 focus:ring-alpha-black-200 dark:focus:ring-alpha-white-300"
+              />
+            </label>
+          )}
+
           <label className="flex flex-col gap-1.5">
             <span className="text-[11px] font-medium text-secondary">Email</span>
             <input
               type="email"
               required
-              autoFocus
+              autoFocus={mode === "login"}
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -69,13 +107,28 @@ export function LoginPage() {
             <input
               type="password"
               required
-              autoComplete="current-password"
+              minLength={mode === "signup" ? 12 : undefined}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
+              placeholder={mode === "signup" ? "At least 12 characters" : "••••••••••••"}
               className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued transition-[box-shadow,border-color] duration-300 focus:outline-none focus:border-border-secondary focus:shadow-none focus:ring-4 focus:ring-alpha-black-200 dark:focus:ring-alpha-white-300"
             />
           </label>
+
+          {mode === "signup" && (
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-medium text-secondary">Invite code</span>
+              <input
+                type="text"
+                required
+                value={inviteCode}
+                onChange={(e) => setInviteCode(e.target.value)}
+                placeholder="Server invite code"
+                className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued focus:outline-none focus:ring-4 focus:ring-alpha-black-200 dark:focus:ring-alpha-white-300"
+              />
+            </label>
+          )}
 
           <button
             type="submit"
@@ -83,9 +136,41 @@ export function LoginPage() {
             className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg bg-accent text-inverse py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[color:var(--color-focus-ring)]"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            {loading ? "Signing in…" : "Sign in"}
+            {loading
+              ? mode === "signup"
+                ? "Creating account…"
+                : "Signing in…"
+              : mode === "signup"
+                ? "Create account"
+                : "Sign in"}
           </button>
         </form>
+
+        <div className="text-center text-xs text-secondary">
+          {mode === "login" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMode("signup");
+                setError(null);
+              }}
+              className="hover:text-primary underline"
+            >
+              Have an invite code? Create an account
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setMode("login");
+                setError(null);
+              }}
+              className="hover:text-primary underline"
+            >
+              Already have an account? Sign in
+            </button>
+          )}
+        </div>
 
         <div className="flex items-center justify-center gap-1.5 text-[11px] text-subdued">
           <ShieldCheck className="w-3.5 h-3.5" />

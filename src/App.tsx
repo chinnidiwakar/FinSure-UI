@@ -84,6 +84,7 @@ export function App() {
             <ScrollToTop />
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<LoginPage />} />
               <Route
                 path="/"
                 element={

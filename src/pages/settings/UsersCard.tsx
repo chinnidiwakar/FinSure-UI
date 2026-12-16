@@ -29,6 +29,15 @@ export function UsersCard() {
     onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
 
+  const purgeMut = useMutation({
+    mutationFn: (id: string) => finosApi.deletePersonData(id),
+    onSuccess: (res) => {
+      qc.invalidateQueries();
+      toast(`Cleared ${res.deleted} records for ${res.person_name}`, "success");
+    },
+    onError: (err: Error) => toast(err.message || "Failed to clear data", "error"),
+  });
+
   if (!isAdmin) return null;
 
   return (
@@ -50,14 +59,28 @@ export function UsersCard() {
               <p className="text-[11px] text-secondary truncate">{p.email ?? "no email"}</p>
             </div>
             {p.id !== user?.id && (
-              <button
-                type="button"
-                disabled={toggleMut.isPending}
-                onClick={() => toggleMut.mutate({ id: p.id, active: !p.is_active })}
-                className="shrink-0 px-3 py-1 rounded-lg text-[11px] font-medium bg-container-inset hover:bg-container-inset-hover disabled:opacity-50"
-              >
-                {p.is_active ? "Disable" : "Enable"}
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={toggleMut.isPending}
+                  onClick={() => toggleMut.mutate({ id: p.id, active: !p.is_active })}
+                  className="px-3 py-1 rounded-lg text-[11px] font-medium bg-container-inset hover:bg-container-inset-hover disabled:opacity-50"
+                >
+                  {p.is_active ? "Disable" : "Enable"}
+                </button>
+                <button
+                  type="button"
+                  disabled={purgeMut.isPending}
+                  onClick={() => {
+                    if (confirm(`Delete ALL financial data for ${p.name}? This cannot be undone.`)) {
+                      purgeMut.mutate(p.id);
+                    }
+                  }}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-destructive hover:bg-red-500/10 disabled:opacity-50"
+                >
+                  Clear data
+                </button>
+              </div>
             )}
           </div>
         ))}

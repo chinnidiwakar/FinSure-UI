@@ -129,6 +129,16 @@ export const finosApi = {
       method: "POST",
       body: JSON.stringify({ email, password }),
     }),
+  signup: (payload: {
+    name: string;
+    email: string;
+    password: string;
+    invite_code: string;
+  }) =>
+    request<PersonInfo>("/auth/signup", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   logout: () => request<{ ok: boolean }>("/auth/logout", { method: "POST" }),
   changePassword: (current_password: string, new_password: string) =>
     request<{ ok: boolean }>("/auth/change-password", {
@@ -604,4 +614,9 @@ export const finosApi = {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
+  deletePersonData: (id: string) =>
+    request<{ person_id: string; person_name: string; deleted: number }>(
+      `/persons/${id}/data?confirm=true`,
+      { method: "DELETE" }
+    ),
 };
