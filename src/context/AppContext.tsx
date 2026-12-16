@@ -67,6 +67,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     queryFn: finosApi.me,
     retry: false,
     staleTime: 60_000,
+    // Session identity is not data worth keeping once nothing is watching it.
+    gcTime: 0,
   });
 
   const refetchAuth = async () => {

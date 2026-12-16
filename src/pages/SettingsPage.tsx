@@ -754,7 +754,19 @@ function AccessTab() {
   const qc = useQueryClient();
   const { toast } = useToast();
 
-  const { data: mcpToken } = useQuery({ queryKey: ["mcp", "token"], queryFn: finosApi.mcpToken });
+  const { data: mcpToken } = useQuery({
+    queryKey: ["mcp", "token"],
+    queryFn: finosApi.mcpToken,
+    // The token is a long-lived credential: keep it in memory only while this
+    // tab is open, and never let it linger in the query cache after unmount
+    // (cache entries can be persisted/shared with other screens).
+    gcTime: 0,
+  });
+  useEffect(() => {
+    return () => {
+      qc.removeQueries({ queryKey: ["mcp", "token"] });
+    };
+  }, [qc]);
   const { data: grants = [] } = useQuery({ queryKey: ["mcp", "grants"], queryFn: finosApi.mcpGrants });
 
   const rotateMut = useMutation({

@@ -37,13 +37,16 @@ export function LoginPage() {
       await refetchAuth();
       navigate("/");
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.detail
-          : mode === "signup"
-            ? "Unable to create account"
-            : "Unable to sign in"
-      );
+      // Don't echo backend detail verbatim on the login form: it can reveal
+      // whether an email exists or why a password failed. Signup errors stay
+      // specific (invite code, password rules) since they aid the user there.
+      const apiDetail = err instanceof ApiError ? err.detail : null;
+      if (mode === "login") {
+        const rateLimited = err instanceof ApiError && err.status === 429;
+        setError(rateLimited ? (apiDetail ?? "Too many attempts") : "Incorrect email or password");
+      } else {
+        setError(apiDetail ?? "Unable to create account");
+      }
     } finally {
       setLoading(false);
     }

@@ -1,3 +1,6 @@
+# FinSure UI — nginx front door.
+# TLS is expected at an outer proxy; when it terminates TLS, uncomment HSTS.
+
 server {
     listen 80;
     server_name _;
@@ -9,6 +12,18 @@ server {
     proxy_read_timeout    300s;
     proxy_connect_timeout 60s;
     proxy_send_timeout    300s;
+
+    # Security headers for every response. NOTE: a location that uses
+    # add_header stops inheriting these, so the proxy locations below repeat
+    # them. CSP mirrors server.mjs ('unsafe-inline' styles are required by the
+    # app's inline style attributes).
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    # Enable only when this server is reached over TLS by browsers:
+    # add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
     # Container healthcheck endpoint
     location = /healthz {
@@ -27,7 +42,12 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_cookie_domain ~.* $host;
-        proxy_cookie_flags finos_session nosecure samesite=lax;
+        # Keep the backend's Secure/HttpOnly/SameSite cookie attributes; the
+        # outer proxy terminates TLS so this hop is trusted.
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     }
 
     # Direct /v1/* proxy
@@ -40,7 +60,10 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_cookie_domain ~.* $host;
-        proxy_cookie_flags finos_session nosecure samesite=lax;
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     }
 
     # Upstream FinOS healthcheck
@@ -51,11 +74,11 @@ server {
         proxy_set_header Host $proxy_host;
     }
 
-    # Immutable cache for Vite hashed assets
+    # Immutable cache for Vite hashed assets (expires sets Cache-Control itself,
+    # so no add_header here and server-level headers still apply)
     location /assets/ {
         root /usr/share/nginx/html;
         expires 1y;
-        add_header Cache-Control "public, immutable";
     }
 
     # React Router SPA fallback
