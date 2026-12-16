@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   AlertTriangle,
@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Mail,
   MessageSquare,
+  RefreshCw,
 } from "lucide-react";
 import { finosApi } from "@/api/client";
 import type { IngestEvent, UnsupportedSender } from "@/api/types";
@@ -114,6 +115,11 @@ function UnsupportedCard({ items }: { items: UnsupportedSender[] }) {
 
 function ActivityRow({ event }: { event: IngestEvent }) {
   const [open, setOpen] = useState(false);
+  const qc = useQueryClient();
+  const retryMut = useMutation({
+    mutationFn: () => finosApi.retryIngestEvent(event.id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["ingest"] }),
+  });
   const isFailure = ["skipped", "unresolved_account", "error"].includes(event.status);
   const Icon = event.channel === "email" ? Mail : MessageSquare;
 
@@ -162,10 +168,21 @@ function ActivityRow({ event }: { event: IngestEvent }) {
             {event.txn_id && (
               <Link
                 to={`/transactions?txn_id=${encodeURIComponent(event.txn_id)}`}
-                className="text-xs text-info hover:underline"
+                className="text-xs text-info hover:underline mr-3"
               >
                 View linked transaction →
               </Link>
+            )}
+            {isFailure && (
+              <button
+                type="button"
+                disabled={retryMut.isPending}
+                onClick={() => retryMut.mutate()}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-container shadow-border-xs text-xs font-medium hover:bg-container-hover disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3 h-3 ${retryMut.isPending ? "animate-spin" : ""}`} />
+                {retryMut.isPending ? "Retrying…" : "Retry ingest"}
+              </button>
             )}
           </td>
         </tr>

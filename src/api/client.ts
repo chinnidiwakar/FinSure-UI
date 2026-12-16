@@ -7,6 +7,7 @@ import type {
   CategoryApplyResult,
   CategoryRuleRead,
   Connection,
+  Counterparty,
   DashboardSummary,
   EmailMessage,
   GoldInvoiceUploadResult,
@@ -14,6 +15,10 @@ import type {
   HoldingRead,
   HoldingSecretStatus,
   IngestEvent,
+  InsuranceDashboard,
+  InsurancePolicy,
+  InsurancePolicyCreate,
+  InsurancePolicyDetail,
   McpOAuthGrant,
   MFCentralStatus,
   MetalRates,
@@ -22,8 +27,15 @@ import type {
   NpsUploadResult,
   PaginatedTransactions,
   PersonInfo,
+  PolicyDocument,
+  PolicyMember,
+  PolicyMemberCreate,
+  PolicyPremium,
+  PolicyPremiumCreate,
+  PolicyVerificationEvent,
   PortfolioSummary,
   PPFStatementSyncResult,
+  PremiumReconcileResult,
   ProviderCard,
   ReconcileResult,
   ReconciliationSummary,
@@ -37,6 +49,7 @@ import type {
   SyncResult,
   TransactionRead,
   UnknownAccount,
+  VerificationSummary,
   UnsupportedSender,
   UploadResult,
   ZerodhaStatus,
@@ -184,7 +197,10 @@ export const finosApi = {
   autoValuation: (id: string) =>
     request<HoldingRead>(`/holdings/${id}/valuations/auto`, { method: "POST" }),
   metalsRates: () => request<MetalRates>("/holdings/metals/rates"),
-  goldAddPurchase: (id: string, body: { grams: number; total_cost_inr: number }) =>
+  goldAddPurchase: (
+    id: string,
+    body: { grams: number; total_cost_inr: number; purchase_date?: string }
+  ) =>
     request<HoldingRead>(`/holdings/${id}/gold/add-purchase`, {
       method: "POST",
       body: JSON.stringify(body),
@@ -240,6 +256,28 @@ export const finosApi = {
       method: "PATCH",
       body: JSON.stringify({ notes }),
     }),
+  updateTransactionNature: (
+    txnId: string,
+    body: {
+      nature: string | null;
+      counterparty_id?: string | null;
+      counterparty_name?: string | null;
+    }
+  ) =>
+    request<TransactionRead>(`/transactions/${txnId}/nature`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+
+  // Counterparties ("Not my money")
+  counterparties: () => request<Counterparty[]>("/counterparties"),
+  createCounterparty: (body: { name: string; relationship?: string | null }) =>
+    request<Counterparty>("/counterparties", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  deleteCounterparty: (id: string) =>
+    request<void>(`/counterparties/${id}`, { method: "DELETE" }),
 
   // Categories & Rules
   standardCategories: () => request<string[]>("/categories/standard"),
@@ -294,7 +332,7 @@ export const finosApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  updateBillStatus: (id: string, status: "paid" | "dismissed") =>
+  updateBillStatus: (id: string, status: "paid" | "dismissed" | "open") =>
     request<BillRead>(`/bills/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
@@ -371,6 +409,95 @@ export const finosApi = {
     request<{ ok: boolean }>("/connectors/zerodha", { method: "DELETE" }),
   reconciliationSummary: (from: string, to: string) =>
     request<ReconciliationSummary>(`/reconciliation/summary${qs({ from, to })}`),
+  retryIngestEvent: (eventId: string) =>
+    request<{ status: string }>(`/ingest/events/${eventId}/retry`, { method: "POST" }),
+
+  // Insurance Vault
+  insuranceDashboard: () => request<InsuranceDashboard>("/insurance/dashboard"),
+  insurancePolicies: (params?: {
+    policy_category?: string;
+    policy_type?: string;
+    policy_status?: string;
+  }) => request<InsurancePolicy[]>(`/insurance/policies${qs(params ?? {})}`),
+  insurancePolicy: (id: string) =>
+    request<InsurancePolicyDetail>(`/insurance/policies/${id}`),
+  createInsurancePolicy: (body: InsurancePolicyCreate) =>
+    request<InsurancePolicyDetail>("/insurance/policies", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateInsurancePolicy: (id: string, body: Partial<InsurancePolicyCreate>) =>
+    request<InsurancePolicyDetail>(`/insurance/policies/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteInsurancePolicy: (id: string) =>
+    request<void>(`/insurance/policies/${id}`, { method: "DELETE" }),
+  addPolicyMember: (policyId: string, body: PolicyMemberCreate) =>
+    request<PolicyMember>(`/insurance/policies/${policyId}/members`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  removePolicyMember: (policyId: string, memberId: string) =>
+    request<void>(`/insurance/policies/${policyId}/members/${memberId}`, {
+      method: "DELETE",
+    }),
+  listPolicyPremiums: (policyId: string) =>
+    request<PolicyPremium[]>(`/insurance/policies/${policyId}/premiums`),
+  addPolicyPremium: (policyId: string, body: PolicyPremiumCreate) =>
+    request<PolicyPremium>(`/insurance/policies/${policyId}/premiums`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  generatePolicyPremiums: (policyId: string, lookaheadDays = 60) =>
+    request<PolicyPremium[]>(
+      `/insurance/policies/${policyId}/premiums/generate${qs({ lookahead_days: lookaheadDays })}`,
+      { method: "POST" }
+    ),
+  updatePolicyPremium: (premiumId: string, body: Partial<PolicyPremiumCreate>) =>
+    request<PolicyPremium>(`/insurance/premiums/${premiumId}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  reconcilePolicyPremiums: (policyId?: string) =>
+    request<PremiumReconcileResult>(
+      `/insurance/premiums/reconcile${qs({ policy_id: policyId })}`,
+      { method: "POST" }
+    ),
+  listPolicyDocuments: (policyId: string) =>
+    request<PolicyDocument[]>(`/insurance/policies/${policyId}/documents`),
+  uploadPolicyDocument: (policyId: string, file: File, documentType = "other") => {
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("document_type", documentType);
+    return request<PolicyDocument>(`/insurance/policies/${policyId}/documents`, {
+      method: "POST",
+      body: fd,
+    });
+  },
+  policyDocumentDownloadUrl: (docId: string) =>
+    `${API_BASE}/insurance/documents/${docId}/download`,
+  attestPolicyDocument: (
+    policyId: string,
+    docId: string,
+    body?: { field_names?: string[]; notes?: string }
+  ) =>
+    request<PolicyVerificationEvent[]>(
+      `/insurance/policies/${policyId}/documents/${docId}/attest`,
+      { method: "POST", body: JSON.stringify(body ?? {}) }
+    ),
+  insuranceVerificationSummary: () =>
+    request<VerificationSummary>("/insurance/verification/summary"),
+  confirmPolicyVerification: (eventId: string, acceptedValue?: string) =>
+    request<PolicyVerificationEvent>(`/insurance/verification/${eventId}/confirm`, {
+      method: "POST",
+      body: JSON.stringify({ accepted_value: acceptedValue ?? null }),
+    }),
+  rejectPolicyVerification: (eventId: string, notes?: string) =>
+    request<PolicyVerificationEvent>(`/insurance/verification/${eventId}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ notes: notes ?? null }),
+    }),
 
   // Ingest & Activity
   ingestActivity: (params?: {

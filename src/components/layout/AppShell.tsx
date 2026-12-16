@@ -8,6 +8,7 @@ import {
   BarChart3,
   TrendingUp,
   Landmark,
+  ShieldCheck,
   Settings,
   PanelLeft,
   Eye,
@@ -35,6 +36,7 @@ const NAV_ITEMS = [
   { to: "/reports", label: "Reports", icon: BarChart3, hue: "#875bf7" },
   { to: "/portfolio", label: "Portfolio", icon: TrendingUp, hue: "#06aed4" },
   { to: "/accounts", label: "Accounts", icon: Landmark, hue: "#6172f3" },
+  { to: "/insurance", label: "Insurance", icon: ShieldCheck, hue: "#10b981" },
   { to: "/settings", label: "Settings", icon: Settings, hue: "#737373" },
 ];
 
@@ -50,6 +52,8 @@ function getBreadcrumb(pathname: string): string {
   if (pathname.startsWith("/portfolio")) return "Portfolio";
   if (pathname.startsWith("/accounts/")) return "Account Details";
   if (pathname.startsWith("/accounts")) return "Accounts";
+  if (pathname.startsWith("/insurance/")) return "Policy Details";
+  if (pathname.startsWith("/insurance")) return "Insurance Vault";
   if (pathname.startsWith("/activity")) return "Ingest Activity";
   if (pathname.startsWith("/mcp-connect")) return "MCP Connect";
   if (pathname.startsWith("/settings")) return "Settings";

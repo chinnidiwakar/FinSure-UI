@@ -81,10 +81,12 @@ function BillRow({
   bill,
   onPaid,
   onDismiss,
+  onUndo,
 }: {
   bill: BillRead;
   onPaid: (id: string) => void;
   onDismiss: (id: string) => void;
+  onUndo?: (id: string) => void;
 }) {
   const overdue = bill.display_status === "overdue";
   const open = bill.status === "open";
@@ -142,6 +144,16 @@ function BillRow({
           )}
         </div>
         {statusBadge(bill.display_status)}
+        {!open && onUndo && (
+          <button
+            type="button"
+            onClick={() => onUndo(bill.id)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border-secondary text-secondary text-[11px] font-medium hover:text-primary hover:bg-container-hover transition-colors"
+            title="Reopen bill"
+          >
+            Undo
+          </button>
+        )}
         {open && (
           <div className="flex items-center gap-1.5">
             <button
@@ -252,11 +264,18 @@ export function BillsPage() {
   });
 
   const billStatusMut = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: "paid" | "dismissed" }) =>
+    mutationFn: ({ id, status }: { id: string; status: "paid" | "dismissed" | "open" }) =>
       finosApi.updateBillStatus(id, status),
     onSuccess: (_d, vars) => {
       queryClient.invalidateQueries({ queryKey: ["bills"] });
-      toast(vars.status === "paid" ? "Marked paid" : "Bill dismissed", "success");
+      toast(
+        vars.status === "paid"
+          ? "Marked paid"
+          : vars.status === "open"
+            ? "Bill reopened"
+            : "Bill dismissed",
+        "success"
+      );
     },
     onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
@@ -451,6 +470,7 @@ export function BillsPage() {
                         bill={b}
                         onPaid={(id) => billStatusMut.mutate({ id, status: "paid" })}
                         onDismiss={(id) => billStatusMut.mutate({ id, status: "dismissed" })}
+                        onUndo={(id) => billStatusMut.mutate({ id, status: "open" })}
                       />
                     ))}
                   </div>
@@ -477,6 +497,7 @@ export function BillsPage() {
                       bill={b}
                       onPaid={(id) => billStatusMut.mutate({ id, status: "paid" })}
                       onDismiss={(id) => billStatusMut.mutate({ id, status: "dismissed" })}
+                      onUndo={(id) => billStatusMut.mutate({ id, status: "open" })}
                     />
                   ))}
               </CategorySection>

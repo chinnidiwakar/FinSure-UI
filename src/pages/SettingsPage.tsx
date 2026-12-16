@@ -248,7 +248,10 @@ function ConnectionsTab() {
       qc.invalidateQueries({ queryKey: ["connections"] });
       toast("Synced", "success");
     },
-    onError: (err: Error) => toast(err.message || "Sync failed", "error"),
+    onError: (err: Error) => {
+      qc.invalidateQueries({ queryKey: ["connections"] });
+      toast(err.message || "Sync failed — try reconnecting", "error");
+    },
   });
 
   const autoSyncMut = useMutation({
@@ -314,9 +317,34 @@ function ConnectionsTab() {
   });
 
   const providers = connections?.providers ?? [];
+  const [searchParams] = useSearchParams();
+  const connectedParam = searchParams.get("connected");
+  const errorParam = searchParams.get("error");
+
+  const OAUTH_ERRORS: Record<string, string> = {
+    missing_code: "Authorization was cancelled.",
+    expired_state: "The connection request expired — please try again.",
+    token_exchange_failed: "Could not complete authorization with the provider.",
+    no_refresh_token:
+      "No refresh token returned — remove FinOS from your Google account permissions and try again.",
+    gmail_permission_required:
+      "You must allow the Gmail access permission on the consent screen for email sync to work.",
+    unknown_provider: "Unknown provider.",
+    access_denied: "Access was denied.",
+  };
 
   return (
     <div className="space-y-4">
+      {connectedParam && (
+        <Card className="p-3.5 text-xs text-success bg-emerald-500/5 border border-emerald-500/20">
+          Connected {connectedParam} successfully.
+        </Card>
+      )}
+      {errorParam && (
+        <Card className="p-3.5 text-xs text-destructive bg-red-500/5 border border-red-500/20">
+          {OAUTH_ERRORS[errorParam] ?? `Connection failed: ${errorParam}`}
+        </Card>
+      )}
       <StatementUnlockCard />
 
       <Card className="p-5 space-y-3">
@@ -333,17 +361,43 @@ function ConnectionsTab() {
           <InsetWell className="space-y-0.5">
             {providers.map((p) => {
               const conn = p.connections[0];
+              const isActive = conn?.status === "active";
+              const needsReconnect = !!conn && !isActive;
               return (
                 <InsetCard key={p.key} className="px-4 py-3 space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-medium">{p.display_name || p.key}</div>
+                      <div className="font-medium">
+                        {p.display_name || p.key}
+                        {conn?.external_account ? (
+                          <span className="text-secondary font-normal ml-1.5">
+                            ({conn.external_account})
+                          </span>
+                        ) : null}
+                      </div>
                       <div className="text-[11px] text-subdued truncate">{p.description}</div>
                     </div>
-                    <Badge variant={conn?.status === "active" ? "success" : "neutral"}>
-                      {conn ? conn.status : p.configured ? "Not connected" : "Not configured"}
+                    <Badge
+                      variant={
+                        isActive ? "success" : needsReconnect ? "destructive" : "neutral"
+                      }
+                    >
+                      {isActive
+                        ? "Connected"
+                        : needsReconnect
+                          ? conn.status === "error"
+                            ? "Needs reconnect"
+                            : conn.status
+                          : p.configured
+                            ? "Not connected"
+                            : "Not configured"}
                     </Badge>
                   </div>
+                  {conn?.last_error && (
+                    <div className="text-[11px] text-destructive bg-red-500/5 border border-red-500/20 rounded-md px-2.5 py-1.5">
+                      {conn.last_error}
+                    </div>
+                  )}
                   {conn ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[11px] text-secondary">
@@ -357,17 +411,30 @@ function ConnectionsTab() {
                           label="Auto-sync"
                         />
                       </span>
+                      {needsReconnect && (
+                        <button
+                          type="button"
+                          disabled={authorizeMut.isPending}
+                          onClick={() => authorizeMut.mutate(p.key)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-inverse font-medium hover:opacity-90 disabled:opacity-50"
+                        >
+                          <Plug className="w-3 h-3" />
+                          {authorizeMut.isPending ? "Redirecting…" : "Reconnect"}
+                        </button>
+                      )}
                       <button
                         type="button"
+                        disabled={syncConnMut.isPending}
                         onClick={() => syncConnMut.mutate(conn.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover font-medium"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover font-medium disabled:opacity-50"
                       >
-                        <RefreshCw className="w-3 h-3" /> Sync now
+                        <RefreshCw className={`w-3 h-3 ${syncConnMut.isPending ? "animate-spin" : ""}`} /> Sync now
                       </button>
                       <button
                         type="button"
+                        disabled={disconnectMut.isPending}
                         onClick={() => disconnectMut.mutate(conn.id)}
-                        className="px-2.5 py-1 rounded-md text-destructive hover:bg-red-500/10"
+                        className="px-2.5 py-1 rounded-md text-destructive hover:bg-red-500/10 disabled:opacity-50"
                       >
                         Disconnect
                       </button>
@@ -375,10 +442,13 @@ function ConnectionsTab() {
                   ) : (
                     <button
                       type="button"
+                      disabled={!p.configured || authorizeMut.isPending}
                       onClick={() => authorizeMut.mutate(p.key)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium"
+                      title={!p.configured ? "OAuth credentials not configured on FinOS server" : undefined}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
                     >
-                      <Plug className="w-3 h-3" /> Connect {p.display_name || p.key}
+                      <Plug className="w-3 h-3" />{" "}
+                      {authorizeMut.isPending ? "Redirecting…" : `Connect ${p.display_name || p.key}`}
                     </button>
                   )}
                 </InsetCard>

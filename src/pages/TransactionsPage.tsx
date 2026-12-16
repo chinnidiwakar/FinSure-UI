@@ -93,9 +93,17 @@ export function TransactionsPage() {
     queryFn: () => finosApi.holdings(true),
   });
 
-  const { data: categories = [] } = useQuery({
+  const { data: categoriesRaw = [] } = useQuery({
     queryKey: ["categories", "standard"],
     queryFn: finosApi.standardCategories,
+  });
+  const categories = categoriesRaw.includes("Refund")
+    ? categoriesRaw
+    : [...categoriesRaw, "Refund"];
+
+  const { data: counterparties = [] } = useQuery({
+    queryKey: ["counterparties"],
+    queryFn: finosApi.counterparties,
   });
 
   const { data: txnsPage, isLoading } = useQuery({
@@ -132,6 +140,32 @@ export function TransactionsPage() {
       finosApi.updateTransactionNotes(id, notes),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      setSelectedTxn(updated);
+    },
+  });
+
+  const updateNatureMut = useMutation({
+    mutationFn: ({
+      id,
+      nature,
+      counterparty_id,
+      counterparty_name,
+    }: {
+      id: string;
+      nature: string | null;
+      counterparty_id?: string | null;
+      counterparty_name?: string | null;
+    }) =>
+      finosApi.updateTransactionNature(id, {
+        nature,
+        counterparty_id,
+        counterparty_name,
+      }),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["counterparties"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["spend"] });
       setSelectedTxn(updated);
     },
   });
@@ -425,6 +459,11 @@ export function TransactionsPage() {
                             Pending
                           </Badge>
                         )}
+                        {txn.nature && (
+                          <Badge variant="info" className="text-[10px] py-0 px-1.5 capitalize">
+                            {txn.nature.replace("_", " ")}
+                          </Badge>
+                        )}
                       </div>
                       <div className="flex items-center gap-1.5 text-[11px] text-subdued truncate mt-0.5">
                         <BankBadge institution={accountName(txn.account_id)} size="sm" />
@@ -544,6 +583,52 @@ export function TransactionsPage() {
               }
               className="w-full"
             />
+          </div>
+
+          <div className="space-y-2 p-3 rounded-xl bg-container-inset border border-border-subdued">
+            <label className="text-xs font-medium text-secondary block">
+              Money Nature (&ldquo;Not my money&rdquo;)
+            </label>
+            <select
+              value={selectedTxn.nature ?? ""}
+              onChange={(e) => {
+                const nextNature = e.target.value || null;
+                updateNatureMut.mutate({
+                  id: selectedTxn.id,
+                  nature: nextNature,
+                  counterparty_id: nextNature ? selectedTxn.counterparty_id ?? null : null,
+                });
+              }}
+              className="w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-xs font-medium"
+            >
+              <option value="">Standard (My money)</option>
+              <option value="lending">Lending (They owe me)</option>
+              <option value="reimbursement">Reimbursement</option>
+              <option value="custody">Custody (Held for someone)</option>
+              <option value="borrowing">Borrowing (I owe them)</option>
+              <option value="pass_through">Pass-through</option>
+            </select>
+            {selectedTxn.nature && (
+              <select
+                value={selectedTxn.counterparty_id ?? ""}
+                onChange={(e) => {
+                  const cid = e.target.value || null;
+                  updateNatureMut.mutate({
+                    id: selectedTxn.id,
+                    nature: selectedTxn.nature ?? null,
+                    counterparty_id: cid,
+                  });
+                }}
+                className="w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-xs"
+              >
+                <option value="">Select counterparty (optional)</option>
+                {counterparties.map((cp) => (
+                  <option key={cp.id} value={cp.id}>
+                    {cp.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="space-y-1.5">

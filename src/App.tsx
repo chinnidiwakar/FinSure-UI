@@ -24,6 +24,8 @@ import { SettingsPage } from "@/pages/SettingsPage";
 import { SpendPage } from "@/pages/SpendPage";
 import { ActivityPage } from "@/pages/ActivityPage";
 import { McpConnectPage } from "@/pages/McpConnectPage";
+import { InsurancePage } from "@/pages/InsurancePage";
+import { InsuranceDetailPage } from "@/pages/InsuranceDetailPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -65,6 +67,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
       <ErrorBoundary>{children}</ErrorBoundary>
     </AppShell>
   );
+}
+
+function ConnectionsRedirect() {
+  const { search } = useLocation();
+  const extra = search ? `&${search.slice(1)}` : "";
+  return <Navigate to={`/settings?tab=connections${extra}`} replace />;
 }
 
 export function App() {
@@ -164,6 +172,22 @@ export function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/insurance"
+                element={
+                  <ProtectedRoute>
+                    <InsurancePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/insurance/:id"
+                element={
+                  <ProtectedRoute>
+                    <InsuranceDetailPage />
+                  </ProtectedRoute>
+                }
+              />
               {/* FinOS-compatible redirects so deep links keep working */}
               <Route path="/net-worth" element={<Navigate to="/reports?tab=networth" replace />} />
               <Route path="/upload" element={<Navigate to="/settings?tab=ingest" replace />} />
@@ -171,7 +195,7 @@ export function App() {
               <Route path="/reconciliation" element={<Navigate to="/reports?tab=reconciliation" replace />} />
               <Route path="/investments/*" element={<Navigate to="/portfolio" replace />} />
               <Route path="/categories" element={<Navigate to="/settings?tab=categories" replace />} />
-              <Route path="/connections" element={<Navigate to="/settings?tab=connections" replace />} />
+              <Route path="/connections" element={<ConnectionsRedirect />} />
               <Route path="/recurring" element={<Navigate to="/bills?tab=recurring" replace />} />
               <Route path="/*" element={<Navigate to="/" replace />} />
             </Routes>

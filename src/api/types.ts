@@ -50,6 +50,8 @@ export interface TransactionRead {
   category: string | null;
   user_category: string | null;
   notes: string | null;
+  nature?: string | null;
+  counterparty_id?: string | null;
   account_id: string;
   source: string;
   confidence: string;
@@ -85,6 +87,10 @@ export interface DashboardSummary {
   total_transactions: number;
   accounts: HoldingRead[];
   net_worth: string | number;
+  net_worth_gross?: string | null;
+  net_worth_own?: string | null;
+  counterparty_receivable?: string;
+  counterparty_payable?: string;
   total_investments: string | number;
   net_worth_as_of: string | null;
   net_worth_synced_at: string | null;
@@ -321,6 +327,23 @@ export interface SuspiciousTransfer {
   account_nickname: string;
 }
 
+export interface Counterparty {
+  id: string;
+  name: string;
+  relationship: string | null;
+  owed_to_you: string;
+  held_by_you: string;
+  txn_count: number;
+  last_txn_date: string | null;
+}
+
+export type MoneyNature =
+  | "lending"
+  | "reimbursement"
+  | "custody"
+  | "borrowing"
+  | "pass_through";
+
 export interface ReconciliationSummary {
   period_from: string;
   period_to: string;
@@ -329,6 +352,7 @@ export interface ReconciliationSummary {
   net_savings: string;
   investment_outflow: string;
   cc_payment_outflow: string;
+  counterparty_net?: string;
   expected_delta_cash: string;
   actual_delta_cash: string | null;
   is_partial: boolean;
@@ -364,6 +388,240 @@ export interface NpsUploadResult {
   pran_last4: string;
   tier: string;
   as_of: string;
+}
+
+export interface HealthPolicyDetails {
+  policy_id?: string;
+  total_sum_insured: string | null;
+  individual_sum_insured: string | null;
+  floater_sum_insured: string | null;
+  room_rent_limit: string | null;
+  icu_limit: string | null;
+  co_payment_percentage: string | null;
+  deductible_amount: string | null;
+  restoration_benefit: string | null;
+  no_claim_bonus: string | null;
+  cumulative_bonus: string | null;
+  pre_existing_disease_waiting_period: string | null;
+  specific_disease_waiting_period: string | null;
+  initial_waiting_period: string | null;
+  domiciliary_cover: boolean | null;
+  day_care_cover: boolean | null;
+  ambulance_cover: string | null;
+  maternity_cover: string | null;
+  organ_donor_cover: boolean | null;
+  consumables_cover: boolean | null;
+  network_hospital_information: string | null;
+  policy_wording_version: string | null;
+}
+
+export interface LifePolicyDetails {
+  policy_id?: string;
+  plan_name: string | null;
+  plan_number: string | null;
+  basic_sum_assured: string | null;
+  policy_term_years: number | null;
+  premium_paying_term_years: number | null;
+  commencement_age: number | null;
+  maturity_age: number | null;
+  guaranteed_benefits: string | null;
+  declared_bonus: string | null;
+  vested_bonus: string | null;
+  terminal_bonus: string | null;
+  survival_benefits: string | null;
+  maturity_benefit_estimate: string | null;
+  surrender_value: string | null;
+  loan_eligibility: boolean | null;
+  loan_amount: string | null;
+  nominee_information: string | null;
+}
+
+export interface PolicyMemberCreate {
+  person_name: string;
+  relationship: "self" | "spouse" | "child" | "parent" | "other";
+  date_of_birth?: string | null;
+  member_type?: string | null;
+  individual_sum_insured?: string | number | null;
+  notes?: string | null;
+}
+
+export interface PolicyMember extends PolicyMemberCreate {
+  id: string;
+  policy_id: string;
+}
+
+export interface PolicyDataSource {
+  id: string;
+  policy_id: string;
+  field_name: string;
+  source_type: string;
+  source_reference: string | null;
+  source_timestamp: string | null;
+  verified_at: string | null;
+  valid_until: string | null;
+  confidence_score: string | null;
+  verification_status: string;
+  extracted_value: string | null;
+}
+
+export interface PolicyVerificationEvent {
+  id: string;
+  policy_id: string;
+  field_name: string;
+  previous_value: string | null;
+  proposed_value: string | null;
+  accepted_value: string | null;
+  source_type: string;
+  source_reference: string | null;
+  event_type: string;
+  detected_at: string;
+  confirmed_at: string | null;
+  confirmed_by: string | null;
+  verification_status: string;
+}
+
+export interface InsurancePolicy {
+  id: string;
+  person_id: string;
+  provider: string;
+  policy_number_masked: string | null;
+  policy_name: string;
+  policy_category: "health" | "life" | "other";
+  policy_type: string;
+  policy_owner: string;
+  commencement_date: string | null;
+  expiry_date: string | null;
+  maturity_date: string | null;
+  sum_assured: string | null;
+  premium_amount: string | null;
+  premium_frequency: string;
+  next_premium_date: string | null;
+  grace_period_days: number | null;
+  policy_status: string;
+  currency: string;
+  notes: string | null;
+  verification_status: string;
+  last_verified_at: string | null;
+  last_verified_source: string | null;
+  member_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InsurancePolicyDetail extends InsurancePolicy {
+  health_details: HealthPolicyDetails | null;
+  life_details: LifePolicyDetails | null;
+  members: PolicyMember[];
+  data_sources: PolicyDataSource[];
+  verification_events: PolicyVerificationEvent[];
+}
+
+export interface InsurancePolicyCreate {
+  provider: string;
+  policy_number?: string | null;
+  policy_name: string;
+  policy_category: "health" | "life" | "other";
+  policy_type: string;
+  policy_owner: string;
+  commencement_date?: string | null;
+  expiry_date?: string | null;
+  maturity_date?: string | null;
+  sum_assured?: string | number | null;
+  premium_amount?: string | number | null;
+  premium_frequency?: string;
+  next_premium_date?: string | null;
+  grace_period_days?: number | null;
+  policy_status?: string;
+  notes?: string | null;
+}
+
+export interface InsuranceDashboard {
+  total_policies: number;
+  active_policies: number;
+  total_health_cover: string;
+  total_life_cover: string;
+  annual_premium_commitment: string;
+  single_premium_total: string;
+  covered_members_count: number;
+  verified_policies: number;
+  review_due_policies: number;
+  unverified_policies: number;
+  conflicting_policies: number;
+  upcoming_premiums: InsurancePolicy[];
+  upcoming_renewals: InsurancePolicy[];
+}
+
+export interface PolicyPremium {
+  id: string;
+  policy_id: string;
+  due_date: string;
+  expected_amount: string;
+  actual_amount: string | null;
+  paid_date: string | null;
+  payment_status: string;
+  payment_method: string | null;
+  transaction_id: string | null;
+  bill_id: string | null;
+  receipt_document_id: string | null;
+  insurer_reference: string | null;
+  source: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PolicyPremiumCreate {
+  due_date: string;
+  expected_amount: string | number;
+  actual_amount?: string | number | null;
+  paid_date?: string | null;
+  payment_status?: string;
+  payment_method?: string | null;
+  insurer_reference?: string | null;
+}
+
+export interface PremiumReconcileSuggestion {
+  premium_id: string;
+  policy_id: string;
+  policy_name: string;
+  provider: string;
+  due_date: string;
+  expected_amount: string;
+  transaction_id: string;
+  txn_date: string;
+  txn_amount: string;
+  txn_description: string;
+  confidence: number;
+  reason: string;
+}
+
+export interface PremiumReconcileResult {
+  auto_reconciled: PolicyPremium[];
+  suggestions: PremiumReconcileSuggestion[];
+}
+
+export interface PolicyDocument {
+  id: string;
+  policy_id: string;
+  document_type: string;
+  document_name: string;
+  content_type: string | null;
+  file_size: number | null;
+  issue_date: string | null;
+  expiry_date: string | null;
+  uploaded_at: string;
+  source: string;
+  verification_status: string;
+}
+
+export interface VerificationSummary {
+  total_policies: number;
+  verified: number;
+  recently_updated: number;
+  review_due: number;
+  unverified: number;
+  conflicting_data: number;
+  expired_information: number;
+  pending_events: PolicyVerificationEvent[];
 }
 
 export interface UploadResult {

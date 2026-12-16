@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Clock, HelpCircle } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { AlertTriangle, CheckCircle2, Clock, HelpCircle, Trash2 } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import type { DataQuality } from "@/api/types";
 import { useApp } from "@/context/AppContext";
@@ -72,16 +72,18 @@ export function ReportsPage() {
   const { selectedMonth, setSelectedMonth } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab");
-  const [tab, setTab] = useState<"cashflow" | "networth" | "reconciliation">(
+  const [tab, setTab] = useState<"cashflow" | "networth" | "reconciliation" | "counterparties">(
     initialTab === "networth"
       ? "networth"
       : initialTab === "reconciliation"
         ? "reconciliation"
-        : "cashflow"
+        : initialTab === "counterparties"
+          ? "counterparties"
+          : "cashflow"
   );
   const [range, setRange] = useState(defaultRange);
 
-  const changeTab = (next: "cashflow" | "networth" | "reconciliation") => {
+  const changeTab = (next: "cashflow" | "networth" | "reconciliation" | "counterparties") => {
     setTab(next);
     const params = new URLSearchParams(searchParams);
     params.set("tab", next);
@@ -132,6 +134,7 @@ export function ReportsPage() {
               { id: "cashflow", label: "Cash Flow" },
               { id: "networth", label: "Net Worth" },
               { id: "reconciliation", label: "Reconciliation" },
+              { id: "counterparties", label: "Counterparties" },
             ]}
           />
         }
@@ -139,6 +142,8 @@ export function ReportsPage() {
 
       {tab === "networth" ? (
         <NetWorthPanel />
+      ) : tab === "counterparties" ? (
+        <CounterpartiesPanel />
       ) : tab === "cashflow" ? (
         <>
           <div className="flex items-center justify-between">
@@ -423,6 +428,144 @@ export function ReportsPage() {
           ) : null}
         </div>
       )}
+    </div>
+  );
+}
+
+function CounterpartiesPanel() {
+  const qc = useQueryClient();
+  const [name, setName] = useState("");
+  const [relationship, setRelationship] = useState("");
+
+  const { data: list = [], isLoading } = useQuery({
+    queryKey: ["counterparties"],
+    queryFn: finosApi.counterparties,
+  });
+
+  const createMut = useMutation({
+    mutationFn: () =>
+      finosApi.createCounterparty({
+        name: name.trim(),
+        relationship: relationship.trim() || null,
+      }),
+    onSuccess: () => {
+      setName("");
+      setRelationship("");
+      qc.invalidateQueries({ queryKey: ["counterparties"] });
+    },
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => finosApi.deleteCounterparty(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["counterparties"] }),
+  });
+
+  const totalOwed = list.reduce((s, c) => s + toNumber(c.owed_to_you), 0);
+  const totalHeld = list.reduce((s, c) => s + toNumber(c.held_by_you), 0);
+
+  return (
+    <div className="space-y-6">
+      <InsetWell className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+        <InsetCard className="p-4">
+          <div className="text-xs text-secondary">Owed to you (Receivable)</div>
+          <div className="mt-1 text-2xl font-semibold tabular-nums text-success" data-privacy>
+            {formatCurrency(totalOwed)}
+          </div>
+        </InsetCard>
+        <InsetCard className="p-4">
+          <div className="text-xs text-secondary">Held by you (Payable)</div>
+          <div className="mt-1 text-2xl font-semibold tabular-nums text-destructive" data-privacy>
+            {formatCurrency(totalHeld)}
+          </div>
+        </InsetCard>
+      </InsetWell>
+
+      <Card className="p-5 space-y-3">
+        <h2 className="text-sm font-medium">Add Counterparty</h2>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (name.trim()) createMut.mutate();
+          }}
+          className="flex flex-col sm:flex-row gap-2"
+        >
+          <input
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Name (e.g. Arun, Company Reimbursement)..."
+            className="flex-1 rounded-lg bg-surface border border-border-secondary px-3 py-2 text-xs"
+          />
+          <input
+            type="text"
+            value={relationship}
+            onChange={(e) => setRelationship(e.target.value)}
+            placeholder="Relationship (optional)"
+            className="sm:w-48 rounded-lg bg-surface border border-border-secondary px-3 py-2 text-xs"
+          />
+          <button
+            type="submit"
+            disabled={createMut.isPending}
+            className="px-4 py-2 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90 disabled:opacity-50"
+          >
+            {createMut.isPending ? "Adding…" : "Add"}
+          </button>
+        </form>
+      </Card>
+
+      <Card className="p-5 space-y-3">
+        <h2 className="text-sm font-medium">Counterparties ({list.length})</h2>
+        {isLoading ? (
+          <div className="h-32 rounded-xl bg-container-inset animate-pulse" />
+        ) : list.length === 0 ? (
+          <div className="py-8 text-center text-xs text-secondary bg-container-inset rounded-xl">
+            No counterparties yet. Tag a transaction as &ldquo;Not my money&rdquo; or add one above.
+          </div>
+        ) : (
+          <SureWellTable
+            header={
+              <div className="grid grid-cols-12 items-center">
+                <span className="col-span-5">Name</span>
+                <span className="col-span-3 text-right">Owed to you</span>
+                <span className="col-span-3 text-right">Held by you</span>
+                <span className="col-span-1 text-right" />
+              </div>
+            }
+          >
+            {list.map((c) => (
+              <div
+                key={c.id}
+                className="grid grid-cols-12 items-center px-4 py-3 text-xs gap-2"
+              >
+                <div className="col-span-5 min-w-0">
+                  <div className="font-medium text-primary truncate">{c.name}</div>
+                  <div className="text-[11px] text-subdued">
+                    {c.relationship ? `${c.relationship} · ` : ""}
+                    {c.txn_count} txn{c.txn_count === 1 ? "" : "s"}
+                  </div>
+                </div>
+                <div className="col-span-3 text-right font-medium tabular-nums text-success" data-privacy>
+                  {formatCurrency(c.owed_to_you)}
+                </div>
+                <div className="col-span-3 text-right font-medium tabular-nums text-destructive" data-privacy>
+                  {formatCurrency(c.held_by_you)}
+                </div>
+                <div className="col-span-1 text-right">
+                  <button
+                    type="button"
+                    onClick={() => deleteMut.mutate(c.id)}
+                    className="p-1 text-subdued hover:text-destructive"
+                    title="Delete counterparty"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </SureWellTable>
+        )}
+      </Card>
     </div>
   );
 }
