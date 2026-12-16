@@ -66,7 +66,7 @@ export function BalanceSheetWidget({ accounts }: { accounts: HoldingRead[] }) {
     return (
       <div className="space-y-3">
         <div className="flex items-baseline justify-between">
-          <span className="text-[13px] font-medium text-primary">{title}</span>
+          <span className="text-bodySm font-medium text-primary">{title}</span>
           <span
             className={cn(
               "text-base font-semibold tabular-nums",
@@ -105,7 +105,7 @@ export function BalanceSheetWidget({ accounts }: { accounts: HoldingRead[] }) {
                 return (
                   <div
                     key={g.key}
-                    className="flex items-center gap-1.5 text-[11px] text-secondary"
+                    className="flex items-center gap-1.5 text-mini text-secondary"
                   >
                     <span
                       className="w-2 h-2 rounded-full"
@@ -147,7 +147,7 @@ export function BalanceSheetWidget({ accounts }: { accounts: HoldingRead[] }) {
                   <button
                     type="button"
                     onClick={() => setExpanded((p) => ({ ...p, [id]: !p[id] }))}
-                    className="w-full grid grid-cols-12 items-center px-3.5 py-2.5 text-[13px] hover:bg-container-hover transition-colors"
+                    className="w-full grid grid-cols-12 items-center px-3.5 py-2.5 text-bodySm hover:bg-container-hover transition-colors"
                   >
                     <span className="col-span-6 flex items-center gap-2 font-medium text-primary truncate">
                       {isOpen ? (
@@ -156,7 +156,7 @@ export function BalanceSheetWidget({ accounts }: { accounts: HoldingRead[] }) {
                         <ChevronRight className="w-3.5 h-3.5 text-subdued shrink-0" />
                       )}
                       <span className="truncate">{g.label}</span>
-                      <span className="text-[11px] font-normal text-subdued">
+                      <span className="text-mini font-normal text-subdued">
                         {g.accounts.length}
                       </span>
                     </span>

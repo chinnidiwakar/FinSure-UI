@@ -25,7 +25,7 @@ const MF_SUBTYPE_ORDER = ["Equity", "Liquid / Debt", "Gold", "Hybrid", "Internat
 /** Small uppercase section rule used across the portfolio. */
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-subdued px-0.5">
+    <p className="text-micro font-semibold uppercase tracking-[0.08em] text-subdued px-0.5">
       {children}
     </p>
   );
@@ -172,8 +172,8 @@ export function PortfolioPage() {
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="h-36 rounded-2xl bg-container shadow-border-xs animate-pulse" />
-        <div className="h-72 rounded-2xl bg-container shadow-border-xs animate-pulse" />
+        <div className="h-36 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
+        <div className="h-72 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
       </div>
     );
   }
@@ -259,14 +259,14 @@ export function PortfolioPage() {
               <div className="mt-1 text-xl font-semibold tabular-nums" data-privacy>
                 {formatCurrency(portfolio.total_invested)}
               </div>
-              <div className="text-[10px] text-subdued mt-0.5">Cost basis on file</div>
+              <div className="text-micro text-subdued mt-0.5">Cost basis on file</div>
             </InsetCard>
             <InsetCard className="p-4">
               <div className="text-xs text-secondary">Current Value</div>
               <div className="mt-1 text-xl font-semibold tabular-nums" data-privacy>
                 {formatCurrency(portfolio.total_current)}
               </div>
-              <div className="text-[10px] text-subdued mt-0.5">All holdings</div>
+              <div className="text-micro text-subdued mt-0.5">All holdings</div>
             </InsetCard>
             <InsetCard className="p-4">
               <div className="text-xs text-secondary">Total P&amp;L</div>
@@ -279,7 +279,7 @@ export function PortfolioPage() {
               >
                 {formatCurrency(portfolio.total_pnl, "INR", { showSign: true })}
               </div>
-              <div className="text-[10px] text-subdued mt-0.5">Tracked investments</div>
+              <div className="text-micro text-subdued mt-0.5">Tracked investments</div>
             </InsetCard>
             <InsetCard className="p-4">
               <div className="text-xs text-secondary">Returns</div>
@@ -292,7 +292,7 @@ export function PortfolioPage() {
               >
                 {formatPercent(portfolio.total_pnl_pct)}
               </div>
-              <div className="text-[10px] text-subdued mt-0.5">Tracked investments</div>
+              <div className="text-micro text-subdued mt-0.5">Tracked investments</div>
             </InsetCard>
           </InsetWell>
 
@@ -320,15 +320,15 @@ export function PortfolioPage() {
                             )}
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-medium text-secondary">{t.label}</span>
-                              <span className="text-[10px] text-subdued tabular-nums">{t.count}</span>
+                              <span className="text-mini font-medium text-secondary">{t.label}</span>
+                              <span className="text-micro text-subdued tabular-nums">{t.count}</span>
                             </div>
-                            <p className="mt-1.5 text-[15px] font-semibold tabular-nums" data-privacy>
+                            <p className="mt-1.5 text-sm font-semibold tabular-nums" data-privacy>
                               {formatCurrency(t.current)}
                             </p>
                             <p
                               className={cn(
-                                "text-[11px] tabular-nums mt-0.5",
+                                "text-mini tabular-nums mt-0.5",
                                 pos ? "text-success" : "text-destructive"
                               )}
                             >
@@ -359,13 +359,13 @@ export function PortfolioPage() {
                           )}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-medium text-secondary">{t.label}</span>
-                            <span className="text-[10px] text-subdued tabular-nums">{t.count}</span>
+                            <span className="text-mini font-medium text-secondary">{t.label}</span>
+                            <span className="text-micro text-subdued tabular-nums">{t.count}</span>
                           </div>
-                          <p className="mt-1.5 text-[15px] font-semibold tabular-nums" data-privacy>
+                          <p className="mt-1.5 text-sm font-semibold tabular-nums" data-privacy>
                             {formatCurrency(t.current)}
                           </p>
-                          <p className="text-[11px] text-subdued mt-0.5">Balance only</p>
+                          <p className="text-mini text-subdued mt-0.5">Balance only</p>
                         </button>
                       ))}
                     </div>
@@ -453,13 +453,13 @@ export function PortfolioPage() {
                         <div
                           key={h.id}
                           id={`holding-${h.id}`}
-                          className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center text-[13px]"
+                          className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center text-bodySm"
                         >
                           <div className="md:col-span-4 flex items-center gap-2.5 min-w-0">
                             <PastelAvatar label={h.trading_symbol || h.nickname} size="sm" />
                             <div className="min-w-0">
                               <div className="font-medium truncate">{h.trading_symbol || h.nickname}</div>
-                              <div className="text-[11px] text-subdued truncate">{h.nickname}</div>
+                              <div className="text-mini text-subdued truncate">{h.nickname}</div>
                             </div>
                           </div>
                           <div className="md:col-span-2 md:text-right text-xs tabular-nums text-secondary">
@@ -498,14 +498,14 @@ export function PortfolioPage() {
                   <div
                     key={h.id}
                     id={`holding-${h.id}`}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center text-[13px] hover:bg-container-hover transition-colors scroll-mt-24"
+                    className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center text-bodySm hover:bg-container-hover transition-colors scroll-mt-24"
                   >
                     <div className="md:col-span-4 flex items-center gap-2.5 min-w-0">
                       <PastelAvatar label={label} size="sm" />
                       <div className="min-w-0">
                         <div className="font-medium text-primary truncate">{label}</div>
                         {h.trading_symbol && (
-                          <div className="text-[11px] text-subdued truncate">{h.nickname}</div>
+                          <div className="text-mini text-subdued truncate">{h.nickname}</div>
                         )}
                       </div>
                     </div>
@@ -525,7 +525,7 @@ export function PortfolioPage() {
                       </div>
                       <div
                         className={cn(
-                          "text-[11px] tabular-nums",
+                          "text-mini tabular-nums",
                           pnl >= 0 ? "text-success" : "text-destructive"
                         )}
                       >
@@ -607,7 +607,7 @@ export function PortfolioPage() {
                     <PastelAvatar label={h.institution || h.nickname} size="sm" />
                     <div className="min-w-0">
                       <div className="font-medium truncate">{h.nickname}</div>
-                      <div className="text-[11px] text-subdued truncate">
+                      <div className="text-mini text-subdued truncate">
                         {h.institution || "PPF"}
                         {h.balance_as_of ? ` · as of ${formatDate(h.balance_as_of, "short")}` : ""}
                       </div>
@@ -741,7 +741,7 @@ export function PortfolioPage() {
                   >
                     <div className="col-span-5 min-w-0">
                       <div className="font-medium text-primary truncate">{h.nickname}</div>
-                      <div className="text-[11px] text-subdued">
+                      <div className="text-mini text-subdued">
                         {h.metadata?.scheme_code ? `Code: ${String(h.metadata.scheme_code)}` : "NPS"}
                         {h.balance_as_of ? ` · ${formatDate(h.balance_as_of, "short")}` : ""}
                       </div>
@@ -757,7 +757,7 @@ export function PortfolioPage() {
                         type="button"
                         disabled={autoValMut.isPending}
                         onClick={() => autoValMut.mutate(h.id)}
-                        className="px-2.5 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover text-[11px] font-medium"
+                        className="px-2.5 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover text-mini font-medium"
                       >
                         Refresh NAV
                       </button>
@@ -776,25 +776,25 @@ export function PortfolioPage() {
           {rates && (
             <InsetWell className="grid grid-cols-2 sm:grid-cols-4 gap-1">
               <InsetCard className="p-3.5">
-                <div className="text-[11px] text-secondary">Gold 24K / g</div>
+                <div className="text-mini text-secondary">Gold 24K / g</div>
                 <div className="mt-0.5 text-base font-semibold tabular-nums">
                   {formatCurrency(rates.gold_24k)}
                 </div>
               </InsetCard>
               <InsetCard className="p-3.5">
-                <div className="text-[11px] text-secondary">Gold 22K / g</div>
+                <div className="text-mini text-secondary">Gold 22K / g</div>
                 <div className="mt-0.5 text-base font-semibold tabular-nums">
                   {formatCurrency(rates.gold_22k)}
                 </div>
               </InsetCard>
               <InsetCard className="p-3.5">
-                <div className="text-[11px] text-secondary">Gold 18K / g</div>
+                <div className="text-mini text-secondary">Gold 18K / g</div>
                 <div className="mt-0.5 text-base font-semibold tabular-nums">
                   {formatCurrency(rates.gold_18k)}
                 </div>
               </InsetCard>
               <InsetCard className="p-3.5">
-                <div className="text-[11px] text-secondary">Silver 999 / g</div>
+                <div className="text-mini text-secondary">Silver 999 / g</div>
                 <div className="mt-0.5 text-base font-semibold tabular-nums">
                   {rates.silver_999 ? formatCurrency(rates.silver_999) : "—"}
                 </div>
@@ -871,7 +871,7 @@ export function PortfolioPage() {
                     <div className="grid grid-cols-12 items-center gap-2">
                       <div className="col-span-4 min-w-0">
                         <div className="font-medium text-primary truncate">{h.nickname}</div>
-                        <div className="text-[11px] text-subdued">
+                        <div className="text-mini text-subdued">
                           {h.institution || "Precious Metal"}
                         </div>
                       </div>
@@ -887,7 +887,7 @@ export function PortfolioPage() {
                           onClick={() =>
                             setBuyForId(buyForId === h.id ? null : h.id)
                           }
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover text-[11px] font-medium"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover text-mini font-medium"
                         >
                           <Plus className="w-3 h-3" />
                           Lot
@@ -896,7 +896,7 @@ export function PortfolioPage() {
                           type="button"
                           disabled={autoValMut.isPending}
                           onClick={() => autoValMut.mutate(h.id)}
-                          className="px-2 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover text-[11px] font-medium"
+                          className="px-2 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover text-mini font-medium"
                         >
                           Re-price
                         </button>
@@ -957,7 +957,7 @@ export function PortfolioPage() {
               <Card className="p-0 overflow-hidden">
                 <div className="px-5 py-3 border-b border-divider">
                   <h2 className="text-sm font-medium">Investment History &amp; Accumulation</h2>
-                  <p className="text-[11px] text-secondary">
+                  <p className="text-mini text-secondary">
                     Every recorded buy lot: grams added, cumulative balance, buy price vs
                     today&apos;s live value.
                   </p>
@@ -987,7 +987,7 @@ export function PortfolioPage() {
                           <td className="px-4 py-2 whitespace-nowrap">{formatDate(r.date, "short")}</td>
                           <td className="px-4 py-2">
                             <span className="font-medium">{r.holdingName}</span>{" "}
-                            <span className="text-[10px] px-1 py-0.5 rounded bg-container-inset text-secondary">
+                            <span className="text-micro px-1 py-0.5 rounded-md bg-container-inset text-secondary">
                               {r.metal}
                             </span>
                           </td>

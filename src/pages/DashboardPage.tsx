@@ -177,7 +177,7 @@ export function DashboardPage() {
       {customize && (
         <Card className="p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-secondary">
+            <span className="text-xs font-medium uppercase tracking-[0.08em] text-secondary">
               Dashboard Panels
             </span>
             <button
@@ -208,7 +208,7 @@ export function DashboardPage() {
                     type="button"
                     onClick={() => moveWidget(idx, -1)}
                     disabled={idx === 0}
-                    className="p-1 rounded hover:bg-container disabled:opacity-30"
+                    className="p-1 rounded-md hover:bg-container disabled:opacity-30"
                   >
                     <ArrowUp className="w-3 h-3" />
                   </button>
@@ -216,7 +216,7 @@ export function DashboardPage() {
                     type="button"
                     onClick={() => moveWidget(idx, 1)}
                     disabled={idx === widgets.length - 1}
-                    className="p-1 rounded hover:bg-container disabled:opacity-30"
+                    className="p-1 rounded-md hover:bg-container disabled:opacity-30"
                   >
                     <ArrowDown className="w-3 h-3" />
                   </button>
@@ -231,7 +231,7 @@ export function DashboardPage() {
       {isLoading ? (
         <div className="space-y-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-72 rounded-2xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
+            <div key={i} className="h-72 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
           ))}
         </div>
       ) : (

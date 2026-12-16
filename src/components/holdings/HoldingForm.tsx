@@ -408,7 +408,7 @@ export function HoldingForm({
         <button
           type="submit"
           disabled={loading}
-          className="px-4 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
+          className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
         >
           {loading
             ? "Saving..."

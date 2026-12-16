@@ -37,7 +37,7 @@ function Row({ account }: { account: UnknownAccount }) {
               {account.institution}
               <span className="text-secondary font-normal ml-1.5">…{account.last4}</span>
             </p>
-            <p className="text-[11px] text-secondary truncate">
+            <p className="text-mini text-secondary truncate">
               {kindLabel} · {account.count} missed txn{account.count > 1 ? "s" : ""}
               {account.sample_amount && (
                 <span className="ml-1">
@@ -52,7 +52,7 @@ function Row({ account }: { account: UnknownAccount }) {
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center gap-0.5 text-[11px] text-secondary hover:text-primary"
+            className="inline-flex items-center gap-0.5 text-mini text-secondary hover:text-primary"
           >
             Why?
             {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -89,13 +89,13 @@ function Row({ account }: { account: UnknownAccount }) {
             </p>
           )}
           {account.sample_raw_body ? (
-            <pre className="text-[11px] bg-container border border-border-subdued rounded p-2 whitespace-pre-wrap break-words font-mono max-h-40 overflow-y-auto">
+            <pre className="text-mini bg-container border border-border-subdued rounded-md p-2 whitespace-pre-wrap break-words font-mono max-h-40 overflow-y-auto">
               {account.sample_raw_body}
             </pre>
           ) : (
             <p className="text-xs text-secondary italic">No message body stored.</p>
           )}
-          <p className="text-[11px] text-secondary">
+          <p className="text-mini text-secondary">
             Detected account digits <span className="font-mono">…{account.last4}</span> but
             found no matching {kindLabel.toLowerCase()} in your holdings. Last seen{" "}
             {formatDate(account.last_seen)}.

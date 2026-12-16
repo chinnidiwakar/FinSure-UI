@@ -91,7 +91,7 @@ export function BankBadge({
       <span
         className={cn(
           "inline-flex items-center justify-center rounded-md bg-container-inset text-subdued font-semibold shrink-0",
-          size === "sm" ? "h-4 w-4 text-[8px]" : "h-6 w-6 text-[9px]",
+          size === "sm" ? "h-4 w-4 text-micro" : "h-6 w-6 text-micro",
           className
         )}
         aria-hidden="true"
@@ -130,7 +130,7 @@ export function BankBadge({
     <span
       className={cn(
         "inline-flex items-center justify-center rounded-md font-semibold shrink-0 ring-1 ring-inset",
-        size === "sm" ? "h-5 w-5 text-[8px]" : "h-7 w-7 text-[10px]",
+        size === "sm" ? "h-5 w-5 text-micro" : "h-7 w-7 text-micro",
         className
       )}
       style={{

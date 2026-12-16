@@ -109,7 +109,7 @@ function GeneralTab({
           <InsetCard className="px-3.5 py-2.5 flex items-center justify-between text-xs">
             <div>
               <div className="font-medium">Theme</div>
-              <div className="text-[11px] text-subdued">Currently {theme} mode</div>
+              <div className="text-mini text-subdued">Currently {theme} mode</div>
             </div>
             <button
               type="button"
@@ -122,7 +122,7 @@ function GeneralTab({
           <InsetCard className="px-3.5 py-2.5 flex items-center justify-between text-xs">
             <div>
               <div className="font-medium">Privacy Mode</div>
-              <div className="text-[11px] text-subdued">Blur monetary balances</div>
+              <div className="text-mini text-subdued">Blur monetary balances</div>
             </div>
             <Switch checked={privacyMode} onChange={togglePrivacyMode} label="Privacy mode" />
           </InsetCard>
@@ -195,7 +195,7 @@ function ChangePasswordCard() {
           />
         </div>
         {mismatch && (
-          <p className="text-[11px] text-destructive sm:col-span-3">Passwords don&apos;t match.</p>
+          <p className="text-mini text-destructive sm:col-span-3">Passwords don&apos;t match.</p>
         )}
         <div className="sm:col-span-3">
           <button
@@ -375,7 +375,7 @@ function ConnectionsTab() {
                           </span>
                         ) : null}
                       </div>
-                      <div className="text-[11px] text-subdued truncate">{p.description}</div>
+                      <div className="text-mini text-subdued truncate">{p.description}</div>
                     </div>
                     <Badge
                       variant={
@@ -394,16 +394,16 @@ function ConnectionsTab() {
                     </Badge>
                   </div>
                   {conn?.last_error && (
-                    <div className="text-[11px] text-destructive bg-destructive/5 border border-destructive/20 rounded-md px-2.5 py-1.5">
+                    <div className="text-mini text-destructive bg-destructive/5 border border-destructive/20 rounded-md px-2.5 py-1.5">
                       {conn.last_error}
                     </div>
                   )}
                   {conn ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] text-secondary">
+                      <span className="text-mini text-secondary">
                         {conn.last_synced_at ? `Last sync ${formatDate(conn.last_synced_at)}` : "Never synced"}
                       </span>
-                      <span className="flex items-center gap-1 text-[11px]">
+                      <span className="flex items-center gap-1 text-mini">
                         Auto-sync
                         <Switch
                           checked={conn.auto_sync}
@@ -464,7 +464,7 @@ function ConnectionsTab() {
           <InsetCard className="px-4 py-3 flex items-center justify-between text-xs">
             <div>
               <div className="font-medium">Groww</div>
-              <div className="text-[11px] text-subdued">
+              <div className="text-mini text-subdued">
                 {groww?.holdings_count ? `${groww.holdings_count} holdings` : "Stocks & funds"}
               </div>
             </div>
@@ -480,7 +480,7 @@ function ConnectionsTab() {
           <InsetCard className="px-4 py-3 flex items-center justify-between text-xs">
             <div>
               <div className="font-medium">MFCentral</div>
-              <div className="text-[11px] text-subdued">
+              <div className="text-mini text-subdued">
                 {mfcentral?.pan_masked ? `PAN ${mfcentral.pan_masked}` : "CAS mutual fund sync"}
               </div>
             </div>
@@ -499,7 +499,7 @@ function ConnectionsTab() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="font-medium text-sm">Zerodha (Kite Connect)</div>
-              <div className="text-[11px] text-subdued">
+              <div className="text-mini text-subdued">
                 Stocks, ETFs &amp; Coin mutual funds
                 {zerodha?.holdings_count ? ` · ${zerodha.holdings_count} holdings` : ""}
               </div>
@@ -702,15 +702,15 @@ function CategoriesTab() {
                 className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
               >
                 <div className="min-w-0 flex items-center gap-2 flex-wrap">
-                  <span className="font-mono text-[11px] bg-container-inset px-2 py-0.5 rounded">
+                  <span className="font-mono text-mini bg-container-inset px-2 py-0.5 rounded-md">
                     {r.pattern}
                   </span>
                   <Badge variant="neutral">{r.pattern_type}</Badge>
                   <span className="text-subdued">→</span>
                   <Badge variant="neutral">{r.category}</Badge>
-                  <span className="text-[11px] text-subdued">{r.hit_count} hits</span>
+                  <span className="text-mini text-subdued">{r.hit_count} hits</span>
                   {r.priority !== 0 && (
-                    <span className="text-[11px] text-subdued">pri {r.priority}</span>
+                    <span className="text-mini text-subdued">pri {r.priority}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -814,7 +814,7 @@ function AccessTab() {
   }
 }`}
         footer={
-          <a href="/activity" className="text-[11px] text-info hover:underline">
+          <a href="/activity" className="text-mini text-info hover:underline">
             View activity log →
           </a>
         }
@@ -837,9 +837,9 @@ function AccessTab() {
                 <div className="min-w-0">
                   <div className="font-medium truncate flex items-center gap-1.5">
                     {g.client_name}
-                    {g.revoked_at && <Badge variant="destructive" className="text-[10px] py-0">revoked</Badge>}
+                    {g.revoked_at && <Badge variant="destructive" className="text-micro py-0">revoked</Badge>}
                   </div>
-                  <div className="text-[11px] text-secondary truncate">{g.scopes}</div>
+                  <div className="text-mini text-secondary truncate">{g.scopes}</div>
                 </div>
                 {!g.revoked_at && (
                   <button

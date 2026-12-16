@@ -38,7 +38,7 @@ export function TopMerchantsWidget({ month }: { month: string }) {
       <div className="space-y-4">
         <div>
           <div
-            className="text-[28px] leading-tight font-semibold tracking-tight tabular-nums"
+            className="text-display leading-tight font-semibold tracking-tight tabular-nums"
             data-privacy
           >
             {formatCurrency(totalSpend)}
@@ -59,7 +59,7 @@ export function TopMerchantsWidget({ month }: { month: string }) {
         </div>
 
         {isLoading ? (
-          <div className="h-48 rounded-xl bg-container-inset animate-pulse" />
+          <div className="h-48 rounded-xl bg-container-inset finos-skeleton" />
         ) : merchants.length === 0 ? (
           <div className="h-40 rounded-xl bg-container-inset flex items-center justify-center text-xs text-secondary">
             No merchant breakdown for {formatMonthKey(month)}
@@ -81,7 +81,7 @@ export function TopMerchantsWidget({ month }: { month: string }) {
                 <Link
                   key={label}
                   to={`/transactions?search=${encodeURIComponent(label)}`}
-                  className="grid grid-cols-12 items-center px-3.5 py-2.5 text-[13px] hover:bg-container-hover transition-colors"
+                  className="grid grid-cols-12 items-center px-3.5 py-2.5 text-bodySm hover:bg-container-hover transition-colors"
                 >
                   <div className="col-span-7 flex items-center gap-2.5 min-w-0">
                     <BrandAvatar label={label} size="sm" />

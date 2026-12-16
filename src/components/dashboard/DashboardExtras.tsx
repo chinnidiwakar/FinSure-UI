@@ -45,7 +45,7 @@ export function ConnectionBanner() {
             ? "A connection needs attention"
             : `${issues.length} connections need attention`}
         </p>
-        <p className="text-[11px] mt-0.5 text-warning/90">
+        <p className="text-mini mt-0.5 text-warning/90">
           {issues.map((i) => `${i.label}: ${i.message}`).join(" · ")}
         </p>
       </div>
@@ -110,8 +110,8 @@ export function OnboardingChecklist({ isNewUser }: { isNewUser: boolean }) {
               <span className="text-sm font-medium">{s.title}</span>
               {s.done && <CheckCircle2 className="w-4 h-4 text-success" />}
             </div>
-            <p className="text-[11px] text-secondary flex-1">{s.blurb}</p>
-            <span className="text-[11px] font-medium text-info inline-flex items-center gap-1 mt-1">
+            <p className="text-mini text-secondary flex-1">{s.blurb}</p>
+            <span className="text-mini font-medium text-info inline-flex items-center gap-1 mt-1">
               {s.done ? "Manage" : s.cta}
               <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
             </span>
@@ -141,7 +141,7 @@ export function UpcomingBillsCard() {
         <span className="text-sm font-medium flex items-center gap-2">
           <CalendarClock className="w-4 h-4" /> Upcoming &amp; Overdue
         </span>
-        <Link to="/bills" className="text-[11px] text-info hover:underline">
+        <Link to="/bills" className="text-mini text-info hover:underline">
           View all →
         </Link>
       </div>
@@ -169,7 +169,7 @@ export function UpcomingBillsCard() {
                   <p className="text-sm font-medium truncate">{b.biller}</p>
                   <p
                     className={cn(
-                      "text-[11px]",
+                      "text-mini",
                       overdue
                         ? "text-destructive"
                         : dueSoon
@@ -219,40 +219,40 @@ export function DashboardKpis({
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <Card className="p-4">
-        <p className="text-[11px] font-medium text-secondary">
+        <p className="text-mini font-medium text-secondary">
           {isCurrent ? "Spent this month" : `Spent in ${monthLabel}`}
         </p>
-        <p className="money text-[22px] leading-tight font-semibold mt-1 text-destructive" data-privacy>
+        <p className="money text-figure leading-tight font-semibold mt-1 text-destructive" data-privacy>
           {spendTotal !== null ? formatCurrency(spendTotal) : "—"}
         </p>
         {change !== null && (
-          <p className={cn("text-[10px] mt-0.5", change > 0 ? "text-destructive" : "text-success")}>
+          <p className={cn("text-micro mt-0.5", change > 0 ? "text-destructive" : "text-success")}>
             {change > 0 ? "▲" : "▼"} {Math.abs(change).toFixed(1)}% vs prior month
           </p>
         )}
       </Card>
       <Card className="p-4">
-        <p className="text-[11px] font-medium text-secondary">Net worth</p>
-        <p className="money text-[22px] leading-tight font-semibold mt-1" data-privacy>
+        <p className="text-mini font-medium text-secondary">Net worth</p>
+        <p className="money text-figure leading-tight font-semibold mt-1" data-privacy>
           {formatCurrency(summary.net_worth)}
         </p>
-        <p className="text-[10px] text-subdued mt-0.5">Assets − liabilities</p>
+        <p className="text-micro text-subdued mt-0.5">Assets − liabilities</p>
       </Card>
       <Card className="p-4">
-        <p className="text-[11px] font-medium text-secondary">Accounts</p>
-        <p className="money text-[22px] leading-tight font-semibold mt-1">
+        <p className="text-mini font-medium text-secondary">Accounts</p>
+        <p className="money text-figure leading-tight font-semibold mt-1">
           {summary.accounts.length}
         </p>
-        <p className="text-[10px] text-subdued mt-0.5">
+        <p className="text-micro text-subdued mt-0.5">
           {assets} assets · {liabilities} liabilities
         </p>
       </Card>
       <Card className="p-4">
-        <p className="text-[11px] font-medium text-secondary">Transactions</p>
-        <p className="money text-[22px] leading-tight font-semibold mt-1">
+        <p className="text-mini font-medium text-secondary">Transactions</p>
+        <p className="money text-figure leading-tight font-semibold mt-1">
           {summary.total_transactions.toLocaleString("en-IN")}
         </p>
-        <p className="text-[10px] text-subdued mt-0.5">Imported all time</p>
+        <p className="text-micro text-subdued mt-0.5">Imported all time</p>
       </Card>
     </div>
   );

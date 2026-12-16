@@ -89,7 +89,7 @@ export function MoneyFlowWidget({
         <div className="space-y-2.5">
           <div className="flex items-center justify-between px-1">
             <div>
-              <div className="text-[13px] font-medium text-primary">
+              <div className="text-bodySm font-medium text-primary">
                 {formatMonthKey(current?.month ?? selectedMonth)}
               </div>
               <div className="text-xs text-secondary">Transaction balance</div>
@@ -108,7 +108,7 @@ export function MoneyFlowWidget({
           <SureWellTable>
             <Link
               to="/transactions"
-              className="flex items-center justify-between px-4 py-3 text-[13px] hover:bg-container-hover transition-colors"
+              className="flex items-center justify-between px-4 py-3 text-bodySm hover:bg-container-hover transition-colors"
             >
               <span className="flex items-center gap-2.5 font-medium text-primary">
                 <span className="w-2 h-2 rounded-full bg-success" />
@@ -121,7 +121,7 @@ export function MoneyFlowWidget({
             </Link>
             <Link
               to="/transactions"
-              className="flex items-center justify-between px-4 py-3 text-[13px] hover:bg-container-hover transition-colors"
+              className="flex items-center justify-between px-4 py-3 text-bodySm hover:bg-container-hover transition-colors"
             >
               <span className="flex items-center gap-2.5 font-medium text-primary">
                 <span className="w-2 h-2 rounded-full bg-subdued" />

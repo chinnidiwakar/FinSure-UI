@@ -74,7 +74,7 @@ export function InsightsFeedWidget({ month }: { month: string }) {
                 <CheckCircle2 className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-[13px] font-medium text-primary truncate">
+                <div className="text-bodySm font-medium text-primary truncate">
                   {needsReviewCount} transactions need category review
                 </div>
                 <div className="text-xs text-secondary truncate">
@@ -109,7 +109,7 @@ export function InsightsFeedWidget({ month }: { month: string }) {
                 <Receipt className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-[13px] font-medium text-primary truncate">
+                <div className="text-bodySm font-medium text-primary truncate">
                   {dueBills.length} bill{dueBills.length > 1 ? "s" : ""} due soon or overdue
                 </div>
                 <div className="text-xs text-secondary truncate">
@@ -118,7 +118,7 @@ export function InsightsFeedWidget({ month }: { month: string }) {
               </div>
             </div>
             <div className="flex items-center gap-3 shrink-0">
-              <span className="text-[13px] font-medium tabular-nums text-destructive" data-privacy>
+              <span className="text-bodySm font-medium tabular-nums text-destructive" data-privacy>
                 {formatCurrency(dueBills[0].amount_due)}
               </span>
               <Link
@@ -138,7 +138,7 @@ export function InsightsFeedWidget({ month }: { month: string }) {
                 <AlertCircle className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-[13px] font-medium text-primary truncate">
+                <div className="text-bodySm font-medium text-primary truncate">
                   {unknownAccounts.length} unmapped SMS/statement account
                   {unknownAccounts.length > 1 ? "s" : ""} detected
                 </div>

@@ -56,7 +56,7 @@ export function NetWorthWidget({
       <div className="space-y-4">
         <div>
           <div
-            className="money text-[30px] leading-tight font-semibold tracking-tight"
+            className="money text-display leading-tight font-semibold tracking-tight"
             data-privacy
           >
             {formatCurrency(netWorth)}
@@ -71,7 +71,7 @@ export function NetWorthWidget({
                 data-privacy
               >
                 {formatCurrency(delta, "INR", { showSign: true })} (
-                {isPositive ? "↑" : "↓"}
+                {isPositive ? "▲" : "▼"}
                 {formatPercent(Math.abs(deltaPct), false)})
               </span>
               <span className="text-secondary">for {period} period</span>
@@ -81,7 +81,7 @@ export function NetWorthWidget({
 
         <div className="h-56 w-full">
           {isLoading ? (
-            <div className="h-full w-full rounded-xl bg-container-inset animate-pulse" />
+            <div className="h-full w-full rounded-xl bg-container-inset finos-skeleton" />
           ) : series.length < 2 ? (
             <div className="h-full flex items-center justify-center text-xs text-secondary bg-container-inset rounded-xl">
               Not enough historical snapshots for this period

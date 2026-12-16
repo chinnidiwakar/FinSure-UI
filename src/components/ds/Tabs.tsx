@@ -90,7 +90,7 @@ export function SegmentedTabs<T extends string>({
             {item.count !== undefined && (
               <span
                 className={cn(
-                  "text-[10px] tabular-nums px-1.5 py-0.5 rounded-full",
+                  "text-micro tabular-nums px-1.5 py-0.5 rounded-full",
                   active ? "bg-surface-inset text-primary" : "text-subdued"
                 )}
               >

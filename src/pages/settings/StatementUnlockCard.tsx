@@ -8,7 +8,7 @@ import { useToast } from "@/components/ds/Toast";
 
 function Flag({ on, label }: { on: boolean; label: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 text-[11px] ${on ? "text-success" : "text-secondary"}`}>
+    <span className={`inline-flex items-center gap-1 text-mini ${on ? "text-success" : "text-secondary"}`}>
       {on ? <Check className="w-3 h-3" /> : <X className="w-3 h-3" />}
       {label}
     </span>
@@ -106,7 +106,7 @@ export function StatementUnlockCard() {
       {unlockable.length > 0 && (
         <div className="space-y-2 pt-2 border-t border-divider">
           <p className="text-xs font-medium">Per-account overrides</p>
-          <p className="text-[11px] text-secondary">
+          <p className="text-mini text-secondary">
             Optional. Set a name or password if the bank&apos;s scheme differs from the
             default name+DOB derivation.
           </p>

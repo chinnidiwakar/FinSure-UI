@@ -67,7 +67,7 @@ export function AccountDetailPage() {
   };
 
   if (isLoading) {
-    return <div className="h-64 rounded-xl bg-container shadow-border-xs animate-pulse finos-skeleton" />;
+    return <div className="h-64 rounded-xl bg-container shadow-border-xs finos-skeleton" />;
   }
 
   if (!account) {
@@ -109,7 +109,7 @@ export function AccountDetailPage() {
         <Card className="p-5 lg:col-span-2 space-y-4">
           <div className="flex items-start justify-between">
             <div>
-              <div className="text-xs font-medium uppercase tracking-wider text-secondary">
+              <div className="text-xs font-medium uppercase tracking-[0.08em] text-secondary">
                 Current Balance
               </div>
               <div
@@ -122,7 +122,7 @@ export function AccountDetailPage() {
                 {formatCurrency(account.current_balance, account.currency)}
               </div>
               {account.balance_as_of && (
-                <div className="mt-1 text-[11px] text-subdued">
+                <div className="mt-1 text-mini text-subdued">
                   As of {formatDate(account.balance_as_of)}
                 </div>
               )}
@@ -206,7 +206,7 @@ export function AccountDetailPage() {
               <div className="pt-3 border-t border-divider space-y-2">
                 {util && (
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] text-secondary">
+                    <div className="flex justify-between text-mini text-secondary">
                       <span>{util.pct.toFixed(1)}% utilized</span>
                       <span>Limit {formatCurrency(util.limit)}</span>
                     </div>
@@ -247,7 +247,7 @@ export function AccountDetailPage() {
           {uploadMsg && <div className="text-xs text-secondary">{uploadMsg}</div>}
           <Link
             to="/settings?tab=ingest"
-            className="block text-center text-[11px] text-secondary hover:text-primary underline"
+            className="block text-center text-mini text-secondary hover:text-primary underline"
           >
             Or use the full upload flow →
           </Link>
@@ -284,7 +284,7 @@ export function AccountDetailPage() {
                     <div className="font-medium text-primary truncate">
                       {displayMerchant(txn)}
                     </div>
-                    <div className="text-[11px] text-subdued">
+                    <div className="text-mini text-subdued">
                       {formatDate(txn.txn_date, "short")} · {effectiveCategory(txn)}
                     </div>
                   </div>

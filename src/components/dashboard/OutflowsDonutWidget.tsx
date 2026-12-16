@@ -41,7 +41,7 @@ export function OutflowsDonutWidget({ month }: { month: string }) {
       }
     >
       {isLoading ? (
-        <div className="h-64 rounded-xl bg-container-inset animate-pulse" />
+        <div className="h-64 rounded-xl bg-container-inset finos-skeleton" />
       ) : items.length === 0 ? (
         <div className="h-56 rounded-xl bg-container-inset flex items-center justify-center text-xs text-secondary">
           No category spending recorded for {formatMonthKey(month)}
@@ -107,7 +107,7 @@ export function OutflowsDonutWidget({ month }: { month: string }) {
                     onMouseEnter={() => setHoveredIdx(idx)}
                     onMouseLeave={() => setHoveredIdx(null)}
                     className={cn(
-                      "grid grid-cols-12 items-center px-3.5 py-2.5 text-[13px] transition-colors",
+                      "grid grid-cols-12 items-center px-3.5 py-2.5 text-bodySm transition-colors",
                       hoveredIdx === idx ? "bg-container-hover" : "hover:bg-container-hover"
                     )}
                   >

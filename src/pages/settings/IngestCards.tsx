@@ -62,18 +62,18 @@ export function SmsWebhookCard() {
       <p className="text-xs text-secondary">
         Point your bank-alert SMS forwarder at this endpoint with your personal key.
       </p>
-      <div className="rounded-lg bg-container-inset px-3 py-2 text-[11px] font-mono text-secondary break-all">
+      <div className="rounded-lg bg-container-inset px-3 py-2 text-mini font-mono text-secondary break-all">
         POST /api/v1/ingest/sms
       </div>
       <div className="flex items-center gap-2">
-        <code className="flex-1 rounded-lg bg-container-inset px-3 py-2 text-[11px] font-mono break-all">
+        <code className="flex-1 rounded-lg bg-container-inset px-3 py-2 text-mini font-mono break-all">
           X-API-Key: {masked || "—"}
         </code>
         <button
           type="button"
           onClick={() => rotateMut.mutate()}
           disabled={rotateMut.isPending}
-          className="text-[11px] text-secondary hover:text-primary disabled:opacity-50 shrink-0"
+          className="text-mini text-secondary hover:text-primary disabled:opacity-50 shrink-0"
         >
           {rotateMut.isPending ? "Regenerating…" : "Regenerate"}
         </button>
@@ -188,7 +188,7 @@ export function StatementUploadCard() {
           ) : (
             <p className="text-xs text-secondary">Click to select a file</p>
           )}
-          <p className="text-[10px] text-subdued">
+          <p className="text-micro text-subdued">
             {mode === "ppf" ? "PDF" : "PDF · CSV · XLSX · TXT"}
           </p>
         </div>
@@ -238,7 +238,7 @@ export function StatementUploadCard() {
         <p className="text-xs font-medium">Supported formats</p>
         <ScrollHint />
         <div className="overflow-x-auto">
-          <table className="w-full text-[11px] min-w-[480px]">
+          <table className="w-full text-mini min-w-[480px]">
             <thead>
               <tr className="text-secondary border-b border-divider">
                 <th className="py-1.5 text-left font-medium">Bank</th>

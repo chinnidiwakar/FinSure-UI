@@ -55,10 +55,10 @@ function HoldingCard({ h }: { h: HoldingRead }) {
       <div className="flex items-start gap-2.5">
         <BankBadge institution={h.institution} />
         <div className="min-w-0 flex-1">
-          <span className="block text-[10px] uppercase tracking-[0.06em] text-subdued">
+          <span className="block text-micro uppercase tracking-[0.08em] text-subdued">
             {formatHoldingType(h.holding_type)}
           </span>
-          <p className="text-[13px] font-semibold text-primary truncate mt-0.5">
+          <p className="text-bodySm font-semibold text-primary truncate mt-0.5">
             {h.nickname}
           </p>
         </div>
@@ -72,12 +72,12 @@ function HoldingCard({ h }: { h: HoldingRead }) {
       {balance !== null ? (
         <div>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-secondary">{isCC ? "Outstanding" : "Balance"}</p>
-            {masked && <p className="text-[10px] text-subdued font-mono">{masked}</p>}
+            <p className="text-mini text-secondary">{isCC ? "Outstanding" : "Balance"}</p>
+            {masked && <p className="text-micro text-subdued font-mono">{masked}</p>}
           </div>
           <p
             className={cn(
-              "text-[19px] leading-tight font-semibold tabular-nums mt-0.5",
+              "text-figure leading-tight font-semibold tabular-nums mt-0.5",
               isCC && "text-destructive"
             )}
             data-privacy
@@ -85,7 +85,7 @@ function HoldingCard({ h }: { h: HoldingRead }) {
             {formatCurrency(balance, h.currency)}
           </p>
           {h.balance_as_of && (
-            <p className="text-[10px] text-subdued mt-0.5">
+            <p className="text-micro text-subdued mt-0.5">
               as of {formatDate(h.balance_as_of, "short")}
             </p>
           )}
@@ -100,7 +100,7 @@ function HoldingCard({ h }: { h: HoldingRead }) {
 
       {util && (
         <div className="space-y-0.5">
-          <div className="flex justify-between text-[11px] text-secondary">
+          <div className="flex justify-between text-mini text-secondary">
             <span>{util.pct.toFixed(1)}% utilized</span>
             <span>Limit {formatCurrency(util.limit)}</span>
           </div>
@@ -109,17 +109,17 @@ function HoldingCard({ h }: { h: HoldingRead }) {
       )}
 
       {isBank && ifsc && (
-        <p className="text-[11px] text-secondary font-mono">{ifsc}</p>
+        <p className="text-mini text-secondary font-mono">{ifsc}</p>
       )}
 
       {isCC && statementDay && dueDays && (
-        <p className="text-[11px] text-secondary">
+        <p className="text-mini text-secondary">
           Statement day {statementDay} · due {dueDays}d later
         </p>
       )}
 
       {isFD && (principal || rate || maturity) && (
-        <div className="text-[11px] text-secondary space-y-0.5">
+        <div className="text-mini text-secondary space-y-0.5">
           {(principal || rate) && (
             <p>
               {principal ? formatCurrency(principal) : ""}
@@ -132,12 +132,12 @@ function HoldingCard({ h }: { h: HoldingRead }) {
       )}
 
       <div className="flex items-center justify-between gap-2 pt-2 border-t border-divider">
-        <p className="text-[11px] text-subdued truncate">
+        <p className="text-mini text-subdued truncate">
           {h.institution ?? "—"} · {h.currency}
         </p>
         <span
           className={cn(
-            "text-[10px] font-medium shrink-0",
+            "text-micro font-medium shrink-0",
             h.is_asset ? "text-success" : "text-destructive"
           )}
         >
@@ -180,7 +180,7 @@ export function AccountsPage() {
       {isLoading ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-40 rounded-2xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
+            <div key={i} className="h-40 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
           ))}
         </div>
       ) : accountsOnly.length === 0 ? (

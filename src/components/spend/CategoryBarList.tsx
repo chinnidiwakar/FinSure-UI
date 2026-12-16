@@ -13,7 +13,7 @@ function MomChip({ current, prev }: { current: number; prev: number }) {
   return (
     <span
       className={cn(
-        "text-[10px] font-medium shrink-0",
+        "text-micro font-medium shrink-0",
         up ? "text-destructive" : "text-success"
       )}
     >
@@ -67,7 +67,7 @@ export function CategoryBarList({
                 <span className="flex items-center gap-1.5 min-w-0">
                   <span className="text-sm font-medium truncate">{cat.category}</span>
                   {hasUnconfirmed && (
-                    <span className="text-[10px] text-warning shrink-0">●</span>
+                    <span className="text-micro text-warning shrink-0">●</span>
                   )}
                 </span>
                 <span className="flex items-center gap-1.5 shrink-0">
@@ -75,7 +75,7 @@ export function CategoryBarList({
                   <span className="text-sm font-semibold tabular-nums" data-privacy>
                     {formatCurrency(amount)}
                   </span>
-                  <span className="text-[11px] text-subdued w-8 text-right">
+                  <span className="text-mini text-subdued w-8 text-right">
                     {cat.pct.toFixed(0)}%
                   </span>
                 </span>

@@ -226,17 +226,17 @@ export function CashflowCard({
           <span className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 border border-dashed border-border-primary text-subdued">
             <CreditCard className="w-3.5 h-3.5" strokeWidth={1.8} />
           </span>
-          <span className="text-[11px] flex-1">
+          <span className="text-mini flex-1">
             {item.label} <span className="italic">(settles card balance, not additive)</span>
           </span>
-          <span className="text-[11px] tabular-nums w-24 text-right" data-privacy>
+          <span className="text-mini tabular-nums w-24 text-right" data-privacy>
             {formatCurrency(item.total)}
           </span>
         </div>
       ))}
 
       {cashflow.note && (
-        <div className="flex items-start gap-1.5 text-[11px] text-secondary bg-container-inset rounded-lg px-2.5 py-1.5">
+        <div className="flex items-start gap-1.5 text-mini text-secondary bg-container-inset rounded-lg px-2.5 py-1.5">
           <Info className="w-3 h-3 mt-0.5 shrink-0" />
           {cashflow.note}
         </div>

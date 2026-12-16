@@ -23,7 +23,7 @@ function Group({
     <div className="space-y-1">
       <div className="flex items-center gap-1.5 px-1">
         <span className="text-secondary">{icon}</span>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-secondary">
+        <p className="text-mini font-semibold uppercase tracking-[0.08em] text-secondary">
           {label}
         </p>
       </div>
@@ -50,7 +50,7 @@ function AccountRow({
         <BankBadge institution={account.institution} />
         <div className="min-w-0">
           <p className="text-sm font-medium truncate">{account.nickname}</p>
-          {masked && <p className="text-[11px] text-secondary font-mono">{masked}</p>}
+          {masked && <p className="text-mini text-secondary font-mono">{masked}</p>}
         </div>
       </div>
       <div className="text-right shrink-0">
@@ -66,18 +66,18 @@ function AccountRow({
               {formatCurrency(balance, account.currency)}
             </p>
             {account.balance_as_of && (
-              <p className="text-[10px] text-secondary">
+              <p className="text-micro text-secondary">
                 {formatDate(account.balance_as_of, "short")}
               </p>
             )}
             {lastPaid && (
-              <p className="text-[10px] text-success">
+              <p className="text-micro text-success">
                 Paid {formatCurrency(lastPaid.amount)} · {formatDate(lastPaid.paid_at, "short")}
               </p>
             )}
           </>
         ) : (
-          <Link to="/settings?tab=ingest" className="text-[11px] text-info hover:underline">
+          <Link to="/settings?tab=ingest" className="text-mini text-info hover:underline">
             Upload →
           </Link>
         )}
@@ -158,14 +158,14 @@ export function NetWorthPanel() {
       <Card className="p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-divider">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+            <p className="text-mini font-medium uppercase tracking-[0.08em] text-secondary">
               Net Worth
             </p>
             <p className="text-3xl font-semibold tabular-nums mt-0.5" data-privacy>
               {formatCurrency(netWorth)}
             </p>
             {summary.net_worth_synced_at && (
-              <p className="text-[11px] text-secondary mt-0.5">
+              <p className="text-mini text-secondary mt-0.5">
                 Updated {formatDate(summary.net_worth_synced_at, "short")}
               </p>
             )}
@@ -174,12 +174,12 @@ export function NetWorthPanel() {
             {chips.map((c) =>
               c.link ? (
                 <Link key={c.label} to={c.link}>
-                  <p className="text-[11px] text-secondary">{c.label}</p>
+                  <p className="text-mini text-secondary">{c.label}</p>
                   <p className="text-sm font-semibold text-success">{formatCurrency(c.value)}</p>
                 </Link>
               ) : (
                 <div key={c.label}>
-                  <p className="text-[11px] text-secondary">{c.label}</p>
+                  <p className="text-mini text-secondary">{c.label}</p>
                   <p
                     className={cn(
                       "text-sm font-semibold",

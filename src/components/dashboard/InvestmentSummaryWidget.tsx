@@ -16,7 +16,7 @@ export function InvestmentSummaryWidget() {
   if (isLoading) {
     return (
       <CollapsibleCard title="Investments">
-        <div className="h-64 rounded-xl bg-container-inset animate-pulse" />
+        <div className="h-64 rounded-xl bg-container-inset finos-skeleton" />
       </CollapsibleCard>
     );
   }
@@ -43,7 +43,7 @@ export function InvestmentSummaryWidget() {
       <div className="space-y-5">
         <div>
           <div
-            className="text-[30px] leading-tight font-semibold tracking-tight tabular-nums"
+            className="text-display leading-tight font-semibold tracking-tight tabular-nums"
             data-privacy
           >
             {formatCurrency(portfolio.total_current)}
@@ -87,13 +87,13 @@ export function InvestmentSummaryWidget() {
               return (
                 <div
                   key={h.id}
-                  className="grid grid-cols-12 items-center px-3.5 py-2.5 text-[13px] hover:bg-container-hover transition-colors"
+                  className="grid grid-cols-12 items-center px-3.5 py-2.5 text-bodySm hover:bg-container-hover transition-colors"
                 >
                   <div className="col-span-5 flex items-center gap-2.5 min-w-0">
                     <PastelAvatar label={label} size="sm" />
                     <div className="min-w-0">
                       <div className="font-medium text-primary truncate">{label}</div>
-                      <div className="text-[11px] text-subdued truncate">
+                      <div className="text-mini text-subdued truncate">
                         {formatHoldingType(h.holding_type)}
                       </div>
                     </div>

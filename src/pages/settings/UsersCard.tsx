@@ -54,9 +54,9 @@ export function UsersCard() {
               <div className="flex items-center gap-1.5">
                 <span className="text-sm font-medium truncate">{p.name}</span>
                 {p.role === "admin" && <ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" />}
-                {!p.is_active && <Badge variant="destructive" className="text-[10px] py-0">Disabled</Badge>}
+                {!p.is_active && <Badge variant="destructive" className="text-micro py-0">Disabled</Badge>}
               </div>
-              <p className="text-[11px] text-secondary truncate">{p.email ?? "no email"}</p>
+              <p className="text-mini text-secondary truncate">{p.email ?? "no email"}</p>
             </div>
             {p.id !== user?.id && (
               <div className="flex items-center gap-1.5 shrink-0">
@@ -64,7 +64,7 @@ export function UsersCard() {
                   type="button"
                   disabled={toggleMut.isPending}
                   onClick={() => toggleMut.mutate({ id: p.id, active: !p.is_active })}
-                  className="px-3 py-1 rounded-lg text-[11px] font-medium bg-container-inset hover:bg-container-inset-hover disabled:opacity-50"
+                  className="px-3 py-1 rounded-lg text-mini font-medium bg-container-inset hover:bg-container-inset-hover disabled:opacity-50"
                 >
                   {p.is_active ? "Disable" : "Enable"}
                 </button>
@@ -76,7 +76,7 @@ export function UsersCard() {
                       purgeMut.mutate(p.id);
                     }
                   }}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                  className="px-2.5 py-1 rounded-lg text-mini font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50"
                 >
                   Clear data
                 </button>

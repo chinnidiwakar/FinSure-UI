@@ -108,7 +108,7 @@ export function BankSelect({
           <button
             type="button"
             onClick={() => commit("")}
-            className="text-[10px] text-subdued hover:text-primary shrink-0"
+            className="text-micro text-subdued hover:text-primary shrink-0"
           >
             Clear
           </button>

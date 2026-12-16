@@ -36,7 +36,7 @@ export function EmptyState({
  */
 export function ScrollHint({ className }: { className?: string }) {
   return (
-    <p className={cn("sm:hidden text-[10px] text-subdued text-right pr-1 mb-1", className)}>
+    <p className={cn("sm:hidden text-micro text-subdued text-right pr-1 mb-1", className)}>
       Swipe to see more →
     </p>
   );

@@ -197,7 +197,7 @@ export function CategorySelect({
           type="button"
           onClick={() => setOpen((o) => !o)}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold border transition-all duration-200 max-w-full finos-interactive",
+            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-mini font-semibold border transition-all duration-200 max-w-full finos-interactive",
             isUncat
               ? "bg-transparent border-dashed border-border-primary text-secondary hover:text-primary hover:bg-surface-hover"
               : "bg-container-inset border-border-secondary text-primary hover:bg-surface-hover"

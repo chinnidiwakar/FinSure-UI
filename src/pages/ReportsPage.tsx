@@ -49,20 +49,20 @@ function presetRanges() {
 function QualityBadge({ quality }: { quality: DataQuality }) {
   if (quality === "verified") {
     return (
-      <Badge variant="success" className="text-[10px]">
+      <Badge variant="success" className="text-micro">
         <CheckCircle2 className="w-2.5 h-2.5" /> verified
       </Badge>
     );
   }
   if (quality === "stale") {
     return (
-      <Badge variant="warning" className="text-[10px]">
+      <Badge variant="warning" className="text-micro">
         <Clock className="w-2.5 h-2.5" /> stale
       </Badge>
     );
   }
   return (
-    <Badge variant="neutral" className="text-[10px]">
+    <Badge variant="neutral" className="text-micro">
       <HelpCircle className="w-2.5 h-2.5" /> missing
     </Badge>
   );
@@ -147,7 +147,7 @@ export function ReportsPage() {
       ) : tab === "cashflow" ? (
         <>
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-subdued">
+            <span className="text-mini font-semibold uppercase tracking-[0.08em] text-subdued">
               Overview
             </span>
             <MonthStepper month={selectedMonth} onChange={setSelectedMonth} />
@@ -155,13 +155,13 @@ export function ReportsPage() {
 
           <InsetWell className="grid grid-cols-1 sm:grid-cols-3 gap-1">
             <InsetCard className="p-4">
-              <div className="text-[11px] font-medium text-secondary">Inflows</div>
+              <div className="text-mini font-medium text-secondary">Inflows</div>
               <div className="mt-1 text-lg leading-tight font-semibold tabular-nums text-success" data-privacy>
                 {formatCurrency(inflows)}
               </div>
             </InsetCard>
             <InsetCard className="p-4">
-              <div className="text-[11px] font-medium text-secondary">Outflows</div>
+              <div className="text-mini font-medium text-secondary">Outflows</div>
               <div
                 className="mt-1 text-lg leading-tight font-semibold tabular-nums text-destructive"
                 data-privacy
@@ -170,7 +170,7 @@ export function ReportsPage() {
               </div>
             </InsetCard>
             <InsetCard className="p-4">
-              <div className="text-[11px] font-medium text-secondary">Net cash flow</div>
+              <div className="text-mini font-medium text-secondary">Net cash flow</div>
               <div
                 className={cn(
                   "mt-1 text-lg leading-tight font-semibold tabular-nums",
@@ -230,7 +230,7 @@ export function ReportsPage() {
           </Card>
 
           {loadingRecon ? (
-            <div className="h-64 rounded-2xl bg-container-inset animate-pulse finos-skeleton" />
+            <div className="h-64 rounded-2xl bg-container-inset finos-skeleton" />
           ) : recon ? (
             <>
               {/* Residual Banner */}
@@ -314,7 +314,7 @@ export function ReportsPage() {
                     <div
                       key={row.label}
                       className={cn(
-                        "flex items-center justify-between px-4 py-2.5 text-[13px]",
+                        "flex items-center justify-between px-4 py-2.5 text-bodySm",
                         row.bold && "bg-container-inset/40 font-semibold"
                       )}
                     >
@@ -357,7 +357,7 @@ export function ReportsPage() {
                           {acc.nickname}
                         </Link>
                         {acc.institution && (
-                          <div className="text-[11px] text-subdued truncate">{acc.institution}</div>
+                          <div className="text-mini text-subdued truncate">{acc.institution}</div>
                         )}
                       </div>
                       <div className="col-span-3 text-right space-y-0.5">
@@ -398,7 +398,7 @@ export function ReportsPage() {
                           <div className="font-medium text-primary truncate">
                             {st.description_raw}
                           </div>
-                          <div className="text-[11px] text-subdued">
+                          <div className="text-mini text-subdued">
                             {formatDate(st.txn_date)} · {st.account_nickname}
                           </div>
                         </div>
@@ -517,7 +517,7 @@ function CounterpartiesPanel() {
       <Card className="p-5 space-y-3">
         <h2 className="text-sm font-medium">Counterparties ({list.length})</h2>
         {isLoading ? (
-          <div className="h-32 rounded-xl bg-container-inset animate-pulse" />
+          <div className="h-32 rounded-xl bg-container-inset finos-skeleton" />
         ) : list.length === 0 ? (
           <div className="py-8 text-center text-xs text-secondary bg-container-inset rounded-xl">
             No counterparties yet. Tag a transaction as &ldquo;Not my money&rdquo; or add one above.
@@ -540,7 +540,7 @@ function CounterpartiesPanel() {
               >
                 <div className="col-span-5 min-w-0">
                   <div className="font-medium text-primary truncate">{c.name}</div>
-                  <div className="text-[11px] text-subdued">
+                  <div className="text-mini text-subdued">
                     {c.relationship ? `${c.relationship} · ` : ""}
                     {c.txn_count} txn{c.txn_count === 1 ? "" : "s"}
                   </div>

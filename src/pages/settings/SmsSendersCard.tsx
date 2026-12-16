@@ -120,7 +120,7 @@ export function SmsSendersCard() {
                 <button
                   type="button"
                   onClick={() => deleteMut.mutate(r.id)}
-                  className="p-1 rounded text-secondary hover:text-destructive"
+                  className="p-1 rounded-md text-secondary hover:text-destructive"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

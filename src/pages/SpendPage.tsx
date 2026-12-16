@@ -64,8 +64,8 @@ export function SpendPage() {
 
       {isLoading || !summary ? (
         <div className="space-y-4">
-          <div className="h-24 rounded-2xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
-          <div className="h-48 rounded-2xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
+          <div className="h-24 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
+          <div className="h-48 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
         </div>
       ) : (
         <>
@@ -95,7 +95,7 @@ export function SpendPage() {
               <div className="flex items-baseline justify-between gap-2 mb-1">
                 <h2 className="text-sm font-medium">Cumulative Spend</h2>
                 {(summary.prev_daily_spend?.length ?? 0) > 0 && (
-                  <span className="text-[11px] text-secondary">dashed = last month</span>
+                  <span className="text-mini text-secondary">dashed = last month</span>
                 )}
               </div>
               <DailyBurnChart

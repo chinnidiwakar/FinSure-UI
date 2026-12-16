@@ -22,7 +22,7 @@ function DeltaBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-0.5 text-[11px] font-medium",
+        "inline-flex items-center gap-0.5 text-mini font-medium",
         good ? "text-success" : "text-destructive"
       )}
     >
@@ -68,7 +68,7 @@ export function SpendKpis({
     <InsetWell className="grid grid-cols-2 lg:grid-cols-4 gap-1">
       <InsetCard className="p-4">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium text-secondary">Total Spend</span>
+          <span className="text-mini font-medium text-secondary">Total Spend</span>
           <TrendingDown className="w-3.5 h-3.5 text-destructive" />
         </div>
         <div className="money mt-1 text-lg leading-tight font-semibold text-destructive" data-privacy>
@@ -77,7 +77,7 @@ export function SpendKpis({
         <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
           <DeltaBadge current={spend} prev={toNumber(summary.prev_total_spend)} />
           {(summary.provisional_count ?? 0) > 0 && (
-            <span className="text-[10px] text-warning">
+            <span className="text-micro text-warning">
               {summary.provisional_count} provisional
             </span>
           )}
@@ -86,7 +86,7 @@ export function SpendKpis({
 
       <InsetCard className="p-4">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium text-secondary">Total Income</span>
+          <span className="text-mini font-medium text-secondary">Total Income</span>
           <TrendingUp className="w-3.5 h-3.5 text-success" />
         </div>
         <div className="money mt-1 text-lg leading-tight font-semibold text-success" data-privacy>
@@ -103,7 +103,7 @@ export function SpendKpis({
 
       <InsetCard className="p-4">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium text-secondary">Net Saved</span>
+          <span className="text-mini font-medium text-secondary">Net Saved</span>
           <Minus className="w-3.5 h-3.5 text-subdued" />
         </div>
         <div
@@ -116,28 +116,28 @@ export function SpendKpis({
           {formatCurrency(net, "INR", { showSign: net > 0 })}
         </div>
         {rate !== null ? (
-          <p className="mt-0.5 text-[11px] text-secondary">
+          <p className="mt-0.5 text-mini text-secondary">
             {rate >= 0 ? `${rate}% savings rate` : `${Math.abs(rate)}% overspend`}
           </p>
         ) : (
-          <p className="mt-0.5 text-[11px] text-subdued">No income recorded yet</p>
+          <p className="mt-0.5 text-mini text-subdued">No income recorded yet</p>
         )}
       </InsetCard>
 
       {!isCurrentMonth ? (
         <InsetCard className="p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-secondary">Final Spend</span>
+            <span className="text-mini font-medium text-secondary">Final Spend</span>
             <TrendingDown className="w-3.5 h-3.5 text-subdued" />
           </div>
           <div className="money mt-1 text-lg leading-tight font-semibold" data-privacy>
             {formatCurrency(spend)}
           </div>
-          <p className="mt-0.5 text-[11px] text-secondary">month closed</p>
+          <p className="mt-0.5 text-mini text-secondary">month closed</p>
         </InsetCard>
       ) : pace === null ? (
         <InsetCard className="p-4">
-          <span className="text-[11px] font-medium text-secondary">To Review</span>
+          <span className="text-mini font-medium text-secondary">To Review</span>
           <div
             className={cn(
               "money mt-1 text-lg leading-tight font-semibold",
@@ -146,18 +146,18 @@ export function SpendKpis({
           >
             {reviewCount}
           </div>
-          <p className="mt-0.5 text-[11px] text-secondary">transactions</p>
+          <p className="mt-0.5 text-mini text-secondary">transactions</p>
         </InsetCard>
       ) : (
         <InsetCard className="p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-secondary">Pace Estimate</span>
+            <span className="text-mini font-medium text-secondary">Pace Estimate</span>
             <TrendingDown className="w-3.5 h-3.5 text-subdued" />
           </div>
           <div className="money mt-1 text-lg leading-tight font-semibold" data-privacy>
             {formatCurrency(pace)}
           </div>
-          <p className="mt-0.5 text-[11px] text-secondary">projected month-end</p>
+          <p className="mt-0.5 text-mini text-secondary">projected month-end</p>
         </InsetCard>
       )}
     </InsetWell>

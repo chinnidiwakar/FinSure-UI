@@ -71,7 +71,7 @@ function UnsupportedCard({ items }: { items: UnsupportedSender[] }) {
       <div className="overflow-x-auto">
         <table className="w-full text-left">
           <thead>
-            <tr className="text-[10px] uppercase tracking-wider text-secondary border-b border-divider">
+            <tr className="text-micro uppercase tracking-[0.08em] text-secondary border-b border-divider">
               <th className="pb-1.5 pr-3 font-medium">Channel</th>
               <th className="pb-1.5 pr-3 font-medium">Sender</th>
               <th className="pb-1.5 pr-3 font-medium text-right">Count</th>
@@ -93,7 +93,7 @@ function UnsupportedCard({ items }: { items: UnsupportedSender[] }) {
                 <td className="py-2 pr-3 text-xs font-mono break-all">
                   {s.sender}
                   {s.parser_candidate && (
-                    <span className="ml-2 inline-block px-1.5 py-0.5 rounded bg-warning/15 text-warning text-[10px] font-semibold">
+                    <span className="ml-2 inline-block px-1.5 py-0.5 rounded-md bg-warning/15 text-warning text-micro font-semibold">
                       {CLASSIFICATION_LABEL[s.classification] ?? s.classification}
                     </span>
                   )}
@@ -159,7 +159,7 @@ function ActivityRow({ event }: { event: IngestEvent }) {
               <p className="text-xs text-destructive">Error: {event.error}</p>
             )}
             {event.raw_body ? (
-              <pre className="text-[11px] bg-container border border-border-subdued rounded-lg p-2.5 whitespace-pre-wrap break-words font-mono max-h-56 overflow-y-auto">
+              <pre className="text-mini bg-container border border-border-subdued rounded-lg p-2.5 whitespace-pre-wrap break-words font-mono max-h-56 overflow-y-auto">
                 {event.raw_body}
               </pre>
             ) : (
@@ -246,10 +246,10 @@ export function ActivityPage() {
           { label: "Email", value: emailCt },
         ].map(({ label, value, count }) => (
           <Card key={label} className="p-4">
-            <div className="text-[11px] font-medium text-secondary">{label}</div>
-            <div className="mt-1 text-[22px] leading-tight font-semibold tabular-nums">{value}</div>
+            <div className="text-mini font-medium text-secondary">{label}</div>
+            <div className="mt-1 text-figure leading-tight font-semibold tabular-nums">{value}</div>
             {count !== undefined && count > 0 && (
-              <div className="text-[10px] text-destructive mt-0.5">{count} failed</div>
+              <div className="text-micro text-destructive mt-0.5">{count} failed</div>
             )}
           </Card>
         ))}
@@ -290,7 +290,7 @@ export function ActivityPage() {
         {isLoading ? (
           <div className="space-y-2">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-9 rounded-lg bg-container-inset animate-pulse" />
+              <div key={i} className="h-9 rounded-lg bg-container-inset finos-skeleton" />
             ))}
           </div>
         ) : events.length === 0 ? (
@@ -303,7 +303,7 @@ export function ActivityPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="text-[10px] uppercase tracking-wider text-secondary border-b border-divider">
+                  <tr className="text-micro uppercase tracking-[0.08em] text-secondary border-b border-divider">
                     <th className="pb-1.5 pr-3 font-medium">Received</th>
                     <th className="pb-1.5 pr-3 font-medium">Channel</th>
                     <th className="pb-1.5 pr-3 font-medium">Sender</th>

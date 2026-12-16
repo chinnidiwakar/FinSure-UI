@@ -118,11 +118,11 @@ export function SureWellTable({
       )}
     >
       {header && (
-        <div className="px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-subdued">
+        <div className="px-3.5 py-2 text-micro font-semibold uppercase tracking-[0.08em] text-subdued">
           {header}
         </div>
       )}
-      <div className="bg-container rounded-[11px] border border-border-subdued divide-y divide-divider overflow-hidden">
+      <div className="bg-container rounded-xl border border-border-subdued divide-y divide-divider overflow-hidden">
         {children}
       </div>
     </div>
@@ -162,7 +162,7 @@ export function PastelAvatar({
     <div
       className={cn(
         "rounded-full flex items-center justify-center font-semibold shrink-0",
-        size === "sm" ? "w-6 h-6 text-[10px]" : "w-7 h-7 text-[11px]",
+        size === "sm" ? "w-6 h-6 text-micro" : "w-7 h-7 text-mini",
         className
       )}
       style={{ backgroundColor: `${color}24`, color }}
@@ -223,7 +223,7 @@ export function InstitutionAvatar({
       <div
         className={cn(
           "rounded-full text-white flex items-center justify-center font-bold tracking-tight shrink-0",
-          size === "lg" ? "w-9 h-9 text-[10px]" : size === "md" ? "w-7 h-7 text-[9px]" : "w-6 h-6 text-[8px]",
+          size === "lg" ? "w-9 h-9 text-micro" : size === "md" ? "w-7 h-7 text-micro" : "w-6 h-6 text-micro",
           bank.color,
           className
         )}

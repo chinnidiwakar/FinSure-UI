@@ -110,7 +110,7 @@ function BillRow({
             bill.biller
           )}
         </div>
-        <div className="text-[11px] text-secondary space-y-0.5">
+        <div className="text-mini text-secondary space-y-0.5">
           <div>
             {bill.statement_period ? `${bill.statement_period} · ` : ""}
             Due {formatDate(bill.due_date)}
@@ -138,7 +138,7 @@ function BillRow({
             {formatCurrency(bill.amount_due)}
           </div>
           {bill.min_due && (
-            <div className="text-[10px] text-secondary">
+            <div className="text-micro text-secondary">
               min {formatCurrency(bill.min_due)}
             </div>
           )}
@@ -148,7 +148,7 @@ function BillRow({
           <button
             type="button"
             onClick={() => onUndo(bill.id)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border-secondary text-secondary text-[11px] font-medium hover:text-primary hover:bg-container-hover transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border-secondary text-secondary text-mini font-medium hover:text-primary hover:bg-container-hover transition-colors"
             title="Reopen bill"
           >
             Undo
@@ -159,7 +159,7 @@ function BillRow({
             <button
               type="button"
               onClick={() => onPaid(bill.id)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border-secondary text-primary text-[11px] font-medium hover:bg-container-hover hover:border-accent/40 transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border-secondary text-primary text-mini font-medium hover:bg-container-hover hover:border-accent/40 transition-colors"
             >
               <Check className="w-3 h-3" />
               Mark paid
@@ -409,7 +409,7 @@ export function BillsPage() {
       {tab === "bills" ? (
         <div className="space-y-4">
           {loadingBills ? (
-            <div className="h-40 rounded-2xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
+            <div className="h-40 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
           ) : bills.length === 0 ? (
             <Card className="p-6">
               <EmptyState
@@ -421,29 +421,29 @@ export function BillsPage() {
             <>
               <InsetWell className="grid grid-cols-1 sm:grid-cols-3 gap-1">
                 <InsetCard className="p-4">
-                  <div className="text-[11px] font-medium text-secondary">Overdue</div>
+                  <div className="text-mini font-medium text-secondary">Overdue</div>
                   <div className="mt-1 text-lg leading-tight font-semibold tabular-nums text-destructive">
                     {overdueTotal > 0 ? formatCurrency(overdueTotal) : "—"}
                   </div>
-                  <div className="text-[10px] text-subdued mt-0.5">
+                  <div className="text-micro text-subdued mt-0.5">
                     {summary?.overdue_count ?? 0} bill{(summary?.overdue_count ?? 0) === 1 ? "" : "s"}
                   </div>
                 </InsetCard>
                 <InsetCard className="p-4">
-                  <div className="text-[11px] font-medium text-secondary">Due this week</div>
+                  <div className="text-mini font-medium text-secondary">Due this week</div>
                   <div className="mt-1 text-lg leading-tight font-semibold tabular-nums text-warning">
                     {dueSoonTotal > 0 ? formatCurrency(dueSoonTotal) : "—"}
                   </div>
-                  <div className="text-[10px] text-subdued mt-0.5">
+                  <div className="text-micro text-subdued mt-0.5">
                     {summary?.due_soon_count ?? 0} bill{(summary?.due_soon_count ?? 0) === 1 ? "" : "s"}
                   </div>
                 </InsetCard>
                 <InsetCard className="p-4">
-                  <div className="text-[11px] font-medium text-secondary">Open bills</div>
+                  <div className="text-mini font-medium text-secondary">Open bills</div>
                   <div className="mt-1 text-lg leading-tight font-semibold tabular-nums">
                     {openBills.length}
                   </div>
-                  <div className="text-[10px] text-subdued mt-0.5">Awaiting payment</div>
+                  <div className="text-micro text-subdued mt-0.5">Awaiting payment</div>
                 </InsetCard>
               </InsetWell>
 
@@ -507,7 +507,7 @@ export function BillsPage() {
       ) : (
         <div className="space-y-4">
           {loadingRecurring ? (
-            <div className="h-40 rounded-2xl bg-container shadow-border-xs animate-pulse finos-skeleton" />
+            <div className="h-40 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
           ) : (
             <>
               {(recurringData?.candidates ?? []).length > 0 && (
@@ -531,7 +531,7 @@ export function BillsPage() {
                               <Badge variant="neutral">AI: {r.suggested_category}</Badge>
                             )}
                           </div>
-                          <div className="text-[11px] text-secondary flex flex-wrap gap-1.5">
+                          <div className="text-mini text-secondary flex flex-wrap gap-1.5">
                             <span className="capitalize">{r.cadence}</span>
                             <span>· seen {r.occurrences}× / {r.months_seen}mo</span>
                             {r.amount_varies && <span className="text-warning">· varies</span>}
@@ -545,14 +545,14 @@ export function BillsPage() {
                           <button
                             type="button"
                             onClick={() => recurringMut.mutate({ id: r.id, status: "confirmed" })}
-                            className="px-2.5 py-1 rounded-md bg-primary text-inverse text-[11px] font-medium"
+                            className="px-2.5 py-1 rounded-md bg-primary text-inverse text-mini font-medium"
                           >
                             Confirm
                           </button>
                           <button
                             type="button"
                             onClick={() => recurringMut.mutate({ id: r.id, status: "rejected" })}
-                            className="px-2 py-1 rounded-md text-secondary hover:text-destructive text-[11px]"
+                            className="px-2 py-1 rounded-md text-secondary hover:text-destructive text-mini"
                           >
                             Dismiss
                           </button>
@@ -585,7 +585,7 @@ export function BillsPage() {
                               <Badge variant="neutral">auto</Badge>
                             )}
                           </div>
-                          <div className="text-[11px] text-secondary flex flex-wrap gap-1.5">
+                          <div className="text-mini text-secondary flex flex-wrap gap-1.5">
                             <span>seen {r.occurrences}× / {r.months_seen}mo</span>
                             {r.amount_varies && <span className="text-warning">· varies</span>}
                             {r.next_expected && <span>· next ~{formatDate(r.next_expected, "short")}</span>}
@@ -600,7 +600,7 @@ export function BillsPage() {
                             type="button"
                             onClick={() => recurringMut.mutate({ id: r.id, status: "dismissed" })}
                             title="Stop tracking"
-                            className="inline-flex items-center gap-1 text-[11px] text-secondary hover:text-primary"
+                            className="inline-flex items-center gap-1 text-mini text-secondary hover:text-primary"
                           >
                             <EyeOff className="w-3.5 h-3.5" /> Hide
                           </button>
@@ -692,7 +692,7 @@ export function BillsPage() {
             <button
               type="submit"
               disabled={createBillMut.isPending}
-              className="px-4 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse disabled:opacity-50"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse disabled:opacity-50"
             >
               {createBillMut.isPending ? "Saving..." : "Save bill"}
             </button>

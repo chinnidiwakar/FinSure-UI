@@ -260,19 +260,19 @@ export function TransactionsPage() {
       {/* Summary bar — same inset-well language as Spend/Portfolio */}
       <InsetWell className="grid grid-cols-1 sm:grid-cols-3 gap-1">
         <InsetCard className="p-4">
-          <div className="text-[11px] font-medium text-secondary">Total transactions</div>
+          <div className="text-mini font-medium text-secondary">Total transactions</div>
           <div className="mt-1 text-lg leading-tight font-semibold tabular-nums">
             {total.toLocaleString("en-IN")}
           </div>
         </InsetCard>
         <InsetCard className="p-4">
-          <div className="text-[11px] font-medium text-secondary">Inflows · this page</div>
+          <div className="text-mini font-medium text-secondary">Inflows · this page</div>
           <div className="mt-1 text-lg leading-tight font-semibold tabular-nums text-success" data-privacy>
             {formatCurrency(pageInflow)}
           </div>
         </InsetCard>
         <InsetCard className="p-4">
-          <div className="text-[11px] font-medium text-secondary">Outflows · this page</div>
+          <div className="text-mini font-medium text-secondary">Outflows · this page</div>
           <div className="mt-1 text-lg leading-tight font-semibold tabular-nums text-destructive" data-privacy>
             {formatCurrency(pageOutflow)}
           </div>
@@ -398,7 +398,7 @@ export function TransactionsPage() {
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-32 rounded-xl bg-container-inset animate-pulse" />
+            <div key={i} className="h-32 rounded-xl bg-container-inset finos-skeleton" />
           ))}
         </div>
       ) : dateGroups.length === 0 ? (
@@ -441,7 +441,7 @@ export function TransactionsPage() {
                   <div
                     key={txn.id}
                     onClick={() => openDrawer(txn)}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-container-hover cursor-pointer transition-colors text-[13px]"
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-container-hover cursor-pointer transition-colors text-bodySm"
                   >
                     <BrandAvatar label={merchant} size="md" />
 
@@ -450,22 +450,22 @@ export function TransactionsPage() {
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-primary truncate">{merchant}</span>
                         {txn.needs_review && (
-                          <Badge variant="warning" className="text-[10px] py-0 px-1.5">
+                          <Badge variant="warning" className="text-micro py-0 px-1.5">
                             Review
                           </Badge>
                         )}
                         {txn.is_pending && (
-                          <Badge variant="neutral" className="text-[10px] py-0 px-1.5">
+                          <Badge variant="neutral" className="text-micro py-0 px-1.5">
                             Pending
                           </Badge>
                         )}
                         {txn.nature && (
-                          <Badge variant="info" className="text-[10px] py-0 px-1.5 capitalize">
+                          <Badge variant="info" className="text-micro py-0 px-1.5 capitalize">
                             {txn.nature.replace("_", " ")}
                           </Badge>
                         )}
                       </div>
-                      <div className="flex items-center gap-1.5 text-[11px] text-subdued truncate mt-0.5">
+                      <div className="flex items-center gap-1.5 text-mini text-subdued truncate mt-0.5">
                         <BankBadge institution={accountName(txn.account_id)} size="sm" />
                         <span className="truncate">{accountName(txn.account_id)}</span>
                       </div>
@@ -486,17 +486,17 @@ export function TransactionsPage() {
                           }
                         />
                         {SIGNAL_TAGS[txn.txn_type] && (
-                          <Badge variant={SIGNAL_TAGS[txn.txn_type].variant} className="text-[9px] py-0 px-1.5">
+                          <Badge variant={SIGNAL_TAGS[txn.txn_type].variant} className="text-micro py-0 px-1.5">
                             {SIGNAL_TAGS[txn.txn_type].label}
                           </Badge>
                         )}
                         {(txn.source === "sms" || txn.source === "email") && (
-                          <Badge variant="info" className="text-[9px] py-0 px-1.5">
+                          <Badge variant="info" className="text-micro py-0 px-1.5">
                             {txn.source === "sms" ? "SMS" : "Email"}
                           </Badge>
                         )}
                         {txn.observation_count > 1 && (
-                          <Badge variant="info" className="text-[9px] py-0 px-1.5">
+                          <Badge variant="info" className="text-micro py-0 px-1.5">
                             {txn.observation_count} sources
                           </Badge>
                         )}
@@ -649,7 +649,7 @@ export function TransactionsPage() {
                   notes: notesDraft.trim() || null,
                 })
               }
-              className="px-3.5 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90 disabled:opacity-50"
+              className="px-2.5 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90 disabled:opacity-50"
             >
               {updateNotesMut.isPending ? "Saving..." : "Save note"}
             </button>
@@ -674,7 +674,7 @@ export function TransactionsPage() {
             </div>
             <div className="space-y-1">
               <span className="text-secondary">Raw Description</span>
-              <div className="p-2.5 rounded-lg bg-container-inset font-mono text-[11px] break-all">
+              <div className="p-2.5 rounded-lg bg-container-inset font-mono text-mini break-all">
                 {selectedTxn.description_raw}
               </div>
             </div>

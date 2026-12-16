@@ -46,7 +46,7 @@ export function RecentTransactionsWidget({
               <Link
                 key={txn.id}
                 to={`/transactions?search=${encodeURIComponent(merchant)}`}
-                className="grid grid-cols-12 items-center px-3.5 py-2.5 text-[13px] hover:bg-container-hover transition-colors"
+                className="grid grid-cols-12 items-center px-3.5 py-2.5 text-bodySm hover:bg-container-hover transition-colors"
               >
                 <div className="col-span-6 flex items-center gap-2.5 min-w-0">
                   <BrandAvatar label={merchant} size="sm" />
@@ -60,7 +60,7 @@ export function RecentTransactionsWidget({
                         />
                       )}
                     </div>
-                    <div className="text-[11px] text-subdued">
+                    <div className="text-mini text-subdued">
                       {formatDate(txn.txn_date, "short")}
                     </div>
                   </div>
@@ -68,7 +68,7 @@ export function RecentTransactionsWidget({
                 <div className="col-span-3 min-w-0">
                   <span className="inline-flex items-center gap-1.5 max-w-full">
                     <CategoryIcon category={cat} size="sm" />
-                    <span className="truncate text-[11px] font-medium text-secondary">{cat}</span>
+                    <span className="truncate text-mini font-medium text-secondary">{cat}</span>
                   </span>
                 </div>
                 <div

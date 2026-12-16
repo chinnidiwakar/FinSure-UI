@@ -186,7 +186,7 @@ export function Tooltip({
           role="tooltip"
           className={cn(
             "absolute left-1/2 -translate-x-1/2 z-40 w-max max-w-[240px] rounded-lg bg-container text-primary",
-            "border border-border-subdued px-2.5 py-1.5 text-[11px] leading-snug shadow-border-md finos-dropdown",
+            "border border-border-subdued px-2.5 py-1.5 text-mini leading-snug shadow-border-md finos-dropdown",
             side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5"
           )}
         >

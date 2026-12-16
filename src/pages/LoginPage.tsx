@@ -58,10 +58,10 @@ export function LoginPage() {
         <div className="flex flex-col items-center gap-4 text-center">
           <BrandMark size={56} />
           <div className="space-y-1">
-            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-primary">
+            <h1 className="text-figure font-semibold tracking-[-0.02em] text-primary">
               {mode === "signup" ? "Create your FinSure account" : "Welcome to FinSure"}
             </h1>
-            <p className="text-[13px] text-secondary">
+            <p className="text-bodySm text-secondary">
               {mode === "signup"
                 ? "Enter your invite code to join this FinOS server"
                 : "Sign in to see your complete financial picture"}
@@ -71,14 +71,14 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {error && (
-            <div className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-[12px] text-destructive">
+            <div className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-caption text-destructive">
               {error}
             </div>
           )}
 
           {mode === "signup" && (
             <label className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-medium text-secondary">Name</span>
+              <span className="text-mini font-medium text-secondary">Name</span>
               <input
                 type="text"
                 required
@@ -92,7 +92,7 @@ export function LoginPage() {
           )}
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-medium text-secondary">Email</span>
+            <span className="text-mini font-medium text-secondary">Email</span>
             <input
               type="email"
               required
@@ -106,7 +106,7 @@ export function LoginPage() {
           </label>
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-medium text-secondary">Password</span>
+            <span className="text-mini font-medium text-secondary">Password</span>
             <input
               type="password"
               required
@@ -121,7 +121,7 @@ export function LoginPage() {
 
           {mode === "signup" && (
             <label className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-medium text-secondary">Invite code</span>
+              <span className="text-mini font-medium text-secondary">Invite code</span>
               <input
                 type="text"
                 required
@@ -175,7 +175,7 @@ export function LoginPage() {
           )}
         </div>
 
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-subdued">
+        <div className="flex items-center justify-center gap-1.5 text-mini text-subdued">
           <ShieldCheck className="w-3.5 h-3.5" />
           Encrypted connection · your data never leaves your account
         </div>

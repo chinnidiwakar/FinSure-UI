@@ -135,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       </div>
                       <span
                         className={cn(
-                          "text-[10px] leading-none tracking-[0.01em]",
+                          "text-micro leading-none tracking-[0.01em]",
                           isActive ? "font-semibold" : "font-medium text-subdued group-hover:text-secondary"
                         )}
                         style={isActive ? { color: item.hue } : undefined}
@@ -208,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <PanelLeft className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-2 text-[13px] min-w-0">
+            <div className="flex items-center gap-2 text-bodySm min-w-0">
               <Link to="/" className="lg:hidden shrink-0" aria-label="FinSure home">
                 <BrandMark size={24} />
               </Link>
@@ -270,7 +270,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors duration-200",
+                  "flex flex-col items-center gap-1 px-2.5 py-1 rounded-lg text-micro font-medium transition-colors duration-200",
                   isActive ? "font-semibold" : "text-subdued hover:text-secondary"
                 )
               }
@@ -292,7 +292,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           type="button"
           onClick={() => setMobileNavOpen(true)}
           className={cn(
-            "flex flex-col items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-medium transition-colors duration-200",
+            "flex flex-col items-center gap-1 px-2.5 py-1 rounded-lg text-micro font-medium transition-colors duration-200",
             NAV_ITEMS.some(
               (item) => !MOBILE_PRIMARY.has(item.to) && location.pathname.startsWith(item.to)
             )

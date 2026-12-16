@@ -136,7 +136,7 @@ export function InsuranceDetailPage() {
   });
 
   if (isLoading) {
-    return <div className="h-64 rounded-2xl bg-container shadow-border-xs animate-pulse" />;
+    return <div className="h-64 rounded-2xl bg-container shadow-border-xs finos-skeleton" />;
   }
 
   if (!policy) {
@@ -315,7 +315,7 @@ export function InsuranceDetailPage() {
                 <div key={m.id} className="px-4 py-3 flex items-center justify-between text-xs">
                   <div>
                     <div className="font-medium">{m.person_name}</div>
-                    <div className="text-[11px] text-subdued capitalize">{m.relationship}</div>
+                    <div className="text-mini text-subdued capitalize">{m.relationship}</div>
                   </div>
                   <button
                     type="button"
@@ -368,7 +368,7 @@ export function InsuranceDetailPage() {
                 >
                   <div>
                     <div className="font-medium">Due {formatDate(pr.due_date)}</div>
-                    <div className="text-[11px] text-subdued">
+                    <div className="text-mini text-subdued">
                       {pr.paid_date ? `Paid ${formatDate(pr.paid_date)}` : pr.source}
                     </div>
                   </div>
@@ -383,7 +383,7 @@ export function InsuranceDetailPage() {
                       <button
                         type="button"
                         onClick={() => markPaidMut.mutate(pr.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-inverse text-[11px] font-medium"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-inverse text-mini font-medium"
                       >
                         <Check className="w-3 h-3" /> Mark paid
                       </button>
@@ -430,7 +430,7 @@ export function InsuranceDetailPage() {
                 >
                   <div className="min-w-0">
                     <div className="font-medium truncate">{doc.document_name}</div>
-                    <div className="text-[11px] text-subdued">
+                    <div className="text-mini text-subdued">
                       {doc.document_type.replace("_", " ")} · {formatDate(doc.uploaded_at)}
                     </div>
                   </div>
@@ -474,7 +474,7 @@ export function InsuranceDetailPage() {
                   <div className="font-medium">
                     {ev.field_name}: {ev.proposed_value ?? "—"}
                   </div>
-                  <div className="text-[11px] text-subdued">
+                  <div className="text-mini text-subdued">
                     {ev.source_type} · {ev.verification_status}
                   </div>
                 </div>

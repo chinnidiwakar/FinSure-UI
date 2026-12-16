@@ -173,7 +173,7 @@ export function InsurancePage() {
       </div>
 
       {isLoading ? (
-        <div className="h-48 rounded-2xl bg-container shadow-border-xs animate-pulse" />
+        <div className="h-48 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
       ) : policies.length === 0 ? (
         <EmptyState
           icon={<ShieldCheck className="w-6 h-6" />}
@@ -200,7 +200,7 @@ export function InsurancePage() {
             >
               <div className="col-span-4 min-w-0">
                 <div className="font-medium text-primary truncate">{p.policy_name}</div>
-                <div className="text-[11px] text-subdued truncate">
+                <div className="text-mini text-subdued truncate">
                   {p.provider}
                   {p.policy_number_masked ? ` · ${p.policy_number_masked}` : ""}
                   {p.member_count > 0 ? ` · ${p.member_count} member(s)` : ""}
@@ -219,7 +219,7 @@ export function InsurancePage() {
                   {p.premium_amount ? formatCurrency(p.premium_amount, p.currency) : "—"}
                 </div>
                 {p.next_premium_date && (
-                  <div className="text-[10px] text-subdued">
+                  <div className="text-micro text-subdued">
                     Due {formatDate(p.next_premium_date, "short")}
                   </div>
                 )}

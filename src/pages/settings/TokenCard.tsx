@@ -46,13 +46,13 @@ export function TokenCard({
       </div>
 
       {endpoint && (
-        <div className="rounded-lg bg-container-inset px-3 py-2 text-[11px] font-mono text-secondary break-all">
+        <div className="rounded-lg bg-container-inset px-3 py-2 text-mini font-mono text-secondary break-all">
           {endpoint}
         </div>
       )}
 
       <div className="flex items-center gap-2">
-        <code className="flex-1 rounded-lg bg-container-inset px-3 py-2 text-[11px] font-mono break-all">
+        <code className="flex-1 rounded-lg bg-container-inset px-3 py-2 text-mini font-mono break-all">
           {reveal ? token : masked}
         </code>
         <button
@@ -74,7 +74,7 @@ export function TokenCard({
       </div>
 
       {configTemplate && (
-        <pre className="rounded-lg bg-container-inset px-3 py-2 text-[10px] font-mono overflow-x-auto whitespace-pre text-secondary">
+        <pre className="rounded-lg bg-container-inset px-3 py-2 text-micro font-mono overflow-x-auto whitespace-pre text-secondary">
           {configTemplate(reveal)}
         </pre>
       )}
@@ -85,7 +85,7 @@ export function TokenCard({
             type="button"
             onClick={onRotate}
             disabled={rotating}
-            className="text-[11px] text-secondary hover:text-primary disabled:opacity-50"
+            className="text-mini text-secondary hover:text-primary disabled:opacity-50"
           >
             {rotating ? "Regenerating…" : "Regenerate key"}
           </button>

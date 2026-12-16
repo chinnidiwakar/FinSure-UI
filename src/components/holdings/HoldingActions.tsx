@@ -183,7 +183,7 @@ export function DeleteHoldingButton({
             type="button"
             disabled={deleteMut.isPending}
             onClick={() => deleteMut.mutate()}
-            className="px-4 py-1.5 rounded-lg text-xs font-medium bg-destructive text-inverse hover:opacity-90 disabled:opacity-50"
+            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-destructive text-inverse hover:opacity-90 disabled:opacity-50"
           >
             {deleteMut.isPending ? "Deleting..." : "Delete"}
           </button>
@@ -260,7 +260,7 @@ export function UpdateBalanceButton({
             type="button"
             disabled={!value || mut.isPending}
             onClick={() => mut.mutate()}
-            className="px-4 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
+            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
           >
             {mut.isPending ? "Saving..." : "Save balance"}
           </button>

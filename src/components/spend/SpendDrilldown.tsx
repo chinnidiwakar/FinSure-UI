@@ -105,7 +105,7 @@ export function SpendDrilldown({
             <button
               type="button"
               onClick={() => setSort((s) => (s === "date" ? "amount" : "date"))}
-              className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg border border-border-secondary text-secondary hover:text-primary"
+              className="inline-flex items-center gap-1 text-mini px-2 py-1 rounded-lg border border-border-secondary text-secondary hover:text-primary"
               title={sort === "date" ? "Sort by amount" : "Sort by date"}
             >
               {sort === "date" ? (
@@ -124,7 +124,7 @@ export function SpendDrilldown({
               type="button"
               onClick={() => confirmMut.mutate()}
               disabled={confirmMut.isPending}
-              className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border border-success/30 bg-success/10 text-success font-medium hover:bg-success/15 disabled:opacity-50"
+              className="inline-flex items-center gap-1 text-mini px-2.5 py-1 rounded-lg border border-success/30 bg-success/10 text-success font-medium hover:bg-success/15 disabled:opacity-50"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               {confirmMut.isPending ? "Confirming…" : "Confirm All"}
@@ -158,7 +158,7 @@ export function SpendDrilldown({
         ) : isLoading ? (
           <div className="space-y-2 p-4">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-9 rounded-lg bg-container-inset animate-pulse" />
+              <div key={i} className="h-9 rounded-lg bg-container-inset finos-skeleton" />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -172,7 +172,7 @@ export function SpendDrilldown({
                 {meaningfulSubcats.map((s) => (
                   <span
                     key={s.label}
-                    className="inline-flex items-center gap-1 text-[11px] bg-container border border-border-subdued rounded px-2 py-0.5"
+                    className="inline-flex items-center gap-1 text-mini bg-container border border-border-subdued rounded-md px-2 py-0.5"
                   >
                     <span className="font-medium">{s.label}</span>
                     <span className="text-secondary">{formatCurrency(s.total)}</span>
