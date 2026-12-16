@@ -42,7 +42,7 @@ export function AccountSidebar({
         ? [{ id: "all", label: "All" }, { id: "pending", label: "Pending" }, { id: "paid", label: "Paid" }]
         : screen === "reports"
           ? [{ id: "all", label: "All" }, { id: "inflows", label: "Inflows" }, { id: "outflows", label: "Outflows" }]
-          : [{ id: "equities", label: "Stocks / ETFs" }, { id: "funds", label: "MF / NPS" }, { id: "metals", label: "Metals / Other" }];
+          : [{ id: "equities", label: "Equity" }, { id: "funds", label: "MF / NPS" }, { id: "metals", label: "Metals" }];
 
   const [filters, setFilters] = useState<Record<string, FilterId>>({});
   const tab = filters[screen] ?? filterOptions[0].id;
