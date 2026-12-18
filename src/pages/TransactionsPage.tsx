@@ -520,7 +520,13 @@ export function TransactionsPage() {
                     <div
                       className={cn(
                         "text-right font-medium tabular-nums whitespace-nowrap shrink-0",
-                        isInflow ? "text-success" : "text-destructive"
+                        amt === 0
+                          ? txn.fx_currency
+                            ? "text-primary"
+                            : "text-secondary"
+                          : isInflow
+                            ? "text-success"
+                            : "text-destructive"
                       )}
                       data-privacy
                     >
