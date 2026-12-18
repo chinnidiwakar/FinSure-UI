@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
-const FINOS_TARGET = process.env.VITE_FINOS_TARGET || "https://finos.chinni.uk";
+const FINOS_TARGET = process.env.VITE_FINOS_TARGET || "http://localhost:8000";
 
 export default defineConfig({
   plugins: [react()],

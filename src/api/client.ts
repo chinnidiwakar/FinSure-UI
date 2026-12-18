@@ -68,7 +68,56 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? "/api/v1";
+const DEFAULT_API_BASE = import.meta.env.VITE_API_BASE ?? "/api/v1";
+const SERVER_URL_STORAGE_KEY = "finos_server_url";
+
+/**
+ * Normalize a user-supplied FinOS server URL. Returns "" when cleared (to use
+ * the default same-origin proxy), or a normalized http(s) URL without trailing
+ * slashes; returns null when invalid.
+ */
+export function normalizeServerUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed.toString().replace(/\/+$/, "");
+  } catch {
+    return null;
+  }
+}
+
+export function getServerUrl(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(SERVER_URL_STORAGE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setServerUrl(raw: string): string {
+  const normalized = normalizeServerUrl(raw);
+  if (normalized === null) {
+    throw new Error("Enter a valid http:// or https:// server URL");
+  }
+  if (typeof window !== "undefined") {
+    if (normalized) {
+      window.localStorage.setItem(SERVER_URL_STORAGE_KEY, normalized);
+    } else {
+      window.localStorage.removeItem(SERVER_URL_STORAGE_KEY);
+    }
+  }
+  return normalized;
+}
+
+export function getApiBase(): string {
+  const custom = getServerUrl();
+  if (!custom) return DEFAULT_API_BASE;
+  if (custom.endsWith("/v1") || custom.endsWith("/api/v1")) return custom;
+  return `${custom}/v1`;
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
@@ -76,7 +125,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${getApiBase()}${path}`, {
     ...init,
     headers,
     credentials: "include",
@@ -255,7 +304,7 @@ export const finosApi = {
     to_date?: string;
     search?: string;
     needs_review?: boolean;
-  }) => `${API_BASE}/transactions/export${qs(params)}`,
+  }) => `${getApiBase()}/transactions/export${qs(params)}`,
   updateTransactionCategory: (txnId: string, user_category: string) =>
     request<TransactionRead>(`/transactions/${txnId}/category`, {
       method: "PATCH",
@@ -486,7 +535,7 @@ export const finosApi = {
     });
   },
   policyDocumentDownloadUrl: (docId: string) =>
-    `${API_BASE}/insurance/documents/${docId}/download`,
+    `${getApiBase()}/insurance/documents/${docId}/download`,
   attestPolicyDocument: (
     policyId: string,
     docId: string,

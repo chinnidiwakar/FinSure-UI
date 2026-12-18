@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ShieldCheck, Loader2 } from "lucide-react";
-import { finosApi, ApiError } from "@/api/client";
+import { ShieldCheck, Loader2, Server } from "lucide-react";
+import { finosApi, ApiError, getServerUrl, setServerUrl, normalizeServerUrl } from "@/api/client";
 import { useApp } from "@/context/AppContext";
 import { BrandMark } from "@/components/ds/BrandMark";
 
@@ -20,12 +20,20 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [inviteCode, setInviteCode] = useState("");
+  const [serverUrl, setServerUrlInput] = useState(() => getServerUrl());
+  const [showServer, setShowServer] = useState(() => Boolean(getServerUrl()));
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const normalized = normalizeServerUrl(serverUrl);
+    if (normalized === null) {
+      setError("Enter a valid http:// or https:// FinOS server URL");
+      return;
+    }
+    setServerUrl(normalized);
     setLoading(true);
     try {
       if (mode === "signup") {
@@ -136,6 +144,38 @@ export function LoginPage() {
               />
             </label>
           )}
+
+          <div className="rounded-lg border border-border-subdued bg-container/60 px-3 py-2 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-mini">
+              <span className="inline-flex items-center gap-1.5 text-secondary truncate">
+                <Server className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  {serverUrl.trim() ? serverUrl.trim() : "Server: Default (/api/v1)"}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowServer((v) => !v)}
+                className="text-info hover:underline shrink-0 font-medium"
+              >
+                {showServer ? "Hide" : "Configure"}
+              </button>
+            </div>
+            {showServer && (
+              <div className="space-y-1">
+                <input
+                  type="url"
+                  value={serverUrl}
+                  onChange={(e) => setServerUrlInput(e.target.value)}
+                  placeholder="https://your-finos-server.example.com (blank = default)"
+                  className="w-full rounded-md border border-border-secondary bg-container px-2.5 py-1.5 text-xs text-primary placeholder:text-subdued focus:outline-none focus:ring-2 focus:ring-[color:var(--color-focus-halo)]"
+                />
+                <p className="text-[11px] text-subdued">
+                  Leave blank to use the built-in proxy, or point to any FinOS server.
+                </p>
+              </div>
+            )}
+          </div>
 
           <button
             type="submit"

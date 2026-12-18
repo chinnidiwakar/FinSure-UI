@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, Trash2, Sparkles, Plug, Link2, ShieldCheck, KeyRound } from "lucide-react";
-import { finosApi } from "@/api/client";
+import { RefreshCw, Trash2, Sparkles, Plug, Link2, ShieldCheck, KeyRound, Server } from "lucide-react";
+import { finosApi, getServerUrl, setServerUrl, normalizeServerUrl } from "@/api/client";
 import { useApp } from "@/context/AppContext";
 import { Card, InsetWell, InsetCard } from "@/components/ds/Card";
 import { CategorySelect } from "@/components/ds/CategorySelect";
@@ -129,9 +129,77 @@ function GeneralTab({
         </InsetWell>
       </Card>
 
+      <ServerUrlCard />
       <ChangePasswordCard />
       <UsersCard />
     </div>
+  );
+}
+
+function ServerUrlCard() {
+  const { toast } = useToast();
+  const { refetchAuth } = useApp();
+  const queryClient = useQueryClient();
+  const [url, setUrl] = useState(() => getServerUrl());
+
+  const save = async (nextRaw: string) => {
+    const normalized = normalizeServerUrl(nextRaw);
+    if (normalized === null) {
+      toast("Enter a valid http:// or https:// server URL", "error");
+      return;
+    }
+    setServerUrl(normalized);
+    setUrl(normalized);
+    queryClient.clear();
+    await refetchAuth();
+    toast(
+      normalized ? `Connected to ${normalized}` : "Using default FinOS proxy (/api/v1)",
+      "success"
+    );
+  };
+
+  return (
+    <Card className="p-5 space-y-3 md:col-span-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Server className="w-4 h-4 text-secondary" />
+          <h2 className="text-sm font-medium">FinOS Server</h2>
+        </div>
+        {url && (
+          <button
+            type="button"
+            onClick={() => void save("")}
+            className="text-xs text-secondary hover:text-primary underline"
+          >
+            Reset to default
+          </button>
+        )}
+      </div>
+      <p className="text-xs text-secondary">
+        Point this UI at any FinOS backend instance, or leave blank to use the default same-origin proxy (<code className="font-mono">/api/v1</code>).
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save(url);
+        }}
+        className="flex flex-col sm:flex-row gap-2"
+      >
+        <Input
+          type="url"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="https://your-finos-server.example.com"
+          className="flex-1"
+        />
+        <button
+          type="submit"
+          className="px-4 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 shrink-0"
+        >
+          Save server
+        </button>
+      </form>
+    </Card>
   );
 }
 
@@ -787,7 +855,7 @@ function AccessTab() {
     onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
 
-  const apiBase = `${window.location.origin}/api`;
+  const apiBase = getServerUrl() || `${window.location.origin}/api`;
 
   return (
     <div className="space-y-4">
