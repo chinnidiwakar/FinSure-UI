@@ -96,7 +96,10 @@ export function ReportsPage() {
   useEffect(() => {
     const urlTab = searchParams.get("tab");
     if (
-      (urlTab === "networth" || urlTab === "reconciliation" || urlTab === "cashflow") &&
+      (urlTab === "networth" ||
+        urlTab === "reconciliation" ||
+        urlTab === "cashflow" ||
+        urlTab === "counterparties") &&
       urlTab !== tab
     ) {
       setTab(urlTab);

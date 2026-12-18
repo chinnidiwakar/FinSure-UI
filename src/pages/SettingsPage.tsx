@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, Trash2, Sparkles, Plug, Link2, ShieldCheck, KeyRound } from "lucide-react";
 import { finosApi } from "@/api/client";
@@ -814,9 +814,9 @@ function AccessTab() {
   }
 }`}
         footer={
-          <a href="/activity" className="text-mini text-info hover:underline">
+          <Link to="/activity" className="text-mini text-info hover:underline">
             View activity log →
-          </a>
+          </Link>
         }
       />
 

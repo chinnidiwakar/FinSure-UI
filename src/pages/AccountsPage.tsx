@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Building2 } from "lucide-react";
 import { finosApi } from "@/api/client";
 import type { HoldingRead } from "@/api/types";
@@ -149,6 +149,9 @@ function HoldingCard({ h }: { h: HoldingRead }) {
 }
 
 export function AccountsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const wantsNew = searchParams.get("new") === "1";
+
   const { data: holdings = [], isLoading } = useQuery({
     queryKey: ["holdings"],
     queryFn: () => finosApi.holdings(true),
@@ -170,7 +173,16 @@ export function AccountsPage() {
         actions={
           <>
             <ReconcileButton />
-            <AddHoldingButton />
+            <AddHoldingButton
+              defaultOpen={wantsNew}
+              onOpenChange={(open) => {
+                if (!open && wantsNew) {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete("new");
+                  setSearchParams(next, { replace: true });
+                }
+              }}
+            />
           </>
         }
       />

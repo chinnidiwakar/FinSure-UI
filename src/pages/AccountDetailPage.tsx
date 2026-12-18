@@ -9,6 +9,7 @@ import { Badge } from "@/components/ds/Badge";
 import { BankBadge } from "@/components/ds/BankBadge";
 import { Progress } from "@/components/ds/Field";
 import { EditHoldingButton, DeleteHoldingButton } from "@/components/holdings/HoldingActions";
+import { useToast } from "@/components/ds/Toast";
 import {
   creditUtilization,
   maskedAccount,
@@ -19,6 +20,7 @@ import { cn } from "@/lib/cn";
 export function AccountDetailPage() {
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const [valAmount, setValAmount] = useState("");
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
@@ -42,6 +44,7 @@ export function AccountDetailPage() {
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       setValAmount("");
     },
+    onError: (err: Error) => toast(err.message || "Could not update valuation", "error"),
   });
 
   const autoValMut = useMutation({
@@ -50,6 +53,7 @@ export function AccountDetailPage() {
       queryClient.invalidateQueries({ queryKey: ["holdings"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
+    onError: (err: Error) => toast(err.message || "Auto-valuation failed", "error"),
   });
 
   const uploadMut = useMutation({
@@ -64,6 +68,7 @@ export function AccountDetailPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (f) uploadMut.mutate(f);
+    e.target.value = "";
   };
 
   if (isLoading) {

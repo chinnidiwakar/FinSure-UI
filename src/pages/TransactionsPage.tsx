@@ -13,6 +13,7 @@ import { ConfidenceIcon } from "@/components/ds/ConfidenceIcon";
 import { Drawer } from "@/components/ds/Modal";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { TxnAmount } from "@/components/ds/TxnAmount";
+import { useToast } from "@/components/ds/Toast";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -66,6 +67,7 @@ const SIGNAL_TAGS: Record<string, { label: string; variant: "neutral" | "warning
 export function TransactionsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const [txnIdFilter, setTxnIdFilter] = useState(searchParams.get("txn_id") ?? "");
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
@@ -134,6 +136,7 @@ export function TransactionsPage() {
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       if (selectedTxn?.id === updated.id) setSelectedTxn(updated);
     },
+    onError: (err: Error) => toast(err.message || "Could not update category", "error"),
   });
 
   const updateNotesMut = useMutation({
@@ -143,6 +146,7 @@ export function TransactionsPage() {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       setSelectedTxn(updated);
     },
+    onError: (err: Error) => toast(err.message || "Could not save notes", "error"),
   });
 
   const updateNatureMut = useMutation({
@@ -169,14 +173,21 @@ export function TransactionsPage() {
       queryClient.invalidateQueries({ queryKey: ["spend"] });
       setSelectedTxn(updated);
     },
+    onError: (err: Error) => toast(err.message || "Could not update nature", "error"),
   });
 
   useEffect(() => {
     const nextTxnId = searchParams.get("txn_id") ?? "";
     const nextCategory = searchParams.get("category") ?? "";
+    const nextSearch = searchParams.get("search") ?? "";
+    const nextAccount = searchParams.get("account_id") ?? "";
+    const nextNeedsReview = searchParams.get("needs_review") === "true";
     if (nextTxnId !== txnIdFilter) setTxnIdFilter(nextTxnId);
     if (nextCategory !== categoryFilter) setCategoryFilter(nextCategory);
-    if (nextTxnId || nextCategory) setPage(1);
+    if (nextSearch !== search) setSearch(nextSearch);
+    if (nextAccount !== accountFilter) setAccountFilter(nextAccount);
+    if (nextNeedsReview !== needsReview) setNeedsReview(nextNeedsReview);
+    if (nextTxnId || nextCategory || nextSearch || nextAccount || nextNeedsReview) setPage(1);
   }, [searchParams]);
 
   // A fresh filter deep-link (e.g. from dashboard/sidebar) should widen the window
@@ -249,6 +260,8 @@ export function TransactionsPage() {
               search: search || undefined,
               account_id: accountFilter || undefined,
               needs_review: needsReview || undefined,
+              ...periodToDates(period),
+              txn_id: txnIdFilter || undefined,
             })}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-container border border-border-subdued text-primary hover:bg-container-hover transition-colors"
           >

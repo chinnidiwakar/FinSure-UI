@@ -451,6 +451,9 @@ export interface PolicyMemberCreate {
 export interface PolicyMember extends PolicyMemberCreate {
   id: string;
   policy_id: string;
+  linked_person_id?: string | null;
+  coverage_start_date?: string | null;
+  coverage_end_date?: string | null;
 }
 
 export interface PolicyDataSource {
@@ -614,6 +617,7 @@ export interface PolicyDocument {
   uploaded_at: string;
   source: string;
   verification_status: string;
+  metadata_?: Record<string, unknown> | null;
 }
 
 export interface VerificationSummary {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Pencil, Wallet, Trash2, RefreshCw } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
@@ -24,23 +24,36 @@ export function AddHoldingButton({
   initialNickname,
   initialInstitution,
   initialType,
+  defaultOpen = false,
+  onOpenChange,
 }: {
   lockedType?: string;
   label?: string;
   initialNickname?: string;
   initialInstitution?: string;
   initialType?: string;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const invalidate = useInvalidateHoldings();
   const { toast } = useToast();
+
+  useEffect(() => {
+    if (defaultOpen) setOpen(true);
+  }, [defaultOpen]);
+
+  const setOpenState = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
 
   const createMut = useMutation({
     mutationFn: (payload: HoldingPayload) => finosApi.createHolding(payload),
     onSuccess: () => {
       invalidate();
       toast("Account created", "success");
-      setOpen(false);
+      setOpenState(false);
     },
     onError: (err: Error) => toast(err.message || "Could not create account", "error"),
   });
@@ -49,7 +62,7 @@ export function AddHoldingButton({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpenState(true)}
         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90"
       >
         <Plus className="w-3.5 h-3.5" />
@@ -57,7 +70,7 @@ export function AddHoldingButton({
       </button>
       <Modal
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => setOpenState(false)}
         title={lockedType ? `Add ${label}` : "New Account"}
         subtitle="Track balances, metadata, and live valuations"
       >
@@ -73,7 +86,7 @@ export function AddHoldingButton({
                   : payload.institution,
             });
           }}
-          onCancel={() => setOpen(false)}
+          onCancel={() => setOpenState(false)}
         />
       </Modal>
     </>

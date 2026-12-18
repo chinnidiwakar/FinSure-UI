@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ShieldCheck, Loader2 } from "lucide-react";
 import { finosApi, ApiError } from "@/api/client";
@@ -12,6 +12,10 @@ export function LoginPage() {
   const [mode, setMode] = useState<"login" | "signup">(
     location.pathname === "/signup" ? "signup" : "login"
   );
+
+  useEffect(() => {
+    setMode(location.pathname === "/signup" ? "signup" : "login");
+  }, [location.pathname]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
