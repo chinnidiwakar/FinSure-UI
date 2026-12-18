@@ -3,7 +3,8 @@ import type { TransactionRead } from "@/api/types";
 import { displayMerchant, effectiveCategory } from "@/api/adapters";
 import { BrandAvatar, CollapsibleCard, SureWellTable } from "@/components/ds/Card";
 import { CategoryIcon } from "@/components/ds/CategoryIcon";
-import { formatCurrency, formatDate, toNumber } from "@/lib/format";
+import { TxnAmount } from "@/components/ds/TxnAmount";
+import { formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 export function RecentTransactionsWidget({
@@ -78,7 +79,13 @@ export function RecentTransactionsWidget({
                   )}
                   data-privacy
                 >
-                  {formatCurrency(amt, "INR", { showSign: isInflow })}
+                  <TxnAmount
+                    amount={amt}
+                    fxCurrency={txn.fx_currency}
+                    fxAmount={txn.fx_amount}
+                    fxInrAmount={txn.fx_inr_amount}
+                    showSign={isInflow}
+                  />
                 </div>
               </Link>
             );

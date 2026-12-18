@@ -6,6 +6,7 @@ import type { TransactionRead } from "@/api/types";
 import { Card, SureWellTable } from "@/components/ds/Card";
 import { CategorySelect } from "@/components/ds/CategorySelect";
 import { ConfidenceIcon } from "@/components/ds/ConfidenceIcon";
+import { TxnAmount } from "@/components/ds/TxnAmount";
 import { ScrollHint } from "@/components/ds/EmptyState";
 import { useToast } from "@/components/ds/Toast";
 import { displayMerchant, effectiveCategory } from "@/api/adapters";
@@ -220,7 +221,13 @@ export function SpendDrilldown({
                         )}
                         data-privacy
                       >
-                        {formatCurrency(amt, "INR", { showSign: amt > 0 })}
+                        <TxnAmount
+                          amount={amt}
+                          fxCurrency={t.fx_currency}
+                          fxAmount={t.fx_amount}
+                          fxInrAmount={t.fx_inr_amount}
+                          showSign={amt > 0}
+                        />
                       </span>
                     </div>
                   );

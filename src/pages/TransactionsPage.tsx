@@ -12,6 +12,7 @@ import { BankBadge } from "@/components/ds/BankBadge";
 import { ConfidenceIcon } from "@/components/ds/ConfidenceIcon";
 import { Drawer } from "@/components/ds/Modal";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { TxnAmount } from "@/components/ds/TxnAmount";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -510,7 +511,13 @@ export function TransactionsPage() {
                       )}
                       data-privacy
                     >
-                      {formatCurrency(amt, "INR", { showSign: isInflow })}
+                      <TxnAmount
+                        amount={amt}
+                        fxCurrency={txn.fx_currency}
+                        fxAmount={txn.fx_amount}
+                        fxInrAmount={txn.fx_inr_amount}
+                        showSign={isInflow}
+                      />
                     </div>
                   </div>
                 );
@@ -563,9 +570,14 @@ export function TransactionsPage() {
               )}
               data-privacy
             >
-              {formatCurrency(selectedTxn.amount, "INR", {
-                showSign: toNumber(selectedTxn.amount) > 0,
-              })}
+              <TxnAmount
+                amount={selectedTxn.amount}
+                fxCurrency={selectedTxn.fx_currency}
+                fxAmount={selectedTxn.fx_amount}
+                fxInrAmount={selectedTxn.fx_inr_amount}
+                showSign={toNumber(selectedTxn.amount) > 0}
+                className="text-2xl font-semibold tabular-nums"
+              />
             </span>
           </div>
 

@@ -8,6 +8,7 @@ import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { BrandAvatar, InstitutionAvatar } from "@/components/ds/Card";
 import { CategoryIcon } from "@/components/ds/CategoryIcon";
+import { TxnAmount } from "@/components/ds/TxnAmount";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/context/AppContext";
 
@@ -145,7 +146,15 @@ export function AccountSidebar({
                 <span className="block truncate text-caption font-medium text-primary">{displayMerchant(txn)}</span>
                 <span className="block text-mini text-subdued">{formatDate(txn.txn_date, "short")}</span>
               </span>
-              <span className={cn("money text-caption font-medium shrink-0", inflow ? "text-success" : "text-destructive")} data-privacy>{formatCurrency(txn.amount, "INR", { showSign: inflow })}</span>
+              <span className={cn("money text-caption font-medium shrink-0", inflow ? "text-success" : "text-destructive")} data-privacy>
+                <TxnAmount
+                  amount={txn.amount}
+                  fxCurrency={txn.fx_currency}
+                  fxAmount={txn.fx_amount}
+                  fxInrAmount={txn.fx_inr_amount}
+                  showSign={inflow}
+                />
+              </span>
             </Link>
           );
         }) : <Empty label="No matching transactions." />)}

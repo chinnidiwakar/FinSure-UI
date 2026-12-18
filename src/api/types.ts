@@ -43,6 +43,9 @@ export interface TransactionRead {
   txn_date: string;
   txn_time: string | null;
   amount: string;
+  fx_currency?: string | null;
+  fx_amount?: string | null;
+  fx_inr_amount?: string | null;
   txn_type: "standard" | "transfer" | "cc_payment" | "investment" | "loan_payment" | "refund" | string;
   description_raw: string;
   merchant_clean: string | null;

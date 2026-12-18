@@ -39,6 +39,20 @@ export function formatCurrency(
   }).format(num);
 }
 
+const FOREX_TAG_RE = /^\[([A-Z]{3})\s+([\d,]+(?:\.\d+)?)\]/;
+
+// Non-INR card alerts arrive with amount 0 and the original value embedded in
+// the description ("[USD 2.00] ..."), since the INR amount is only known once
+// the statement settles. Returns null when there is no such tag.
+export function parseForexTag(
+  description: string | null | undefined
+): { currency: string; amount: number } | null {
+  const m = FOREX_TAG_RE.exec(description || "");
+  if (!m) return null;
+  const amount = Number(m[2].replace(/,/g, ""));
+  return Number.isFinite(amount) ? { currency: m[1], amount } : null;
+}
+
 export function formatPercent(val: number | null | undefined, showSign = true): string {
   const num = val ?? 0;
   const sign = showSign && num > 0 ? "+" : "";
