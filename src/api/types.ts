@@ -714,6 +714,10 @@ export interface ReconcileResult {
   recovered: number;
   still_skipped: number;
   errors: number;
+  remaining?: number;
+  sms_recovered?: number;
+  sms_still_skipped?: number;
+  sms_errors?: number;
   error_details?: string[];
 }
 

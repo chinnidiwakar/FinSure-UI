@@ -124,8 +124,9 @@ export function InsuranceDetailPage() {
     onError: (err: Error) => toast(err.message || "Attest failed", "error"),
   });
 
+  const [verifyPdfPassword, setVerifyPdfPassword] = useState("");
   const verifyDocMut = useMutation({
-    mutationFn: (docId: string) => finosApi.verifyPolicyDocument(id, docId),
+    mutationFn: (docId: string) => finosApi.verifyPolicyDocument(id, docId, verifyPdfPassword),
     onSuccess: (res) => {
       setVerifyResult(res);
       toast(
@@ -466,14 +467,24 @@ export function InsuranceDetailPage() {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {doc.document_name.toLowerCase().endsWith(".pdf") && (
-                      <button
-                        type="button"
-                        disabled={verifyDocMut.isPending}
-                        onClick={() => verifyDocMut.mutate(doc.id)}
-                        className="px-2.5 py-1 rounded-md bg-primary text-inverse font-medium hover:opacity-90 disabled:opacity-50"
-                      >
-                        {verifyDocMut.isPending ? "Verifying…" : "Parse & Verify"}
-                      </button>
+                      <>
+                        <input
+                          type="password"
+                          value={verifyPdfPassword}
+                          onChange={(e) => setVerifyPdfPassword(e.target.value)}
+                          placeholder="PDF password"
+                          aria-label="PDF password for verification"
+                          className="w-28 rounded-md bg-container border border-divider px-2 py-1 text-xs text-primary placeholder:text-tertiary focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                        <button
+                          type="button"
+                          disabled={verifyDocMut.isPending}
+                          onClick={() => verifyDocMut.mutate(doc.id)}
+                          className="px-2.5 py-1 rounded-md bg-primary text-inverse font-medium hover:opacity-90 disabled:opacity-50"
+                        >
+                          {verifyDocMut.isPending ? "Verifying…" : "Parse & Verify"}
+                        </button>
+                      </>
                     )}
                     <button
                       type="button"

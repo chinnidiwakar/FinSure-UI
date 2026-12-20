@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
-import { Plus, Pencil, Wallet, Trash2, RefreshCw } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Plus, Pencil, Wallet, Trash2, RefreshCw, X } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
-import type { HoldingRead } from "@/api/types";
+import type { HoldingRead, ReconcileResult } from "@/api/types";
 import { Modal } from "@/components/ds/Modal";
 import { Input, Label } from "@/components/ds/Field";
 import { useToast } from "@/components/ds/Toast";
@@ -283,33 +283,210 @@ export function UpdateBalanceButton({
   );
 }
 
-export function ReconcileButton() {
-  const invalidate = useInvalidateHoldings();
-  const { toast } = useToast();
+interface ReconcileJobState {
+  running: boolean;
+  progress: ReconcileResult | null;
+  result: ReconcileResult | null;
+  error: string | null;
+}
 
-  const mut = useMutation({
-    mutationFn: () => finosApi.reconcileIngest(),
-    onSuccess: (res) => {
-      invalidate();
-      toast(
-        res.errors > 0
-          ? `Reconciled: ${res.recovered} recovered, ${res.still_skipped} skipped, ${res.errors} error(s)${res.error_details?.[0] ? ` — ${res.error_details[0]}` : ""}`
-          : `Reconciled: ${res.recovered} recovered, ${res.still_skipped} still skipped`,
-        res.errors > 0 ? "error" : "success"
-      );
-    },
-    onError: (err: Error) => toast(err.message || "Reconcile failed", "error"),
-  });
+let reconcileJobState: ReconcileJobState = {
+  running: false,
+  progress: null,
+  result: null,
+  error: null,
+};
+
+const reconcileListeners = new Set<() => void>();
+
+function emitReconcile() {
+  for (const listener of reconcileListeners) listener();
+}
+
+function subscribeReconcile(listener: () => void) {
+  reconcileListeners.add(listener);
+  return () => {
+    reconcileListeners.delete(listener);
+  };
+}
+
+function getReconcileSnapshot() {
+  return reconcileJobState;
+}
+
+function dismissReconcileStatus() {
+  reconcileJobState = {
+    ...reconcileJobState,
+    result: null,
+    error: null,
+  };
+  emitReconcile();
+}
+
+async function runReconcileJob(
+  onSuccess: (res: ReconcileResult) => void,
+  onError: (err: Error) => void
+) {
+  if (reconcileJobState.running) return;
+  reconcileJobState = {
+    running: true,
+    progress: null,
+    result: null,
+    error: null,
+  };
+  emitReconcile();
+
+  try {
+    const details = new Set<string>();
+    const agg: ReconcileResult = {
+      recovered: 0,
+      still_skipped: 0,
+      errors: 0,
+      remaining: 0,
+      sms_recovered: 0,
+      sms_still_skipped: 0,
+      sms_errors: 0,
+      error_details: [],
+    };
+    let offset = 0;
+    let hasMore = true;
+    while (hasMore) {
+      const res = await finosApi.reconcileIngest({
+        limit: 25,
+        offset,
+        include_sms: offset === 0,
+      });
+      agg.recovered += res.recovered;
+      agg.still_skipped += res.still_skipped;
+      agg.errors += res.errors;
+      agg.sms_recovered = (agg.sms_recovered ?? 0) + (res.sms_recovered ?? 0);
+      if (offset === 0) {
+        agg.sms_still_skipped = res.sms_still_skipped ?? 0;
+        agg.sms_errors = res.sms_errors ?? 0;
+      }
+      agg.remaining = res.remaining ?? 0;
+      for (const d of res.error_details ?? []) {
+        if (details.size < 5) details.add(d);
+      }
+      agg.error_details = Array.from(details);
+      reconcileJobState = {
+        ...reconcileJobState,
+        progress: { ...agg },
+      };
+      emitReconcile();
+      const advanced = res.recovered + res.still_skipped + res.errors;
+      offset += advanced;
+      hasMore = (res.remaining ?? 0) > 0 && advanced > 0;
+    }
+    reconcileJobState = {
+      running: false,
+      progress: null,
+      result: agg,
+      error: null,
+    };
+    emitReconcile();
+    onSuccess(agg);
+  } catch (err) {
+    const e = err instanceof Error ? err : new Error("Reconcile failed");
+    reconcileJobState = {
+      running: false,
+      progress: null,
+      result: null,
+      error: e.message || "Reconcile failed",
+    };
+    emitReconcile();
+    onError(e);
+  }
+}
+
+export function ReconcileButton() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const { running, progress, result, error } = useSyncExternalStore(
+    subscribeReconcile,
+    getReconcileSnapshot,
+    getReconcileSnapshot
+  );
+
+  function handleClick() {
+    void runReconcileJob(
+      (res) => {
+        qc.invalidateQueries({ queryKey: ["holdings"] });
+        qc.invalidateQueries({ queryKey: ["dashboard"] });
+        qc.invalidateQueries({ queryKey: ["investments"] });
+        qc.invalidateQueries({ queryKey: ["transactions"] });
+        qc.invalidateQueries({ queryKey: ["ingest"] });
+        toast(
+          res.errors > 0
+            ? `Reconciled: ${res.recovered} recovered, ${res.still_skipped} skipped, ${res.errors} error(s)${res.error_details?.[0] ? ` — ${res.error_details[0]}` : ""}`
+            : `Reconciled: ${res.recovered} recovered (${res.sms_recovered ?? 0} SMS), ${res.still_skipped} still skipped`,
+          res.errors > 0 ? "error" : "success"
+        );
+      },
+      (err) => toast(err.message || "Reconcile failed", "error")
+    );
+  }
 
   return (
-    <button
-      type="button"
-      disabled={mut.isPending}
-      onClick={() => mut.mutate()}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-container shadow-border-xs text-primary hover:bg-container-hover disabled:opacity-50"
-    >
-      <RefreshCw className={`w-3.5 h-3.5 ${mut.isPending ? "animate-spin" : ""}`} />
-      Reconcile
-    </button>
+    <div className="flex flex-col items-end gap-1">
+      <button
+        type="button"
+        disabled={running}
+        onClick={handleClick}
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-container shadow-border-xs text-primary hover:bg-container-hover disabled:opacity-50"
+      >
+        <RefreshCw className={`w-3.5 h-3.5 ${running ? "animate-spin" : ""}`} />
+        {running
+          ? `Reconciling…${
+              progress
+                ? ` (${progress.recovered} recovered${progress.remaining ? `, ${progress.remaining} left` : ""})`
+                : ""
+            }`
+          : "Reconcile"}
+      </button>
+      {result && (
+        <div className="flex flex-col items-end gap-0.5 text-right max-w-md">
+          <div className="flex items-center gap-1.5 text-[11px] text-secondary">
+            <span>
+              Recovered {result.recovered} ({result.sms_recovered ?? 0} SMS), still skipped{" "}
+              {result.still_skipped}
+              {result.errors > 0
+                ? `, ${result.errors} error${result.errors === 1 ? "" : "s"}`
+                : ""}
+            </span>
+            <button
+              type="button"
+              onClick={dismissReconcileStatus}
+              className="text-secondary hover:text-primary"
+              aria-label="Dismiss reconcile summary"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+          {result.errors > 0 && result.error_details && result.error_details.length > 0 && (
+            <ul className="text-[11px] text-destructive space-y-0.5 max-w-md">
+              {result.error_details.map((d, i) => (
+                <li key={i} className="truncate" title={d}>
+                  {d}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {error && (
+        <div className="flex items-center gap-1.5 text-[11px] text-destructive">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={dismissReconcileStatus}
+            className="text-destructive/80 hover:text-destructive"
+            aria-label="Dismiss reconcile error"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

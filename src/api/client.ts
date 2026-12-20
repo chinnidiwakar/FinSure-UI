@@ -576,15 +576,16 @@ export const finosApi = {
       `/insurance/policies/${policyId}/documents/${docId}/attest`,
       { method: "POST", body: JSON.stringify(body ?? {}) }
     ),
-  parseInsurancePreview: (file: File) => {
+  parseInsurancePreview: (file: File, password?: string) => {
     const fd = new FormData();
     fd.append("file", file);
+    if (password?.trim()) fd.append("password", password.trim());
     return request<Record<string, unknown>>("/insurance/parse-preview", {
       method: "POST",
       body: fd,
     });
   },
-  verifyPolicyDocument: (policyId: string, docId: string) =>
+  verifyPolicyDocument: (policyId: string, docId: string, password?: string) =>
     request<{
       extracted: Record<string, unknown>;
       matches: { field: string; policy_value: string; doc_value: string }[];
@@ -592,6 +593,7 @@ export const finosApi = {
       missing_on_policy: { field: string; doc_value: string }[];
     }>(`/insurance/policies/${policyId}/documents/${docId}/verify`, {
       method: "POST",
+      body: JSON.stringify({ password: password?.trim() || null }),
     }),
   insuranceVerificationSummary: () =>
     request<VerificationSummary>("/insurance/verification/summary"),
@@ -621,11 +623,32 @@ export const finosApi = {
       method: "POST",
       body: JSON.stringify({ bank, last4 }),
     }),
-  reconcileIngest: (last4?: string) =>
-    request<ReconcileResult>("/ingest/reconcile", {
+  reconcileIngest: (
+    opts?:
+      | string
+      | {
+          last4?: string;
+          limit?: number;
+          offset?: number;
+          days?: number;
+          include_sms?: boolean;
+        }
+  ) => {
+    const body =
+      typeof opts === "string"
+        ? { last4: opts }
+        : {
+            last4: opts?.last4 ?? null,
+            limit: opts?.limit ?? 25,
+            offset: opts?.offset ?? 0,
+            ...(opts?.days != null ? { days: opts.days } : {}),
+            include_sms: opts?.include_sms ?? true,
+          };
+    return request<ReconcileResult>("/ingest/reconcile", {
       method: "POST",
-      body: JSON.stringify({ last4: last4 ?? null }),
-    }),
+      body: JSON.stringify(body),
+    });
+  },
   smsStatus: () => request<SMSStatus>("/ingest/sms/status"),
   smsToken: () => request<{ token: string }>("/ingest/sms/token"),
   rotateSmsToken: () =>

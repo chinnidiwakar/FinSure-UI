@@ -70,6 +70,7 @@ export function InsurancePage() {
   });
   const [planName, setPlanName] = useState("");
   const [planNumber, setPlanNumber] = useState("");
+  const [pdfPassword, setPdfPassword] = useState("");
 
   const { data: dashboard } = useQuery({
     queryKey: ["insurance", "dashboard"],
@@ -124,7 +125,7 @@ export function InsurancePage() {
   });
 
   const parsePdfMut = useMutation({
-    mutationFn: (file: File) => finosApi.parseInsurancePreview(file),
+    mutationFn: (file: File) => finosApi.parseInsurancePreview(file, pdfPassword),
     onSuccess: (parsed) => {
       const cat =
         parsed.policy_category === "life" || parsed.policy_category === "other"
@@ -316,23 +317,32 @@ export function InsurancePage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-              <div className="flex items-center justify-between gap-2 rounded-lg bg-container-inset px-3 py-2">
-                <span className="text-mini text-secondary">
-                  Have a policy PDF (e.g. HDFC ERGO Optima Restore)?
-                </span>
-                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary text-inverse font-medium cursor-pointer shrink-0">
-                  {parsePdfMut.isPending ? "Reading…" : "Auto-fill from PDF"}
-                  <input
-                    type="file"
-                    accept=".pdf"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) parsePdfMut.mutate(f);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
+              <div className="flex flex-col gap-2 rounded-lg bg-container-inset px-3 py-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-mini text-secondary">
+                    Have a policy or receipt PDF (HDFC ERGO, LIC)?
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary text-inverse font-medium cursor-pointer shrink-0">
+                    {parsePdfMut.isPending ? "Reading…" : "Auto-fill from PDF"}
+                    <input
+                      type="file"
+                      accept=".pdf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) parsePdfMut.mutate(f);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                <input
+                  type="password"
+                  value={pdfPassword}
+                  onChange={(e) => setPdfPassword(e.target.value)}
+                  placeholder="Optional PDF password (e.g. PolicyNo+DDMM for LIC)"
+                  className="w-full rounded-md bg-container border border-divider px-2.5 py-1.5 text-xs text-primary placeholder:text-tertiary focus:outline-none focus:ring-1 focus:ring-primary"
+                />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
