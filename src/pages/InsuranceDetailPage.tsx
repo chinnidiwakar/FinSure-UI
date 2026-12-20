@@ -556,49 +556,150 @@ export function InsuranceDetailPage() {
         </div>
       )}
 
-      {tab === "verification" && (
-        <SureWellTable>
-          {policy.verification_events.length === 0 ? (
-            <div className="py-8 text-center text-xs text-secondary">
-              No verification events recorded.
-            </div>
-          ) : (
-            policy.verification_events.map((ev) => (
-              <div
-                key={ev.id}
-                className="px-4 py-3 flex items-center justify-between gap-3 text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="font-medium">
-                    {ev.field_name}: {ev.proposed_value ?? "—"}
-                  </div>
-                  <div className="text-mini text-subdued">
-                    {ev.source_type} · {ev.verification_status}
-                  </div>
+      {tab === "verification" && (() => {
+        const MONEY_FIELDS = new Set(["sum_assured", "premium_amount", "min_due"]);
+        const DATE_FIELDS = new Set(["next_premium_date", "commencement_date", "expiry_date", "maturity_date"]);
+        const labelFor = (f: string) =>
+          f.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+        const normVal = (f: string, v: string | null | undefined) => {
+          if (!v) return "";
+          const s = v.trim();
+          if (MONEY_FIELDS.has(f)) {
+            const n = Number(s.replace(/,/g, ""));
+            return Number.isFinite(n) ? n.toFixed(2) : s.toLowerCase();
+          }
+          return s.toLowerCase();
+        };
+        const displayVal = (f: string, v: string | null | undefined) => {
+          if (!v) return "—";
+          if (MONEY_FIELDS.has(f)) {
+            const n = Number(v.replace(/,/g, ""));
+            return Number.isFinite(n) ? formatCurrency(n) : v;
+          }
+          if (DATE_FIELDS.has(f)) {
+            return formatDate(v);
+          }
+          return v.replace(/_/g, " ");
+        };
+
+        const byField = new Map<string, typeof policy.verification_events>();
+        for (const ev of policy.verification_events) {
+          const list = byField.get(ev.field_name) ?? [];
+          list.push(ev);
+          byField.set(ev.field_name, list);
+        }
+        const rows = Array.from(byField.entries()).sort(([a], [b]) => a.localeCompare(b));
+
+        return (
+          <div className="space-y-4">
+            <SureWellTable>
+              {rows.length === 0 ? (
+                <div className="py-8 text-center text-xs text-secondary">
+                  No verification records yet. Upload a policy PDF and click Parse &amp; Verify.
                 </div>
-                {ev.verification_status === "pending" && (
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => confirmEventMut.mutate(ev.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-inverse font-medium"
+              ) : (
+                rows.map(([field, events]) => {
+                  const docEv = events.find(
+                    (e) => e.source_type === "official_document" || e.verification_status === "verified"
+                  );
+                  const manualEv = events.find((e) => e.source_type === "manual_entry");
+                  const pendingEv = events.find(
+                    (e) => e.verification_status === "pending" && e.source_type !== "manual_entry"
+                  );
+                  const hasConflict =
+                    docEv != null &&
+                    manualEv != null &&
+                    normVal(field, docEv.proposed_value) !== normVal(field, manualEv.proposed_value);
+                  const isVerified = docEv != null && !hasConflict;
+                  const primaryVal = docEv?.proposed_value ?? manualEv?.proposed_value ?? events[0]?.proposed_value;
+
+                  return (
+                    <div
+                      key={field}
+                      className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
                     >
-                      <Check className="w-3 h-3" /> Confirm
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => rejectEventMut.mutate(ev.id)}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-destructive hover:bg-destructive/10"
-                    >
-                      <X className="w-3 h-3" /> Reject
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </SureWellTable>
-      )}
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-secondary font-medium">{labelFor(field)}</span>
+                          <Badge
+                            variant={
+                              hasConflict
+                                ? "destructive"
+                                : isVerified
+                                  ? "success"
+                                  : "neutral"
+                            }
+                          >
+                            {hasConflict
+                              ? "Conflict"
+                              : isVerified
+                                ? "Verified by document"
+                                : "Manual only"}
+                          </Badge>
+                        </div>
+                        {hasConflict ? (
+                          <div className="flex flex-wrap items-center gap-2 text-mini">
+                            <span className="text-destructive line-through font-mono">
+                              Manual: {displayVal(field, manualEv?.proposed_value)}
+                            </span>
+                            <span className="text-subdued">→</span>
+                            <span className="text-success font-mono font-medium">
+                              Document: {displayVal(field, docEv?.proposed_value)}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="text-sm font-semibold text-primary tabular-nums">
+                            {displayVal(field, primaryVal)}
+                          </div>
+                        )}
+                      </div>
+
+                      {pendingEv && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => confirmEventMut.mutate(pendingEv.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-inverse font-medium"
+                          >
+                            <Check className="w-3 h-3" /> Use document
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => rejectEventMut.mutate(pendingEv.id)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-destructive hover:bg-destructive/10"
+                          >
+                            <X className="w-3 h-3" /> Keep manual
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </SureWellTable>
+
+            {policy.verification_events.length > 0 && (
+              <details className="rounded-xl border border-divider bg-container/40 px-4 py-2.5 text-xs">
+                <summary className="cursor-pointer text-mini font-medium text-secondary hover:text-primary">
+                  Raw verification history ({policy.verification_events.length})
+                </summary>
+                <div className="mt-2 divide-y divide-divider">
+                  {policy.verification_events.map((ev) => (
+                    <div key={ev.id} className="py-2 flex items-center justify-between gap-2 text-mini">
+                      <span className="text-secondary">
+                        {labelFor(ev.field_name)}: <span className="font-mono text-primary">{ev.proposed_value ?? "—"}</span>
+                      </span>
+                      <span className="text-subdued">
+                        {ev.source_type} · {ev.verification_status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }

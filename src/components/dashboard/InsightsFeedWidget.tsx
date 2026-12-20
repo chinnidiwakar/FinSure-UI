@@ -75,7 +75,7 @@ export function InsightsFeedWidget({ month }: { month: string }) {
               </div>
               <div className="min-w-0">
                 <div className="text-bodySm font-medium text-primary truncate">
-                  {needsReviewCount} transactions need category review
+                  {needsReviewCount} transaction{needsReviewCount === 1 ? " needs" : "s need"} category review
                 </div>
                 <div className="text-xs text-secondary truncate">
                   For {formatMonthKey(month)}
