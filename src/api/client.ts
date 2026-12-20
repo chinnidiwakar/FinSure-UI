@@ -315,6 +315,10 @@ export const finosApi = {
       method: "PATCH",
       body: JSON.stringify({ notes }),
     }),
+  deleteTransaction: (txnId: string) =>
+    request<{ deleted: number }>(`/transactions/${txnId}`, {
+      method: "DELETE",
+    }),
   updateTransactionNature: (
     txnId: string,
     body: {

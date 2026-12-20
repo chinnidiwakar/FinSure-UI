@@ -712,6 +712,7 @@ export interface ReconcileResult {
   recovered: number;
   still_skipped: number;
   errors: number;
+  error_details?: string[];
 }
 
 export interface SmsSenderRule {

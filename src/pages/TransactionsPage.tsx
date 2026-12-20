@@ -176,6 +176,19 @@ export function TransactionsPage() {
     onError: (err: Error) => toast(err.message || "Could not update nature", "error"),
   });
 
+  const deleteTxnMut = useMutation({
+    mutationFn: (id: string) => finosApi.deleteTransaction(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["holdings"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["spend"] });
+      setSelectedTxn(null);
+      toast("Transaction deleted", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not delete transaction", "error"),
+  });
+
   useEffect(() => {
     const nextTxnId = searchParams.get("txn_id") ?? "";
     const nextCategory = searchParams.get("category") ?? "";
@@ -709,6 +722,22 @@ export function TransactionsPage() {
                 {selectedTxn.description_raw}
               </div>
             </div>
+            {selectedTxn.source === "manual" && (
+              <div className="pt-3 border-t border-divider">
+                <button
+                  type="button"
+                  disabled={deleteTxnMut.isPending}
+                  onClick={() => {
+                    if (window.confirm("Delete this manual transaction? Paired transfer legs will also be removed.")) {
+                      deleteTxnMut.mutate(selectedTxn.id);
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded-lg border border-destructive/30 text-destructive text-xs font-medium hover:bg-destructive/10 disabled:opacity-50 transition-colors"
+                >
+                  {deleteTxnMut.isPending ? "Deleting..." : "Delete manual transaction"}
+                </button>
+              </div>
+            )}
           </div>
         </Drawer>
       )}

@@ -381,6 +381,14 @@ export function BillsPage() {
       }),
     [bills]
   );
+  const dueSoonOrCurrentBills = useMemo(
+    () => openBills.filter((b) => b.days_until_due <= 60),
+    [openBills]
+  );
+  const laterBills = useMemo(
+    () => openBills.filter((b) => b.days_until_due > 60),
+    [openBills]
+  );
   const overdueCount = openBills.filter((b) => b.display_status === "overdue").length;
 
   const historical = useMemo(() => bills.filter((b) => b.status !== "open"), [bills]);
@@ -399,7 +407,7 @@ export function BillsPage() {
   );
 
   return (
-    <div className="space-y-6 max-w-3xl finos-page-enter">
+    <div className="space-y-6 w-full finos-page-enter">
       <PageHeader
         title="Bills & Reminders"
         description={
@@ -486,7 +494,7 @@ export function BillsPage() {
                 </InsetCard>
               </InsetWell>
 
-              {openBills.length > 0 ? (
+              {dueSoonOrCurrentBills.length > 0 ? (
                 <Card className="p-0 overflow-hidden">
                   <div className="flex items-center gap-2 px-4 py-3 border-b border-divider">
                     <AlertTriangle
@@ -495,7 +503,7 @@ export function BillsPage() {
                         overdueCount > 0 ? "text-destructive" : "text-subdued"
                       )}
                     />
-                    <span className="text-sm font-medium">Due ({openBills.length})</span>
+                    <span className="text-sm font-medium">Due ({dueSoonOrCurrentBills.length})</span>
                     {overdueCount > 0 && (
                       <Badge variant="destructive" className="ml-auto">
                         {overdueCount} overdue
@@ -503,7 +511,7 @@ export function BillsPage() {
                     )}
                   </div>
                   <div className="divide-y divide-divider">
-                    {openBills.map((b) => (
+                    {dueSoonOrCurrentBills.map((b) => (
                       <BillRow
                         key={b.id}
                         bill={b}
@@ -518,8 +526,23 @@ export function BillsPage() {
               ) : (
                 <Card className="p-6 flex items-center justify-center gap-2 text-sm text-secondary">
                   <CheckCircle2 className="w-4 h-4 text-success" />
-                  All caught up — nothing due right now.
+                  All caught up — nothing due in the next 60 days.
                 </Card>
+              )}
+
+              {laterBills.length > 0 && (
+                <CategorySection label="Upcoming later" count={laterBills.length}>
+                  {laterBills.map((b) => (
+                    <BillRow
+                      key={b.id}
+                      bill={b}
+                      onPaid={(id) => billStatusMut.mutate({ id, status: "paid" })}
+                      onDismiss={(id) => billStatusMut.mutate({ id, status: "dismissed" })}
+                      onUndo={(id) => billStatusMut.mutate({ id, status: "open" })}
+                      onReclassify={(id, cat) => billReclassifyMut.mutate({ id, category: cat })}
+                    />
+                  ))}
+                </CategorySection>
               )}
             </>
           )}

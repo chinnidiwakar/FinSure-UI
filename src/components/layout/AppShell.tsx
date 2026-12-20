@@ -189,10 +189,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div >
       )}
 
-      {/* Main Content Area (Sure uses clean white/dark container canvas for main) */}
-      <div className="flex-1 min-w-0 flex flex-col bg-container pb-16 lg:pb-0">
+      {/* Main Content Area — unified AMOLED canvas matching sidebar */}
+      <div className="flex-1 min-w-0 flex flex-col bg-surface pb-16 lg:pb-0">
         {/* Sticky Top Bar */}
-        <header className="sticky top-0 z-20 bg-container/90 backdrop-blur border-b border-divider px-4 lg:px-10 py-3 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 bg-surface/90 backdrop-blur border-b border-divider px-4 sm:px-6 lg:px-10 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -254,7 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 px-4 lg:px-10 py-7 max-w-[1200px] w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-6 lg:px-10 py-7 max-w-[1600px] w-full mx-auto">
           {children}
         </main>
       </div >

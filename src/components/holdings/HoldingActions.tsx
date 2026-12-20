@@ -292,8 +292,10 @@ export function ReconcileButton() {
     onSuccess: (res) => {
       invalidate();
       toast(
-        `Reconciled: ${res.recovered} recovered, ${res.still_skipped} still skipped`,
-        "success"
+        res.errors > 0
+          ? `Reconciled: ${res.recovered} recovered, ${res.still_skipped} skipped, ${res.errors} error(s)${res.error_details?.[0] ? ` — ${res.error_details[0]}` : ""}`
+          : `Reconciled: ${res.recovered} recovered, ${res.still_skipped} still skipped`,
+        res.errors > 0 ? "error" : "success"
       );
     },
     onError: (err: Error) => toast(err.message || "Reconcile failed", "error"),
