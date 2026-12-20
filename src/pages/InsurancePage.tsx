@@ -23,6 +23,32 @@ function verificationBadge(status: string) {
   return <Badge variant="neutral">{status.replace("_", " ")}</Badge>;
 }
 
+const POLICY_TYPES_BY_CATEGORY: Record<
+  "health" | "life" | "other",
+  { value: string; label: string }[]
+> = {
+  health: [
+    { value: "family_floater", label: "Family Floater" },
+    { value: "individual_health", label: "Individual Health" },
+    { value: "senior_citizen", label: "Senior Citizen" },
+    { value: "top_up", label: "Top-Up" },
+    { value: "super_top_up", label: "Super Top-Up" },
+  ],
+  life: [
+    { value: "term_life", label: "Term Life" },
+    { value: "whole_life", label: "Whole Life" },
+    { value: "endowment", label: "Endowment" },
+    { value: "money_back", label: "Money Back" },
+    { value: "ulip", label: "ULIP" },
+    { value: "pension_annuity", label: "Pension / Annuity" },
+  ],
+  other: [
+    { value: "personal_accident", label: "Personal Accident" },
+    { value: "critical_illness", label: "Critical Illness" },
+    { value: "other", label: "Other" },
+  ],
+};
+
 export function InsurancePage() {
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -38,10 +64,12 @@ export function InsurancePage() {
     policy_owner: "",
     sum_assured: "",
     premium_amount: "",
-    premium_frequency: "annual",
+    premium_frequency: "yearly",
     next_premium_date: "",
     policy_status: "active",
   });
+  const [planName, setPlanName] = useState("");
+  const [planNumber, setPlanNumber] = useState("");
 
   const { data: dashboard } = useQuery({
     queryKey: ["insurance", "dashboard"],
@@ -57,18 +85,28 @@ export function InsurancePage() {
   });
 
   const createMut = useMutation({
-    mutationFn: () =>
-      finosApi.createInsurancePolicy({
+    mutationFn: () => {
+      const payload: InsurancePolicyCreate = {
         ...form,
         policy_number: form.policy_number || null,
         sum_assured: form.sum_assured ? Number(form.sum_assured) : null,
         premium_amount: form.premium_amount ? Number(form.premium_amount) : null,
         next_premium_date: form.next_premium_date || null,
-      }),
+      };
+      if (form.policy_category === "life" && (planName.trim() || planNumber.trim())) {
+        payload.life_details = {
+          plan_name: planName.trim() || null,
+          plan_number: planNumber.trim() || null,
+        };
+      }
+      return finosApi.createInsurancePolicy(payload);
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["insurance"] });
       toast("Policy created", "success");
       setShowNew(false);
+      setPlanName("");
+      setPlanNumber("");
     },
     onError: (err: Error) => toast(err.message || "Could not create policy", "error"),
   });
@@ -83,6 +121,33 @@ export function InsurancePage() {
       );
     },
     onError: (err: Error) => toast(err.message || "Reconciliation failed", "error"),
+  });
+
+  const parsePdfMut = useMutation({
+    mutationFn: (file: File) => finosApi.parseInsurancePreview(file),
+    onSuccess: (parsed) => {
+      const cat =
+        parsed.policy_category === "life" || parsed.policy_category === "other"
+          ? parsed.policy_category
+          : "health";
+      setForm((prev) => ({
+        ...prev,
+        provider: String(parsed.provider ?? prev.provider),
+        policy_name: String(parsed.policy_name ?? prev.policy_name),
+        policy_number: parsed.policy_number ? String(parsed.policy_number) : prev.policy_number,
+        policy_category: cat,
+        policy_type: String(parsed.policy_type ?? POLICY_TYPES_BY_CATEGORY[cat][0].value),
+        policy_owner: String(parsed.policy_owner ?? prev.policy_owner),
+        sum_assured: parsed.sum_assured ? String(parsed.sum_assured) : prev.sum_assured,
+        premium_amount: parsed.premium_amount ? String(parsed.premium_amount) : prev.premium_amount,
+        premium_frequency: String(parsed.premium_frequency ?? prev.premium_frequency),
+        next_premium_date: parsed.next_premium_date
+          ? String(parsed.next_premium_date)
+          : prev.next_premium_date,
+      }));
+      toast("Policy fields extracted from PDF — review and save", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not parse PDF", "error"),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -251,6 +316,24 @@ export function InsurancePage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-container-inset px-3 py-2">
+                <span className="text-mini text-secondary">
+                  Have a policy PDF (e.g. HDFC ERGO Optima Restore)?
+                </span>
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary text-inverse font-medium cursor-pointer shrink-0">
+                  {parsePdfMut.isPending ? "Reading…" : "Auto-fill from PDF"}
+                  <input
+                    type="file"
+                    accept=".pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) parsePdfMut.mutate(f);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label>Provider</Label>
@@ -277,12 +360,14 @@ export function InsurancePage() {
                   <Label>Category</Label>
                   <Select
                     value={form.policy_category}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nextCat = e.target.value as "health" | "life" | "other";
                       setForm({
                         ...form,
-                        policy_category: e.target.value as "health" | "life" | "other",
-                      })
-                    }
+                        policy_category: nextCat,
+                        policy_type: POLICY_TYPES_BY_CATEGORY[nextCat][0].value,
+                      });
+                    }}
                   >
                     <option value="health">Health</option>
                     <option value="life">Life</option>
@@ -291,12 +376,16 @@ export function InsurancePage() {
                 </div>
                 <div className="space-y-1">
                   <Label>Type</Label>
-                  <Input
-                    required
+                  <Select
                     value={form.policy_type}
                     onChange={(e) => setForm({ ...form, policy_type: e.target.value })}
-                    placeholder="family_floater / term"
-                  />
+                  >
+                    {POLICY_TYPES_BY_CATEGORY[form.policy_category].map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </Select>
                 </div>
                 <div className="space-y-1">
                   <Label>Owner</Label>
@@ -309,11 +398,13 @@ export function InsurancePage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div className="space-y-1">
                   <Label>Sum Assured</Label>
                   <Input
                     type="number"
+                    min="0"
+                    step="0.01"
                     value={form.sum_assured ?? ""}
                     onChange={(e) => setForm({ ...form, sum_assured: e.target.value })}
                     placeholder="1000000"
@@ -323,10 +414,25 @@ export function InsurancePage() {
                   <Label>Premium</Label>
                   <Input
                     type="number"
+                    min="0"
+                    step="0.01"
                     value={form.premium_amount ?? ""}
                     onChange={(e) => setForm({ ...form, premium_amount: e.target.value })}
                     placeholder="25000"
                   />
+                </div>
+                <div className="space-y-1">
+                  <Label>Frequency</Label>
+                  <Select
+                    value={form.premium_frequency ?? "yearly"}
+                    onChange={(e) => setForm({ ...form, premium_frequency: e.target.value })}
+                  >
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="half_yearly">Half-yearly</option>
+                    <option value="yearly">Yearly</option>
+                    <option value="single">Single</option>
+                  </Select>
                 </div>
                 <div className="space-y-1">
                   <Label>Next Due Date</Label>
@@ -337,6 +443,27 @@ export function InsurancePage() {
                   />
                 </div>
               </div>
+
+              {form.policy_category === "life" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label>Plan Name (optional)</Label>
+                    <Input
+                      value={planName}
+                      onChange={(e) => setPlanName(e.target.value)}
+                      placeholder="e.g. Jeevan Umang"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Plan Number (optional)</Label>
+                    <Input
+                      value={planNumber}
+                      onChange={(e) => setPlanNumber(e.target.value)}
+                      placeholder="e.g. 945"
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-1">
                 <Label>Policy Number (optional)</Label>

@@ -222,7 +222,8 @@ export function TransactionsPage() {
   const totalPages = Math.max(1, Math.ceil(total / 50));
 
   const pageInflow = items.reduce(
-    (s, t) => (toNumber(t.amount) > 0 ? s + toNumber(t.amount) : s),
+    (s, t) =>
+      toNumber(t.amount) > 0 && t.txn_type !== "cc_payment" ? s + toNumber(t.amount) : s,
     0
   );
   const pageOutflow = items.reduce(

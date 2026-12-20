@@ -153,11 +153,12 @@ function OverrideRow({
   });
 
   const saveMut = useMutation({
-    mutationFn: () =>
-      finosApi.setHoldingSecret(holdingId, {
-        name_on_card: nameOnCard || null,
-        password: password || null,
-      }),
+    mutationFn: () => {
+      const payload: { name_on_card?: string; password?: string } = {};
+      if (nameOnCard.trim()) payload.name_on_card = nameOnCard.trim();
+      if (password.trim()) payload.password = password.trim();
+      return finosApi.setHoldingSecret(holdingId, payload);
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["statementSecrets"] });
       toast("Override saved", "success");

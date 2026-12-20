@@ -146,10 +146,29 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 
   if (!res.ok) {
-    const detail =
-      typeof data === "object" && data !== null && "detail" in data
-        ? String((data as { detail: unknown }).detail)
-        : `Request failed (${res.status})`;
+    let detail = `Request failed (${res.status})`;
+    if (typeof data === "object" && data !== null && "detail" in data) {
+      const rawDetail = (data as { detail: unknown }).detail;
+      if (typeof rawDetail === "string") {
+        detail = rawDetail;
+      } else if (Array.isArray(rawDetail)) {
+        detail = rawDetail
+          .map((item) => {
+            if (typeof item === "string") return item;
+            if (typeof item === "object" && item !== null && "msg" in item) {
+              const loc = Array.isArray((item as { loc?: unknown[] }).loc)
+                ? (item as { loc: unknown[] }).loc.filter((p) => p !== "body").join(".")
+                : "";
+              const msg = String((item as { msg: unknown }).msg);
+              return loc ? `${loc}: ${msg}` : msg;
+            }
+            return JSON.stringify(item);
+          })
+          .join("; ");
+      } else if (rawDetail !== null && rawDetail !== undefined) {
+        detail = JSON.stringify(rawDetail);
+      }
+    }
     throw new ApiError(res.status, detail);
   }
 
@@ -557,6 +576,23 @@ export const finosApi = {
       `/insurance/policies/${policyId}/documents/${docId}/attest`,
       { method: "POST", body: JSON.stringify(body ?? {}) }
     ),
+  parseInsurancePreview: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<Record<string, unknown>>("/insurance/parse-preview", {
+      method: "POST",
+      body: fd,
+    });
+  },
+  verifyPolicyDocument: (policyId: string, docId: string) =>
+    request<{
+      extracted: Record<string, unknown>;
+      matches: { field: string; policy_value: string; doc_value: string }[];
+      conflicts: { field: string; policy_value: string; doc_value: string }[];
+      missing_on_policy: { field: string; doc_value: string }[];
+    }>(`/insurance/policies/${policyId}/documents/${docId}/verify`, {
+      method: "POST",
+    }),
   insuranceVerificationSummary: () =>
     request<VerificationSummary>("/insurance/verification/summary"),
   confirmPolicyVerification: (eventId: string, acceptedValue?: string) =>

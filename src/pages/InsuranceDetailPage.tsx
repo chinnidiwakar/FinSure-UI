@@ -22,7 +22,12 @@ export function InsuranceDetailPage() {
   );
   const [memberName, setMemberName] = useState("");
   const [memberRel, setMemberRel] = useState<PolicyMemberCreate["relationship"]>("self");
-  const [docType, setDocType] = useState("policy_document");
+  const [docType, setDocType] = useState("policy_schedule");
+  const [verifyResult, setVerifyResult] = useState<{
+    matches: { field: string; policy_value: string; doc_value: string }[];
+    conflicts: { field: string; policy_value: string; doc_value: string }[];
+    missing_on_policy: { field: string; doc_value: string }[];
+  } | null>(null);
 
   const { data: policy, isLoading } = useQuery({
     queryKey: ["insurance", "policy", id],
@@ -73,7 +78,7 @@ export function InsuranceDetailPage() {
   });
 
   const generatePremiumsMut = useMutation({
-    mutationFn: () => finosApi.generatePolicyPremiums(id, 60),
+    mutationFn: () => finosApi.generatePolicyPremiums(id, 365),
     onSuccess: () => {
       invalidate();
       toast("Generated upcoming premiums", "success");
@@ -117,6 +122,20 @@ export function InsuranceDetailPage() {
       toast("Document attested", "success");
     },
     onError: (err: Error) => toast(err.message || "Attest failed", "error"),
+  });
+
+  const verifyDocMut = useMutation({
+    mutationFn: (docId: string) => finosApi.verifyPolicyDocument(id, docId),
+    onSuccess: (res) => {
+      setVerifyResult(res);
+      toast(
+        res.conflicts.length > 0
+          ? `${res.matches.length} matched, ${res.conflicts.length} conflict(s) found`
+          : `Verified: ${res.matches.length} field(s) matched`,
+        res.conflicts.length > 0 ? "error" : "success"
+      );
+    },
+    onError: (err: Error) => toast(err.message || "Could not verify document", "error"),
   });
 
   const confirmEventMut = useMutation({
@@ -403,18 +422,29 @@ export function InsuranceDetailPage() {
               <Select
                 value={docType}
                 onChange={(e) => setDocType(e.target.value)}
-                className="w-44"
+                className="w-48"
               >
-                <option value="policy_document">Policy Document</option>
+                <option value="policy_schedule">Policy Schedule</option>
+                <option value="policy_bond">Policy Bond</option>
                 <option value="premium_receipt">Premium Receipt</option>
+                <option value="renewal_notice">Renewal Notice</option>
+                <option value="policy_wording">Policy Wording</option>
                 <option value="endorsement">Endorsement</option>
-                <option value="claim_form">Claim Form</option>
+                <option value="claim_document">Claim Document</option>
+                <option value="medical_report">Medical Report</option>
+                <option value="maturity_notice">Maturity Notice</option>
+                <option value="surrender_document">Surrender Document</option>
                 <option value="other">Other</option>
               </Select>
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 {uploadDocMut.isPending ? "Uploading…" : "Upload file"}
-                <input type="file" onChange={handleFile} className="hidden" />
+                <input
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp"
+                  onChange={handleFile}
+                  className="hidden"
+                />
               </label>
             </div>
           </Card>
@@ -435,6 +465,16 @@ export function InsuranceDetailPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    {doc.document_name.toLowerCase().endsWith(".pdf") && (
+                      <button
+                        type="button"
+                        disabled={verifyDocMut.isPending}
+                        onClick={() => verifyDocMut.mutate(doc.id)}
+                        className="px-2.5 py-1 rounded-md bg-primary text-inverse font-medium hover:opacity-90 disabled:opacity-50"
+                      >
+                        {verifyDocMut.isPending ? "Verifying…" : "Parse & Verify"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={attestDocMut.isPending}
@@ -455,6 +495,64 @@ export function InsuranceDetailPage() {
               ))
             )}
           </SureWellTable>
+
+          {verifyResult && (
+            <Card className="p-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium">PDF Verification Result</h3>
+                <button
+                  type="button"
+                  onClick={() => setVerifyResult(null)}
+                  className="text-mini text-secondary hover:text-primary"
+                >
+                  Dismiss
+                </button>
+              </div>
+              {verifyResult.matches.length > 0 && (
+                <div className="space-y-1">
+                  <div className="text-mini font-medium text-success">
+                    Matched ({verifyResult.matches.length})
+                  </div>
+                  {verifyResult.matches.map((m) => (
+                    <div key={m.field} className="flex justify-between gap-2 text-mini text-secondary">
+                      <span>{m.field.replace(/_/g, " ")}</span>
+                      <span className="font-mono text-primary">{m.doc_value}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {verifyResult.conflicts.length > 0 && (
+                <div className="space-y-1">
+                  <div className="text-mini font-medium text-destructive">
+                    Conflicts ({verifyResult.conflicts.length})
+                  </div>
+                  {verifyResult.conflicts.map((c) => (
+                    <div key={c.field} className="flex justify-between gap-2 text-mini">
+                      <span className="text-secondary">{c.field.replace(/_/g, " ")}</span>
+                      <span className="font-mono">
+                        <span className="text-destructive">{c.policy_value}</span>
+                        {" → "}
+                        <span className="text-success">{c.doc_value}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {verifyResult.missing_on_policy.length > 0 && (
+                <div className="space-y-1">
+                  <div className="text-mini font-medium text-warning">
+                    Found in PDF, missing on policy ({verifyResult.missing_on_policy.length})
+                  </div>
+                  {verifyResult.missing_on_policy.map((m) => (
+                    <div key={m.field} className="flex justify-between gap-2 text-mini text-secondary">
+                      <span>{m.field.replace(/_/g, " ")}</span>
+                      <span className="font-mono text-primary">{m.doc_value}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          )}
         </div>
       )}
 

@@ -539,6 +539,8 @@ export interface InsurancePolicyCreate {
   grace_period_days?: number | null;
   policy_status?: string;
   notes?: string | null;
+  health_details?: Partial<HealthPolicyDetails> | null;
+  life_details?: Partial<LifePolicyDetails> | null;
 }
 
 export interface InsuranceDashboard {
