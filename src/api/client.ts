@@ -396,6 +396,14 @@ export const finosApi = {
       method: "PATCH",
       body: JSON.stringify({ status }),
     }),
+  updateBill: (
+    id: string,
+    payload: { status?: "paid" | "dismissed" | "open"; kind?: string; category?: string | null }
+  ) =>
+    request<BillRead>(`/bills/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
 
   // Investments & Net Worth
   portfolio: () => request<PortfolioSummary>("/investments/portfolio"),

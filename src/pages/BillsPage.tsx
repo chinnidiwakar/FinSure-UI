@@ -36,6 +36,7 @@ const BILL_CATEGORIES: { value: string; label: string }[] = [
   { value: "gas", label: "Gas" },
   { value: "wifi", label: "Wi-Fi / Broadband" },
   { value: "mobile", label: "Mobile" },
+  { value: "rent", label: "Rent" },
   { value: "subscription", label: "Subscription" },
   { value: "other", label: "Other" },
 ];
@@ -59,7 +60,17 @@ function dueLabel(b: BillRead): string {
 function billCategory(b: BillRead): string {
   if (b.category && BILL_CATEGORIES.some((c) => c.value === b.category)) return b.category;
   if (b.kind === "cc_statement") return "credit_card";
+  if (b.kind === "rent") return "rent";
+  if (b.kind === "subscription") return "subscription";
   return "other";
+}
+
+function kindForCategory(category: string): string {
+  if (category === "credit_card") return "cc_statement";
+  if (category === "rent") return "rent";
+  if (category === "subscription") return "subscription";
+  if (category === "other") return "other";
+  return "utility";
 }
 
 function statusBadge(status: string) {
@@ -82,11 +93,13 @@ function BillRow({
   onPaid,
   onDismiss,
   onUndo,
+  onReclassify,
 }: {
   bill: BillRead;
   onPaid: (id: string) => void;
   onDismiss: (id: string) => void;
   onUndo?: (id: string) => void;
+  onReclassify?: (id: string, category: string) => void;
 }) {
   const overdue = bill.display_status === "overdue";
   const open = bill.status === "open";
@@ -111,10 +124,26 @@ function BillRow({
           )}
         </div>
         <div className="text-mini text-secondary space-y-0.5">
-          <div>
-            {bill.statement_period ? `${bill.statement_period} · ` : ""}
-            Due {formatDate(bill.due_date)}
-            {open && ` · ${dueLabel(bill)}`}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span>
+              {bill.statement_period ? `${bill.statement_period} · ` : ""}
+              Due {formatDate(bill.due_date)}
+              {open && ` · ${dueLabel(bill)}`}
+            </span>
+            {onReclassify && (
+              <select
+                aria-label="Bill category"
+                value={billCategory(bill)}
+                onChange={(e) => onReclassify(bill.id, e.target.value)}
+                className="rounded border border-border-subdued bg-container px-1.5 py-0.5 text-[11px] text-secondary hover:text-primary focus:outline-none"
+              >
+                {BILL_CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           {bill.status === "paid" && bill.paid_at && (
             <div className="flex items-center gap-1">
@@ -278,6 +307,16 @@ export function BillsPage() {
       );
     },
     onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const billReclassifyMut = useMutation({
+    mutationFn: ({ id, category }: { id: string; category: string }) =>
+      finosApi.updateBill(id, { kind: kindForCategory(category), category }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bills"] });
+      toast("Bill category updated", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not update bill", "error"),
   });
 
   const createBillMut = useMutation({
@@ -471,6 +510,7 @@ export function BillsPage() {
                         onPaid={(id) => billStatusMut.mutate({ id, status: "paid" })}
                         onDismiss={(id) => billStatusMut.mutate({ id, status: "dismissed" })}
                         onUndo={(id) => billStatusMut.mutate({ id, status: "open" })}
+                        onReclassify={(id, cat) => billReclassifyMut.mutate({ id, category: cat })}
                       />
                     ))}
                   </div>
@@ -498,6 +538,7 @@ export function BillsPage() {
                       onPaid={(id) => billStatusMut.mutate({ id, status: "paid" })}
                       onDismiss={(id) => billStatusMut.mutate({ id, status: "dismissed" })}
                       onUndo={(id) => billStatusMut.mutate({ id, status: "open" })}
+                      onReclassify={(id, cat) => billReclassifyMut.mutate({ id, category: cat })}
                     />
                   ))}
               </CategorySection>
@@ -676,6 +717,7 @@ export function BillsPage() {
               <Select value={kind} onChange={(e) => setKind(e.target.value)}>
                 <option value="utility">Utility</option>
                 <option value="cc_statement">Credit Card Statement</option>
+                <option value="rent">Rent</option>
                 <option value="subscription">Subscription</option>
                 <option value="other">Other</option>
               </Select>
