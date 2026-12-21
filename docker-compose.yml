@@ -12,12 +12,13 @@ services:
     restart: unless-stopped
 
     ports:
-      - "127.0.0.1:5015:3000"
+      - "127.0.0.1:${FINSURE_PORT:-5015}:3000"
 
     environment:
       NODE_ENV: production
       PORT: 3000
-      FINOS_API_URL: http://api:8000
+      FINOS_API_URL: ${FINOS_API_URL:-http://api:8000}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
 
     networks:
       - finos_internal

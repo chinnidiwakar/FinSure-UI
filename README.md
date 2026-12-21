@@ -31,6 +31,55 @@ To regenerate TypeScript API types from a running or exported FinOS OpenAPI sche
 npm run gen:api
 ```
 
+## Deployment
+
+No personal domain, IP, or API key is committed in this repository. All deployment modes read your FinOS backend URL from environment variables or secrets at runtime.
+
+### Option A: Local Docker (with local or remote FinOS backend)
+
+1. Copy `.env.example` to `.env` and set your backend URL (no trailing slash):
+   ```env
+   FINSURE_PORT=3005
+   FINOS_API_URL=http://api:8000
+   # Set TRUST_PROXY=1 if terminating HTTPS at nginx/Caddy/Cloudflare in front of FinSureUI
+   TRUST_PROXY=0
+   ```
+   - Same Docker network as FinOS: `http://api:8000` (uses the `finos_internal` network defined in `docker-compose.yml`).
+   - FinOS running on your host machine: `http://host.docker.internal:8000`.
+   - Remote FinOS server: `https://your-finos-backend.example.com`.
+2. Build and start:
+   ```bash
+   docker compose up -d --build
+   ```
+3. Open `http://127.0.0.1:3005` (or your configured `FINSURE_PORT`). `server.mjs` serves the React SPA and proxies `/api/v1/*` and `/v1/*` to `FINOS_API_URL`, keeping session cookies same-origin with zero CORS setup.
+
+### Option B: Cloudflare Workers + FinOS Backend (local via Tunnel or remote)
+
+`wrangler.jsonc` runs `worker.js` in front of the static Vite bundle (`./dist`) so `/api/v1/*`, `/v1/*`, and `/health` are proxied same-origin to your FinOS backend.
+
+1. Expose your FinOS backend over HTTPS (if it runs locally on a home server, use **Cloudflare Tunnel** / `cloudflared` pointing a hostname like `api.example.com` to `http://localhost:8000`).
+2. Build `FinSureUI`:
+   ```bash
+   npm install
+   npm run build
+   ```
+3. Authenticate and deploy to Cloudflare Workers:
+   ```bash
+   npx wrangler login
+   npx wrangler deploy
+   ```
+4. Set your FinOS backend URL as a Worker secret (never committed to Git):
+   ```bash
+   npx wrangler secret put FINOS_API_URL
+   # Enter: https://your-finos-backend.example.com   (no trailing slash)
+   ```
+5. Recommended Cloudflare dashboard settings:
+   - **Cache Rule**: Bypass cache when `URI Path starts with /api/` (and `/v1/`).
+   - **WAF Skip Rule (for mobile SMS forwarding)**: If `FinSureMobile` hits a Bot Fight Mode challenge, skip WAF checks for `URI Path starts with /api/v1/ingest/sms` (that route is already protected by the per-person `X-API-Key`).
+6. Point **`FinSureMobile`** at `https://your-finsure-domain.example.com/api` (or your backend hostname directly) on the Login screen or in Settings.
+
+> **Note:** Users on the web UI can also override the backend URL anytime on the **Login** screen or in **Settings** (stored only in browser `localStorage`).
+
 ## Key Features
 
 - **Dashboard**: Net worth overview, recent activity, spending trends, and Insights & Pulse review alerts.

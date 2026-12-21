@@ -145,6 +145,7 @@ export function TransactionsPage() {
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       setSelectedTxn(updated);
+      toast(updated.notes ? "Note saved" : "Note cleared", "success");
     },
     onError: (err: Error) => toast(err.message || "Could not save notes", "error"),
   });
