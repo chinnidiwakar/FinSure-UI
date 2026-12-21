@@ -1376,12 +1376,20 @@ function AccessTab() {
                     {g.client_name}
                     {g.revoked_at && <Badge variant="destructive" className="text-micro py-0">revoked</Badge>}
                   </div>
-                  <div className="text-mini text-secondary truncate">{g.scopes}</div>
+                  <div className="text-mini text-secondary truncate">
+                    {g.scopes}
+                    {g.created_at ? ` · Added ${formatDate(g.created_at)}` : ""}
+                    {g.last_used_at ? ` · Last used ${formatDate(g.last_used_at)}` : ""}
+                  </div>
                 </div>
                 {!g.revoked_at && (
                   <button
                     type="button"
-                    onClick={() => revokeMut.mutate(g.id)}
+                    onClick={() => {
+                      if (window.confirm(`Revoke access for ${g.client_name}?`)) {
+                        revokeMut.mutate(g.id);
+                      }
+                    }}
                     className="shrink-0 px-2.5 py-1 rounded-md text-destructive hover:bg-destructive/10"
                   >
                     Revoke

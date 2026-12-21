@@ -49,7 +49,8 @@ export function LoginPage() {
         await finosApi.login(email, password);
       }
       await refetchAuth();
-      navigate("/");
+      const from = new URLSearchParams(location.search).get("from");
+      navigate(from && from.startsWith("/") && !from.startsWith("//") ? from : "/");
     } catch (err) {
       // Don't echo backend detail verbatim on the login form: it can reveal
       // whether an email exists or why a password failed. Signup errors stay
@@ -57,7 +58,16 @@ export function LoginPage() {
       const apiDetail = err instanceof ApiError ? err.detail : null;
       if (mode === "login") {
         const rateLimited = err instanceof ApiError && err.status === 429;
-        setError(rateLimited ? (apiDetail ?? "Too many attempts") : "Incorrect email or password");
+        const disabled =
+          err instanceof ApiError &&
+          (err.status === 403 || /disabled/i.test(apiDetail ?? ""));
+        setError(
+          disabled
+            ? (apiDetail ?? "This account has been disabled.")
+            : rateLimited
+              ? (apiDetail ?? "Too many attempts")
+              : "Incorrect email or password"
+        );
       } else {
         setError(apiDetail ?? "Unable to create account");
       }

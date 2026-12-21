@@ -75,6 +75,7 @@ function UnsupportedCard({ items }: { items: UnsupportedSender[] }) {
             <tr className="text-micro uppercase tracking-[0.08em] text-secondary border-b border-divider">
               <th className="pb-1.5 pr-3 font-medium">Channel</th>
               <th className="pb-1.5 pr-3 font-medium">Sender</th>
+              <th className="pb-1.5 pr-3 font-medium text-right">Txn signal</th>
               <th className="pb-1.5 pr-3 font-medium text-right">Count</th>
               <th className="pb-1.5 font-medium">Last seen</th>
             </tr>
@@ -98,6 +99,9 @@ function UnsupportedCard({ items }: { items: UnsupportedSender[] }) {
                       {CLASSIFICATION_LABEL[s.classification] ?? s.classification}
                     </span>
                   )}
+                </td>
+                <td className="py-2 pr-3 text-xs tabular-nums text-right text-secondary">
+                  {s.txn_signal ?? "—"}
                 </td>
                 <td className="py-2 pr-3 text-xs tabular-nums text-right font-medium">
                   {s.count}

@@ -69,6 +69,8 @@ export function PortfolioPage() {
   const [buyForId, setBuyForId] = useState<string | null>(null);
   const [buyGrams, setBuyGrams] = useState("");
   const [buyCost, setBuyCost] = useState("");
+  const [buyDate, setBuyDate] = useState("");
+  const [bulkRefreshingGold, setBulkRefreshingGold] = useState(false);
 
   const { data: portfolio, isLoading } = useQuery({
     queryKey: ["investments", "portfolio"],
@@ -156,13 +158,28 @@ export function PortfolioPage() {
   });
 
   const addPurchaseMut = useMutation({
-    mutationFn: ({ id, grams, cost }: { id: string; grams: number; cost: number }) =>
-      finosApi.goldAddPurchase(id, { grams, total_cost_inr: cost }),
+    mutationFn: ({
+      id,
+      grams,
+      cost,
+      purchase_date,
+    }: {
+      id: string;
+      grams: number;
+      cost: number;
+      purchase_date?: string;
+    }) =>
+      finosApi.goldAddPurchase(id, {
+        grams,
+        total_cost_inr: cost,
+        ...(purchase_date ? { purchase_date } : {}),
+      }),
     onSuccess: () => {
       setErrorMsg(null);
       setBuyForId(null);
       setBuyGrams("");
       setBuyCost("");
+      setBuyDate("");
       setStatusMsg("Added purchase lot and updated valuation.");
       invalidatePortfolio();
     },
@@ -449,7 +466,11 @@ export function PortfolioPage() {
                   <div key={subtype} className="space-y-1.5">
                     <SectionLabel>{subtype}</SectionLabel>
                     <SureWellTable>
-                      {groups[subtype].map((h) => (
+                      {groups[subtype].map((h) => {
+                        const curVal = h.current_value ?? h.invested_value;
+                        const pnl = curVal - h.invested_value;
+                        const pnlPct = h.invested_value > 0 ? (pnl / h.invested_value) * 100 : 0;
+                        return (
                         <div
                           key={h.id}
                           id={`holding-${h.id}`}
@@ -465,14 +486,30 @@ export function PortfolioPage() {
                           <div className="md:col-span-2 md:text-right text-xs tabular-nums text-secondary">
                             {h.quantity > 0 ? h.quantity.toFixed(3) : "—"}
                           </div>
-                          <div className="md:col-span-3 md:text-right tabular-nums" data-privacy>
+                          <div className="md:col-span-2 md:text-right tabular-nums" data-privacy>
                             {formatCurrency(h.invested_value)}
                           </div>
-                          <div className="md:col-span-3 md:text-right tabular-nums font-medium" data-privacy>
-                            {formatCurrency(h.current_value ?? h.invested_value)}
+                          <div className="md:col-span-2 md:text-right tabular-nums font-medium" data-privacy>
+                            {formatCurrency(curVal)}
+                          </div>
+                          <div
+                            className={cn(
+                              "md:col-span-2 md:text-right tabular-nums text-xs font-medium",
+                              pnl >= 0 ? "text-success" : "text-destructive"
+                            )}
+                            data-privacy
+                          >
+                            <div>{formatCurrency(pnl, "INR", { showSign: true })}</div>
+                            {h.invested_value > 0 && (
+                              <div className="text-micro opacity-80">
+                                {pnl >= 0 ? "+" : ""}
+                                {pnlPct.toFixed(1)}%
+                              </div>
+                            )}
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </SureWellTable>
                   </div>
                 ));
@@ -661,17 +698,21 @@ export function PortfolioPage() {
           {/* Asset Class Allocation */}
           {Object.keys(byAssetClass).length > 0 && (
             <div className="flex flex-wrap gap-2">
-              {Object.entries(byAssetClass).map(([ac, val]) => (
-                <div
-                  key={ac}
-                  className="px-3 py-1.5 rounded-lg bg-container shadow-border-xs text-xs flex items-center gap-2"
-                >
-                  <span className="font-medium">{ASSET_CLASS_LABEL[ac] ?? ac}</span>
-                  <span className="text-secondary tabular-nums" data-privacy>
-                    {formatCurrency(val)}
-                  </span>
-                </div>
-              ))}
+              {Object.entries(byAssetClass).map(([ac, val]) => {
+                const pct = npsCurrent > 0 ? (val / npsCurrent) * 100 : 0;
+                return (
+                  <div
+                    key={ac}
+                    className="px-3 py-1.5 rounded-lg bg-container shadow-border-xs text-xs flex items-center gap-2"
+                  >
+                    <span className="font-medium">{ASSET_CLASS_LABEL[ac] ?? ac}</span>
+                    <span className="text-secondary tabular-nums" data-privacy>
+                      {formatCurrency(val)}
+                    </span>
+                    <span className="text-micro text-subdued tabular-nums">({pct.toFixed(1)}%)</span>
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -734,15 +775,19 @@ export function PortfolioPage() {
             ) : (
               npsHoldings.map((h) => {
                 const units = toNumber((h.metadata?.units ?? h.metadata?.quantity) as number);
+                const invested = toNumber((h.metadata?.invested_value as number | string) ?? 0);
+                const nav = toNumber((h.metadata?.nav as number | string) ?? 0);
+                const pnl = invested > 0 ? toNumber(h.current_balance) - invested : null;
                 return (
                   <div
                     key={h.id}
                     className="grid grid-cols-12 items-center px-4 py-3 text-xs gap-2"
                   >
-                    <div className="col-span-5 min-w-0">
+                    <div className="col-span-4 min-w-0">
                       <div className="font-medium text-primary truncate">{h.nickname}</div>
                       <div className="text-mini text-subdued">
                         {h.metadata?.scheme_code ? `Code: ${String(h.metadata.scheme_code)}` : "NPS"}
+                        {nav > 0 ? ` · NAV ₹${nav.toFixed(2)}` : ""}
                         {h.balance_as_of ? ` · ${formatDate(h.balance_as_of, "short")}` : ""}
                       </div>
                     </div>
@@ -750,17 +795,24 @@ export function PortfolioPage() {
                       {units > 0 ? units.toFixed(4) : "—"}
                     </div>
                     <div className="col-span-3 text-right font-medium tabular-nums" data-privacy>
-                      {formatCurrency(h.current_balance)}
+                      <div>{formatCurrency(h.current_balance)}</div>
+                      {pnl !== null && (
+                        <div className={cn("text-micro", pnl >= 0 ? "text-success" : "text-destructive")}>
+                          {formatCurrency(pnl, "INR", { showSign: true })}
+                        </div>
+                      )}
                     </div>
-                    <div className="col-span-2 text-right">
+                    <div className="col-span-3 flex items-center justify-end gap-1.5">
                       <button
                         type="button"
                         disabled={autoValMut.isPending}
                         onClick={() => autoValMut.mutate(h.id)}
-                        className="px-2.5 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover text-mini font-medium"
+                        className="px-2 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover text-mini font-medium"
                       >
-                        Refresh NAV
+                        Refresh
                       </button>
+                      <EditHoldingButton holding={h} />
+                      <DeleteHoldingButton holding={h} />
                     </div>
                   </div>
                 );
@@ -834,13 +886,56 @@ export function PortfolioPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <button
+                type="button"
+                disabled={bulkRefreshingGold || goldHoldings.length === 0}
+                onClick={async () => {
+                  setBulkRefreshingGold(true);
+                  setErrorMsg(null);
+                  try {
+                    await Promise.all(goldHoldings.map((h) => finosApi.autoValuation(h.id)));
+                    setStatusMsg(`Refreshed live rates for ${goldHoldings.length} holding(s).`);
+                    invalidatePortfolio();
+                  } catch (err) {
+                    setErrorMsg((err as Error).message || "Failed to refresh rates");
+                  } finally {
+                    setBulkRefreshingGold(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover text-xs font-medium disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${bulkRefreshingGold ? "animate-spin" : ""}`} />
+                Refresh Live Rates
+              </button>
               <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium cursor-pointer hover:opacity-90">
                 <Upload className="w-3.5 h-3.5" />
-                {goldUploadMut.isPending ? "Uploading..." : "Upload MMTC-PAMP PDF"}
+                {goldUploadMut.isPending ? "Uploading..." : "Upload MMTC-PAMP PDF(s)"}
                 <input
                   type="file"
                   accept=".pdf"
-                  onChange={(e) => handleFile(e, (f) => goldUploadMut.mutate(f))}
+                  multiple
+                  onChange={async (e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    e.target.value = "";
+                    if (files.length === 0) return;
+                    if (files.length === 1) {
+                      goldUploadMut.mutate(files[0]);
+                      return;
+                    }
+                    setErrorMsg(null);
+                    let ok = 0;
+                    let fail = 0;
+                    for (const f of files) {
+                      try {
+                        await finosApi.goldUploadInvoice(f);
+                        ok++;
+                      } catch {
+                        fail++;
+                      }
+                    }
+                    setStatusMsg(`Uploaded ${ok} invoice(s)${fail > 0 ? `, ${fail} failed` : ""}.`);
+                    invalidatePortfolio();
+                  }}
                   className="hidden"
                 />
               </label>
@@ -912,7 +1007,12 @@ export function PortfolioPage() {
                           const g = parseFloat(buyGrams);
                           const c = parseFloat(buyCost);
                           if (g > 0 && c > 0) {
-                            addPurchaseMut.mutate({ id: h.id, grams: g, cost: c });
+                            addPurchaseMut.mutate({
+                              id: h.id,
+                              grams: g,
+                              cost: c,
+                              purchase_date: buyDate || undefined,
+                            });
                           }
                         }}
                         className="flex flex-wrap items-center gap-2 pt-2 border-t border-divider"
@@ -933,6 +1033,13 @@ export function PortfolioPage() {
                           value={buyCost}
                           onChange={(e) => setBuyCost(e.target.value)}
                           placeholder="Total cost (₹)"
+                          className="rounded-lg bg-surface border border-border-secondary px-2.5 py-1 w-36"
+                        />
+                        <input
+                          type="date"
+                          value={buyDate}
+                          onChange={(e) => setBuyDate(e.target.value)}
+                          aria-label="Purchase date"
                           className="rounded-lg bg-surface border border-border-secondary px-2.5 py-1 w-36"
                         />
                         <button

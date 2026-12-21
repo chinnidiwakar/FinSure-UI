@@ -205,11 +205,35 @@ export function StatementUploadCard() {
           <Label>Account</Label>
           <Select value={holdingId} onChange={(e) => setHoldingId(e.target.value)}>
             <option value="">Select an account…</option>
-            {holdings.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.nickname} · {formatHoldingType(h.holding_type)}
-              </option>
-            ))}
+            {(
+              [
+                { label: "Bank Accounts", types: ["savings", "current", "checking", "bank"] },
+                { label: "Credit Cards", types: ["credit_card"] },
+                { label: "Wallets", types: ["wallet"] },
+                {
+                  label: "Other",
+                  types: [] as string[],
+                },
+              ] as const
+            ).map((grp) => {
+              const items = holdings.filter((h) =>
+                grp.types.length > 0
+                  ? (grp.types as readonly string[]).includes(h.holding_type)
+                  : !["savings", "current", "checking", "bank", "credit_card", "wallet"].includes(
+                      h.holding_type
+                    )
+              );
+              if (items.length === 0) return null;
+              return (
+                <optgroup key={grp.label} label={grp.label}>
+                  {items.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.nickname} · {formatHoldingType(h.holding_type)}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
           </Select>
         </div>
       )}
@@ -263,6 +287,9 @@ export function StatementUploadCard() {
             placeholder={mode === "ppf" ? "Usually none for HDFC" : "e.g. NAME01011990"}
             autoComplete="off"
           />
+          <p className="text-[11px] text-subdued">
+            Leave blank to auto-unlock using your saved Statement DOB and card/account last-4 digits.
+          </p>
         </div>
       )}
 

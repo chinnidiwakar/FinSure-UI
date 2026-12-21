@@ -374,6 +374,11 @@ export const finosApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  updateCounterparty: (id: string, body: { name?: string; relationship?: string | null }) =>
+    request<Counterparty>(`/counterparties/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
   deleteCounterparty: (id: string) =>
     request<void>(`/counterparties/${id}`, { method: "DELETE" }),
 

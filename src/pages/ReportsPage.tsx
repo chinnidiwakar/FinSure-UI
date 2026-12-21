@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Clock, HelpCircle, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, HelpCircle, Pencil, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import type { DataQuality } from "@/api/types";
@@ -42,6 +42,11 @@ function presetRanges() {
       label: `FY ${fyStartYear}–${String(fyStartYear + 1).slice(2)}`,
       from: `${fyStartYear}-04-01`,
       to: today,
+    },
+    {
+      label: `FY ${fyStartYear - 1}–${String(fyStartYear).slice(2)}`,
+      from: `${fyStartYear - 1}-04-01`,
+      to: `${fyStartYear}-03-31`,
     },
   ];
 }
@@ -303,6 +308,14 @@ export function ReportsPage() {
                       label: "Credit Card Bill Payments",
                       val: -Math.abs(toNumber(recon.cc_payment_outflow)),
                     },
+                    ...(recon.counterparty_net !== undefined && toNumber(recon.counterparty_net) !== 0
+                      ? [
+                          {
+                            label: "Not-my-money flows",
+                            val: toNumber(recon.counterparty_net),
+                          },
+                        ]
+                      : []),
                     {
                       label: "Expected Cash Delta",
                       val: toNumber(recon.expected_delta_cash),
@@ -311,6 +324,15 @@ export function ReportsPage() {
                     {
                       label: "Actual Cash Delta (from balances)",
                       val: recon.actual_delta_cash ? toNumber(recon.actual_delta_cash) : null,
+                      bold: true,
+                    },
+                    {
+                      label: "Residual (unexplained gap)",
+                      val: recon.residual !== null ? toNumber(recon.residual) : null,
+                      cls:
+                        recon.residual !== null && Math.abs(toNumber(recon.residual)) >= 100
+                          ? "text-warning"
+                          : "text-success",
                       bold: true,
                     },
                   ].map((row) => (
@@ -367,12 +389,18 @@ export function ReportsPage() {
                         <div className="font-medium tabular-nums" data-privacy>
                           {acc.opening_balance ? formatCurrency(acc.opening_balance) : "—"}
                         </div>
+                        {acc.opening_as_of && (
+                          <div className="text-[10px] text-subdued">{formatDate(acc.opening_as_of)}</div>
+                        )}
                         <QualityBadge quality={acc.opening_quality} />
                       </div>
                       <div className="col-span-3 text-right space-y-0.5">
                         <div className="font-medium tabular-nums" data-privacy>
                           {acc.closing_balance ? formatCurrency(acc.closing_balance) : "—"}
                         </div>
+                        {acc.closing_as_of && (
+                          <div className="text-[10px] text-subdued">{formatDate(acc.closing_as_of)}</div>
+                        )}
                         <QualityBadge quality={acc.closing_quality} />
                       </div>
                       <div className="col-span-2 text-right font-medium tabular-nums" data-privacy>
@@ -382,6 +410,27 @@ export function ReportsPage() {
                       </div>
                     </div>
                   ))}
+                  {recon.accounts.length > 0 && (
+                    <div className="grid grid-cols-12 items-center px-4 py-2.5 text-xs bg-container-inset/40 font-semibold border-t border-divider">
+                      <span className="col-span-10 text-primary">Total Actual Δ Cash</span>
+                      <span className="col-span-2 text-right tabular-nums" data-privacy>
+                        {recon.actual_delta_cash
+                          ? formatCurrency(toNumber(recon.actual_delta_cash), "INR", {
+                              showSign: toNumber(recon.actual_delta_cash) > 0,
+                            })
+                          : "—"}
+                      </span>
+                    </div>
+                  )}
+                  {recon.accounts.length === 0 && (
+                    <div className="px-4 py-6 text-center text-xs text-secondary space-y-2">
+                      <p>No accounts with snapshots yet.</p>
+                      <div className="flex items-center justify-center gap-3">
+                        <Link to="/accounts" className="text-info hover:underline">Add account →</Link>
+                        <Link to="/settings?tab=ingest" className="text-info hover:underline">Upload statement →</Link>
+                      </div>
+                    </div>
+                  )}
                 </SureWellTable>
               </Card>
 
@@ -439,6 +488,9 @@ function CounterpartiesPanel() {
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [relationship, setRelationship] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editRel, setEditRel] = useState("");
 
   const { data: list = [], isLoading } = useQuery({
     queryKey: ["counterparties"],
@@ -454,6 +506,15 @@ function CounterpartiesPanel() {
     onSuccess: () => {
       setName("");
       setRelationship("");
+      qc.invalidateQueries({ queryKey: ["counterparties"] });
+    },
+  });
+
+  const updateMut = useMutation({
+    mutationFn: ({ id, name, relationship }: { id: string; name: string; relationship: string | null }) =>
+      finosApi.updateCounterparty(id, { name, relationship }),
+    onSuccess: () => {
+      setEditingId(null);
       qc.invalidateQueries({ queryKey: ["counterparties"] });
     },
   });
@@ -542,11 +603,51 @@ function CounterpartiesPanel() {
                 className="grid grid-cols-12 items-center px-4 py-3 text-xs gap-2"
               >
                 <div className="col-span-5 min-w-0">
-                  <div className="font-medium text-primary truncate">{c.name}</div>
-                  <div className="text-mini text-subdued">
-                    {c.relationship ? `${c.relationship} · ` : ""}
-                    {c.txn_count} txn{c.txn_count === 1 ? "" : "s"}
-                  </div>
+                  {editingId === c.id ? (
+                    <div className="flex flex-col sm:flex-row gap-1.5">
+                      <input
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="rounded-md bg-surface border border-border-secondary px-2 py-1 text-xs"
+                        placeholder="Name"
+                      />
+                      <input
+                        value={editRel}
+                        onChange={(e) => setEditRel(e.target.value)}
+                        className="rounded-md bg-surface border border-border-secondary px-2 py-1 text-xs"
+                        placeholder="Relationship"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          editName.trim() &&
+                          updateMut.mutate({
+                            id: c.id,
+                            name: editName.trim(),
+                            relationship: editRel.trim() || null,
+                          })
+                        }
+                        className="px-2 py-1 rounded-md bg-primary text-inverse text-micro font-medium"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="px-2 py-1 rounded-md bg-container-inset text-secondary text-micro"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="font-medium text-primary truncate">{c.name}</div>
+                      <div className="text-mini text-subdued">
+                        {c.relationship ? `${c.relationship} · ` : ""}
+                        {c.txn_count} txn{c.txn_count === 1 ? "" : "s"}
+                      </div>
+                    </>
+                  )}
                 </div>
                 <div className="col-span-3 text-right font-medium tabular-nums text-success" data-privacy>
                   {formatCurrency(c.owed_to_you)}
@@ -554,7 +655,19 @@ function CounterpartiesPanel() {
                 <div className="col-span-3 text-right font-medium tabular-nums text-destructive" data-privacy>
                   {formatCurrency(c.held_by_you)}
                 </div>
-                <div className="col-span-1 text-right">
+                <div className="col-span-1 flex items-center justify-end gap-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(c.id);
+                      setEditName(c.name);
+                      setEditRel(c.relationship ?? "");
+                    }}
+                    className="p-1 text-subdued hover:text-primary"
+                    title="Edit counterparty"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => deleteMut.mutate(c.id)}
