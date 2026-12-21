@@ -234,7 +234,7 @@ export function ActivityPage() {
   ];
 
   return (
-    <div className="max-w-4xl space-y-6 finos-page-enter">
+    <div className="w-full space-y-6 finos-page-enter">
       <PageHeader
         title={
           <span className="inline-flex items-center gap-2">
