@@ -73,7 +73,11 @@ export default {
       redirect: "manual",
     };
     if (request.method !== "GET" && request.method !== "HEAD") {
-      init.body = request.body;
+      // Buffer request body so multipart/form-data PDF uploads never fail
+      // due to streaming body / Content-Length issues in Workers fetch().
+      const bodyBuf = await request.arrayBuffer();
+      init.body = bodyBuf;
+      headers.set("content-length", String(bodyBuf.byteLength));
     }
 
     let upstream;
