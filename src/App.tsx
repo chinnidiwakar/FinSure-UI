@@ -194,6 +194,10 @@ export function App() {
               <Route path="/upload" element={<Navigate to="/settings?tab=ingest" replace />} />
               <Route path="/dashboard" element={<Navigate to="/" replace />} />
               <Route path="/reconciliation" element={<Navigate to="/reports?tab=reconciliation" replace />} />
+              <Route path="/counterparties" element={<Navigate to="/reports?tab=counterparties" replace />} />
+              <Route path="/investments/ppf" element={<Navigate to="/portfolio?tab=ppf" replace />} />
+              <Route path="/investments/nps" element={<Navigate to="/portfolio?tab=nps" replace />} />
+              <Route path="/investments/gold" element={<Navigate to="/portfolio?tab=gold" replace />} />
               <Route path="/investments/*" element={<Navigate to="/portfolio" replace />} />
               <Route path="/categories" element={<Navigate to="/settings?tab=categories" replace />} />
               <Route path="/connections" element={<ConnectionsRedirect />} />

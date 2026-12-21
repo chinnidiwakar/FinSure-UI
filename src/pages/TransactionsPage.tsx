@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Search, X, ChevronLeft, ChevronRight, Filter } from "lucide-react";
+import { Download, Search, X, ChevronLeft, ChevronRight, Filter, Plus } from "lucide-react";
 import { finosApi } from "@/api/client";
 import { displayMerchant, effectiveCategory } from "@/api/adapters";
 import type { TransactionRead } from "@/api/types";
@@ -10,7 +10,8 @@ import { CategorySelect } from "@/components/ds/CategorySelect";
 import { Badge } from "@/components/ds/Badge";
 import { BankBadge } from "@/components/ds/BankBadge";
 import { ConfidenceIcon } from "@/components/ds/ConfidenceIcon";
-import { Drawer } from "@/components/ds/Modal";
+import { Drawer, Modal } from "@/components/ds/Modal";
+import { Input, Label, Select } from "@/components/ds/Field";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { TxnAmount } from "@/components/ds/TxnAmount";
 import { useToast } from "@/components/ds/Toast";
@@ -137,6 +138,46 @@ export function TransactionsPage() {
       if (selectedTxn?.id === updated.id) setSelectedTxn(updated);
     },
     onError: (err: Error) => toast(err.message || "Could not update category", "error"),
+  });
+
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addMode, setAddMode] = useState<"debit" | "credit" | "transfer">("debit");
+  const [addAccountId, setAddAccountId] = useState("");
+  const [addCounterAccountId, setAddCounterAccountId] = useState("");
+  const [addDate, setAddDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [addAmount, setAddAmount] = useState("");
+  const [addDescription, setAddDescription] = useState("");
+  const [addCategory, setAddCategory] = useState("Other");
+  const [addNotes, setAddNotes] = useState("");
+
+  const createTxnMut = useMutation({
+    mutationFn: () => {
+      const amount = Number(addAmount);
+      const isTransfer = addMode === "transfer";
+      return finosApi.createTransaction({
+        account_id: addAccountId,
+        txn_date: addDate,
+        amount,
+        direction: addMode === "credit" ? "credit" : "debit",
+        description: addDescription.trim(),
+        category: isTransfer ? "Transfer" : addCategory || null,
+        txn_type: isTransfer ? "transfer" : "standard",
+        notes: addNotes.trim() || null,
+        counter_account_id: isTransfer && addCounterAccountId ? addCounterAccountId : null,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["holdings"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      setShowAddModal(false);
+      setAddAmount("");
+      setAddDescription("");
+      setAddNotes("");
+      setAddCounterAccountId("");
+      toast("Transaction added", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not add transaction", "error"),
   });
 
   const updateNotesMut = useMutation({
@@ -270,19 +311,32 @@ export function TransactionsPage() {
         title="Transactions"
         description="Search, filter, and organize every transaction."
         actions={
-          <a
-            href={finosApi.transactionsExportUrl({
-              search: search || undefined,
-              account_id: accountFilter || undefined,
-              needs_review: needsReview || undefined,
-              ...periodToDates(period),
-              txn_id: txnIdFilter || undefined,
-            })}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-container border border-border-subdued text-primary hover:bg-container-hover transition-colors"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Export CSV
-          </a>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!addAccountId && accounts[0]?.id) setAddAccountId(accounts[0].id);
+                setShowAddModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 transition-opacity"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add transaction
+            </button>
+            <a
+              href={finosApi.transactionsExportUrl({
+                search: search || undefined,
+                account_id: accountFilter || undefined,
+                needs_review: needsReview || undefined,
+                ...periodToDates(period),
+                txn_id: txnIdFilter || undefined,
+              })}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-container border border-border-subdued text-primary hover:bg-container-hover transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export CSV
+            </a>
+          </div>
         }
       />
 
@@ -743,6 +797,141 @@ export function TransactionsPage() {
           </div>
         </Drawer>
       )}
+
+      <Modal open={showAddModal} onClose={() => setShowAddModal(false)} title="Add transaction">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!addAccountId || !addAmount || Number(addAmount) <= 0 || !addDescription.trim()) return;
+            if (addMode === "transfer" && (!addCounterAccountId || addCounterAccountId === addAccountId)) {
+              toast("Select a different destination account for transfer", "error");
+              return;
+            }
+            createTxnMut.mutate();
+          }}
+          className="space-y-3 text-xs"
+        >
+          <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-container-inset p-1">
+            {(
+              [
+                { id: "debit", label: "Expense" },
+                { id: "credit", label: "Income" },
+                { id: "transfer", label: "Transfer" },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setAddMode(m.id)}
+                className={cn(
+                  "py-1.5 rounded-md font-medium transition-colors",
+                  addMode === m.id ? "bg-container text-primary shadow-border-xs" : "text-secondary hover:text-primary"
+                )}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label>{addMode === "transfer" ? "From account" : "Account"}</Label>
+              <Select required value={addAccountId} onChange={(e) => setAddAccountId(e.target.value)}>
+                <option value="">Select account…</option>
+                {accounts.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.nickname || h.institution || h.id}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            {addMode === "transfer" ? (
+              <div className="space-y-1">
+                <Label>To account</Label>
+                <Select
+                  required
+                  value={addCounterAccountId}
+                  onChange={(e) => setAddCounterAccountId(e.target.value)}
+                >
+                  <option value="">Select destination…</option>
+                  {accounts
+                    .filter((h) => h.id !== addAccountId)
+                    .map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.nickname || h.institution || h.id}
+                      </option>
+                    ))}
+                </Select>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <Label>Category</Label>
+                <CategorySelect
+                  variant="field"
+                  value={addCategory}
+                  options={categories}
+                  onChange={setAddCategory}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <Label>Amount (INR)</Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0.01"
+                required
+                value={addAmount}
+                onChange={(e) => setAddAmount(e.target.value)}
+                placeholder="0.00"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Date</Label>
+              <Input type="date" required value={addDate} onChange={(e) => setAddDate(e.target.value)} />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <Label>Description</Label>
+            <Input
+              required
+              value={addDescription}
+              onChange={(e) => setAddDescription(e.target.value)}
+              placeholder="e.g. Cash lunch, wallet top-up"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Label>Notes (optional)</Label>
+            <Input
+              value={addNotes}
+              onChange={(e) => setAddNotes(e.target.value)}
+              placeholder="Optional note"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowAddModal(false)}
+              className="px-3 py-1.5 rounded-lg bg-container-inset text-secondary hover:text-primary"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={createTxnMut.isPending}
+              className="px-4 py-1.5 rounded-lg bg-primary text-inverse font-medium hover:opacity-90 disabled:opacity-50"
+            >
+              {createTxnMut.isPending ? "Saving…" : "Add transaction"}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

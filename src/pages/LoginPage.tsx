@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ShieldCheck, Loader2, Server } from "lucide-react";
+import { ShieldCheck, Loader2, Server, Eye, EyeOff } from "lucide-react";
 import { finosApi, ApiError, getServerUrl, setServerUrl, normalizeServerUrl } from "@/api/client";
 import { useApp } from "@/context/AppContext";
 import { BrandMark } from "@/components/ds/BrandMark";
@@ -19,7 +19,9 @@ export function LoginPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
+  const sessionExpired = new URLSearchParams(location.search).get("reason") === "session_expired";
   const [serverUrl, setServerUrlInput] = useState(() => getServerUrl());
   const [showServer, setShowServer] = useState(() => Boolean(getServerUrl()));
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +84,11 @@ export function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {sessionExpired && !error && (
+            <div className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-caption text-warning">
+              Your session expired. Please sign in again.
+            </div>
+          )}
           {error && (
             <div className="rounded-lg border border-destructive/25 bg-destructive/[0.07] px-3 py-2 text-caption text-destructive">
               {error}
@@ -119,16 +126,26 @@ export function LoginPage() {
 
           <label className="flex flex-col gap-1.5">
             <span className="text-mini font-medium text-secondary">Password</span>
-            <input
-              type="password"
-              required
-              minLength={mode === "signup" ? 12 : undefined}
-              autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={mode === "signup" ? "At least 12 characters" : "••••••••••••"}
-              className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued transition-[box-shadow,border-color] duration-300 focus:outline-none focus:border-border-secondary focus:shadow-none focus:ring-4 focus:ring-[color:var(--color-focus-halo)]"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={mode === "signup" ? 12 : undefined}
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={mode === "signup" ? "At least 12 characters" : "••••••••••••"}
+                className="w-full rounded-lg border border-border-secondary bg-container pl-3 pr-10 py-2.5 text-sm text-primary shadow-xs placeholder:text-subdued transition-[box-shadow,border-color] duration-300 focus:outline-none focus:border-border-secondary focus:shadow-none focus:ring-4 focus:ring-[color:var(--color-focus-halo)]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-secondary hover:text-primary p-1"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
           </label>
 
           {mode === "signup" && (

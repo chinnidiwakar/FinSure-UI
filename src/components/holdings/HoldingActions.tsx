@@ -399,7 +399,7 @@ async function runReconcileJob(
   }
 }
 
-export function ReconcileButton() {
+export function ReconcileButton({ label = "Reconcile" }: { label?: string } = {}) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const { running, progress, result, error } = useSyncExternalStore(
@@ -442,7 +442,7 @@ export function ReconcileButton() {
                 ? ` (${progress.recovered} recovered${progress.remaining ? `, ${progress.remaining} left` : ""})`
                 : ""
             }`
-          : "Reconcile"}
+          : label}
       </button>
       {result && (
         <div className="flex flex-col items-end gap-0.5 text-right max-w-md">

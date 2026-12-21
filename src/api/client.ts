@@ -334,6 +334,22 @@ export const finosApi = {
       method: "PATCH",
       body: JSON.stringify({ notes }),
     }),
+  createTransaction: (body: {
+    account_id: string;
+    txn_date: string;
+    amount: number;
+    direction: "debit" | "credit";
+    description: string;
+    merchant?: string | null;
+    category?: string | null;
+    txn_type?: "standard" | "transfer" | "cc_payment" | "refund";
+    notes?: string | null;
+    counter_account_id?: string | null;
+  }) =>
+    request<TransactionRead>("/transactions", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   deleteTransaction: (txnId: string) =>
     request<{ deleted: number }>(`/transactions/${txnId}`, {
       method: "DELETE",
@@ -369,7 +385,8 @@ export const finosApi = {
     pattern: string;
     pattern_type: string;
     category: string;
-    merchant_clean?: string;
+    subcategory?: string | null;
+    merchant_clean?: string | null;
     priority?: number;
   }) =>
     request<CategoryRuleRead>("/categories/rules", {
@@ -728,7 +745,15 @@ export const finosApi = {
   // Category rule updates
   updateCategoryRule: (
     id: string,
-    body: { is_active?: boolean; priority?: number; category?: string; pattern?: string }
+    body: {
+      is_active?: boolean;
+      priority?: number;
+      category?: string;
+      subcategory?: string | null;
+      merchant_clean?: string | null;
+      pattern?: string;
+      pattern_type?: string;
+    }
   ) =>
     request<CategoryRuleRead>(`/categories/rules/${id}`, {
       method: "PATCH",

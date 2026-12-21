@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, Trash2, Sparkles, Plug, Link2, ShieldCheck, KeyRound, Server } from "lucide-react";
+import { RefreshCw, Trash2, Sparkles, Plug, Link2, ShieldCheck, KeyRound, Server, Pencil, Check, X } from "lucide-react";
 import { finosApi, getServerUrl, setServerUrl, normalizeServerUrl } from "@/api/client";
+import type { CategoryRuleRead } from "@/api/types";
 import { useApp } from "@/context/AppContext";
 import { Card, InsetWell, InsetCard } from "@/components/ds/Card";
 import { CategorySelect } from "@/components/ds/CategorySelect";
@@ -11,6 +12,7 @@ import { PageHeader } from "@/components/ds/PageHeader";
 import { Badge } from "@/components/ds/Badge";
 import { Input, Label, Select, Switch } from "@/components/ds/Field";
 import { EmptyState } from "@/components/ds/EmptyState";
+import { Modal } from "@/components/ds/Modal";
 import { useToast } from "@/components/ds/Toast";
 import { TokenCard } from "./settings/TokenCard";
 import { SmsSendersCard } from "./settings/SmsSendersCard";
@@ -284,6 +286,15 @@ function ConnectionsTab() {
   const { toast } = useToast();
   const [zerodhaKey, setZerodhaKey] = useState("");
   const [zerodhaSecret, setZerodhaSecret] = useState("");
+  const [editingZerodha, setEditingZerodha] = useState(false);
+
+  const [growwToken, setGrowwToken] = useState("");
+  const [growwSecret, setGrowwSecret] = useState("");
+  const [editingGroww, setEditingGroww] = useState(false);
+
+  const [mfcPan, setMfcPan] = useState("");
+  const [mfcAnswer, setMfcAnswer] = useState("");
+  const [editingMfc, setEditingMfc] = useState(false);
 
   const { data: connections } = useQuery({
     queryKey: ["connections"],
@@ -339,12 +350,64 @@ function ConnectionsTab() {
   });
 
   const saveZerodhaMut = useMutation({
-    mutationFn: () => finosApi.zerodhaSave({ api_key: zerodhaKey, api_secret: zerodhaSecret }),
+    mutationFn: () => finosApi.zerodhaSave({ api_key: zerodhaKey.trim(), api_secret: zerodhaSecret.trim() }),
     onSuccess: () => {
       setZerodhaKey("");
       setZerodhaSecret("");
+      setEditingZerodha(false);
       qc.invalidateQueries({ queryKey: ["connectors", "zerodha"] });
       toast("Zerodha credentials saved", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const disconnectZerodhaMut = useMutation({
+    mutationFn: finosApi.zerodhaDisconnect,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["connectors", "zerodha"] });
+      toast("Zerodha disconnected", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const saveGrowwMut = useMutation({
+    mutationFn: () => finosApi.growwSave({ totp_token: growwToken.trim(), totp_secret: growwSecret.trim() }),
+    onSuccess: () => {
+      setGrowwToken("");
+      setGrowwSecret("");
+      setEditingGroww(false);
+      qc.invalidateQueries({ queryKey: ["connectors", "groww"] });
+      toast("Groww credentials saved", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const disconnectGrowwMut = useMutation({
+    mutationFn: finosApi.growwDisconnect,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["connectors", "groww"] });
+      toast("Groww disconnected", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const saveMfcMut = useMutation({
+    mutationFn: () => finosApi.mfcentralSave({ pan: mfcPan.trim().toUpperCase(), security_answer: mfcAnswer.trim() }),
+    onSuccess: () => {
+      setMfcPan("");
+      setMfcAnswer("");
+      setEditingMfc(false);
+      qc.invalidateQueries({ queryKey: ["connectors", "mfcentral"] });
+      toast("MFCentral credentials saved", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const disconnectMfcMut = useMutation({
+    mutationFn: finosApi.mfcentralDisconnect,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["connectors", "mfcentral"] });
+      toast("MFCentral disconnected", "success");
     },
     onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
@@ -416,9 +479,14 @@ function ConnectionsTab() {
       <StatementUnlockCard />
 
       <Card className="p-5 space-y-3">
-        <div className="flex items-center gap-2">
-          <Link2 className="w-4 h-4 text-secondary" />
-          <h2 className="text-sm font-medium">Email &amp; Provider Connections</h2>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Link2 className="w-4 h-4 text-secondary" />
+            <h2 className="text-sm font-medium">Email &amp; Provider Connections</h2>
+          </div>
+          <Link to="/activity?channel=email" className="text-mini text-info hover:underline">
+            Email ingest activity →
+          </Link>
         </div>
         {providers.length === 0 ? (
           <EmptyState
@@ -428,97 +496,107 @@ function ConnectionsTab() {
         ) : (
           <InsetWell className="space-y-0.5">
             {providers.map((p) => {
-              const conn = p.connections[0];
-              const isActive = conn?.status === "active";
-              const needsReconnect = !!conn && !isActive;
+              const hasAny = p.connections.length > 0;
+              const allActive = hasAny && p.connections.every((c) => c.status === "active");
               return (
-                <InsetCard key={p.key} className="px-4 py-3 space-y-2 text-xs">
+                <InsetCard key={p.key} className="px-4 py-3 space-y-3 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-medium">
-                        {p.display_name || p.key}
-                        {conn?.external_account ? (
-                          <span className="text-secondary font-normal ml-1.5">
-                            ({conn.external_account})
-                          </span>
-                        ) : null}
-                      </div>
+                      <div className="font-medium">{p.display_name || p.key}</div>
                       <div className="text-mini text-subdued truncate">{p.description}</div>
                     </div>
-                    <Badge
-                      variant={
-                        isActive ? "success" : needsReconnect ? "destructive" : "neutral"
-                      }
-                    >
-                      {isActive
-                        ? "Connected"
-                        : needsReconnect
-                          ? conn.status === "error"
-                            ? "Needs reconnect"
-                            : conn.status
+                    <Badge variant={allActive ? "success" : hasAny ? "destructive" : "neutral"}>
+                      {allActive
+                        ? `${p.connections.length} connected`
+                        : hasAny
+                          ? "Needs attention"
                           : p.configured
                             ? "Not connected"
                             : "Not configured"}
                     </Badge>
                   </div>
-                  {conn?.last_error && (
-                    <div className="text-mini text-destructive bg-destructive/5 border border-destructive/20 rounded-md px-2.5 py-1.5">
-                      {conn.last_error}
-                    </div>
-                  )}
-                  {conn ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-mini text-secondary">
-                        {conn.last_synced_at ? `Last sync ${formatDate(conn.last_synced_at)}` : "Never synced"}
-                      </span>
-                      <span className="flex items-center gap-1 text-mini">
-                        Auto-sync
-                        <Switch
-                          checked={conn.auto_sync}
-                          onChange={(value) => autoSyncMut.mutate({ id: conn.id, value })}
-                          label="Auto-sync"
-                        />
-                      </span>
-                      {needsReconnect && (
-                        <button
-                          type="button"
-                          disabled={authorizeMut.isPending}
-                          onClick={() => authorizeMut.mutate(p.key)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-inverse font-medium hover:opacity-90 disabled:opacity-50"
-                        >
-                          <Plug className="w-3 h-3" />
-                          {authorizeMut.isPending ? "Redirecting…" : "Reconnect"}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={syncConnMut.isPending}
-                        onClick={() => syncConnMut.mutate(conn.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover font-medium disabled:opacity-50"
+
+                  {p.connections.map((conn) => {
+                    const isActive = conn.status === "active";
+                    return (
+                      <div
+                        key={conn.id}
+                        className="rounded-lg bg-container-inset/60 px-3 py-2.5 space-y-2 border border-divider"
                       >
-                        <RefreshCw className={`w-3 h-3 ${syncConnMut.isPending ? "animate-spin" : ""}`} /> Sync now
-                      </button>
-                      <button
-                        type="button"
-                        disabled={disconnectMut.isPending}
-                        onClick={() => disconnectMut.mutate(conn.id)}
-                        className="px-2.5 py-1 rounded-md text-destructive hover:bg-destructive/10 disabled:opacity-50"
-                      >
-                        Disconnect
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={!p.configured || authorizeMut.isPending}
-                      onClick={() => authorizeMut.mutate(p.key)}
-                      title={!p.configured ? "OAuth credentials not configured on FinOS server" : undefined}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
-                    >
-                      <Plug className="w-3 h-3" />{" "}
-                      {authorizeMut.isPending ? "Redirecting…" : `Connect ${p.display_name || p.key}`}
-                    </button>
-                  )}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium truncate">
+                            {conn.external_account || "Connected account"}
+                          </span>
+                          <Badge variant={isActive ? "success" : "destructive"}>
+                            {isActive ? "Active" : conn.status === "error" ? "Needs reconnect" : conn.status}
+                          </Badge>
+                        </div>
+                        {conn.last_error && (
+                          <div className="text-mini text-destructive bg-destructive/5 border border-destructive/20 rounded-md px-2.5 py-1.5">
+                            {conn.last_error}
+                          </div>
+                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-mini text-secondary">
+                            {conn.last_synced_at ? `Last sync ${formatDate(conn.last_synced_at)}` : "Never synced"}
+                          </span>
+                          <span className="flex items-center gap-1 text-mini">
+                            Auto-sync
+                            <Switch
+                              checked={conn.auto_sync}
+                              onChange={(value) => autoSyncMut.mutate({ id: conn.id, value })}
+                              label="Auto-sync"
+                            />
+                          </span>
+                          {!isActive && (
+                            <button
+                              type="button"
+                              disabled={authorizeMut.isPending}
+                              onClick={() => authorizeMut.mutate(p.key)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-inverse font-medium hover:opacity-90 disabled:opacity-50"
+                            >
+                              <Plug className="w-3 h-3" /> Reconnect
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={syncConnMut.isPending}
+                            onClick={() => syncConnMut.mutate(conn.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-container hover:bg-container-hover font-medium disabled:opacity-50"
+                          >
+                            <RefreshCw className={`w-3 h-3 ${syncConnMut.isPending ? "animate-spin" : ""}`} /> Sync now
+                          </button>
+                          <button
+                            type="button"
+                            disabled={disconnectMut.isPending}
+                            onClick={() => {
+                              if (window.confirm(`Disconnect ${conn.external_account || p.display_name || p.key}?`)) {
+                                disconnectMut.mutate(conn.id);
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-md text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                          >
+                            Disconnect
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    disabled={!p.configured || authorizeMut.isPending}
+                    onClick={() => authorizeMut.mutate(p.key)}
+                    title={!p.configured ? "OAuth credentials not configured on FinOS server" : undefined}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
+                  >
+                    <Plug className="w-3 h-3" />{" "}
+                    {authorizeMut.isPending
+                      ? "Redirecting…"
+                      : hasAny
+                        ? "Connect another account"
+                        : `Connect ${p.display_name || p.key}`}
+                  </button>
                 </InsetCard>
               );
             })}
@@ -529,106 +607,288 @@ function ConnectionsTab() {
       <Card className="p-5 space-y-3">
         <h2 className="text-sm font-medium">Investment Connectors</h2>
         <InsetWell className="space-y-0.5">
-          <InsetCard className="px-4 py-3 flex items-center justify-between text-xs">
-            <div>
-              <div className="font-medium">Groww</div>
-              <div className="text-mini text-subdued">
-                {groww?.holdings_count ? `${groww.holdings_count} holdings` : "Stocks & funds"}
+          {/* Groww */}
+          <InsetCard className="p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="font-medium text-sm">Groww</div>
+                <div className="text-mini text-subdued">
+                  {groww?.holdings_count ? `${groww.holdings_count} holdings` : "Stocks & mutual funds (TOTP API)"}
+                  {groww?.last_synced_at ? ` · Last sync ${formatDate(groww.last_synced_at)}` : ""}
+                </div>
               </div>
+              <Badge variant={groww?.configured ? "success" : "neutral"}>
+                {groww?.configured ? "Configured" : "Not configured"}
+              </Badge>
             </div>
-            <button
-              type="button"
-              disabled={syncGrowwMut.isPending}
-              onClick={() => syncGrowwMut.mutate()}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3 h-3 ${syncGrowwMut.isPending ? "animate-spin" : ""}`} /> Sync
-            </button>
-          </InsetCard>
-          <InsetCard className="px-4 py-3 flex items-center justify-between text-xs">
-            <div>
-              <div className="font-medium">MFCentral</div>
-              <div className="text-mini text-subdued">
-                {mfcentral?.pan_masked ? `PAN ${mfcentral.pan_masked}` : "CAS mutual fund sync"}
-              </div>
-            </div>
-            <button
-              type="button"
-              disabled={syncMfcMut.isPending}
-              onClick={() => syncMfcMut.mutate()}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3 h-3 ${syncMfcMut.isPending ? "animate-spin" : ""}`} /> Sync
-            </button>
-          </InsetCard>
-        </InsetWell>
-
-        <InsetCard className="p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <div className="font-medium text-sm">Zerodha (Kite Connect)</div>
-              <div className="text-mini text-subdued">
-                Stocks, ETFs &amp; Coin mutual funds
-                {zerodha?.holdings_count ? ` · ${zerodha.holdings_count} holdings` : ""}
-              </div>
-            </div>
-            <Badge
-              variant={zerodha?.token_connected ? "success" : zerodha?.configured ? "warning" : "neutral"}
-            >
-              {zerodha?.token_connected ? "Connected" : zerodha?.configured ? "Login required" : "Not configured"}
-            </Badge>
-          </div>
-          {!zerodha?.configured ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (zerodhaKey && zerodhaSecret) saveZerodhaMut.mutate();
-              }}
-              className="grid grid-cols-1 sm:grid-cols-3 gap-2"
-            >
-              <Input
-                required
-                value={zerodhaKey}
-                onChange={(e) => setZerodhaKey(e.target.value)}
-                placeholder="Kite API Key"
-              />
-              <Input
-                type="password"
-                required
-                value={zerodhaSecret}
-                onChange={(e) => setZerodhaSecret(e.target.value)}
-                placeholder="Kite API Secret"
-              />
-              <button
-                type="submit"
-                disabled={saveZerodhaMut.isPending}
-                className="px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
+            {!groww?.configured || editingGroww ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (growwToken.trim() && growwSecret.trim()) saveGrowwMut.mutate();
+                }}
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2"
               >
-                Save credentials
-              </button>
-            </form>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => connectZerodhaMut.mutate()}
-                className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
-              >
-                {zerodha.token_connected ? "Reconnect Kite" : "Connect with Zerodha"}
-              </button>
-              {zerodha.token_connected && (
+                <Input
+                  required
+                  value={growwToken}
+                  onChange={(e) => setGrowwToken(e.target.value)}
+                  placeholder="Groww TOTP Token"
+                />
+                <Input
+                  type="password"
+                  required
+                  value={growwSecret}
+                  onChange={(e) => setGrowwSecret(e.target.value)}
+                  placeholder="Groww TOTP Secret"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={saveGrowwMut.isPending}
+                    className="flex-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
+                  >
+                    {saveGrowwMut.isPending ? "Saving…" : "Save"}
+                  </button>
+                  {editingGroww && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingGroww(false)}
+                      className="px-2.5 py-1.5 rounded-lg bg-container-inset text-secondary"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </form>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={syncZerodhaMut.isPending}
-                  onClick={() => syncZerodhaMut.mutate()}
+                  disabled={syncGrowwMut.isPending}
+                  onClick={() => syncGrowwMut.mutate()}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
                 >
-                  <RefreshCw className="w-3 h-3" /> Sync Zerodha
+                  <RefreshCw className={`w-3 h-3 ${syncGrowwMut.isPending ? "animate-spin" : ""}`} /> Sync Groww
                 </button>
-              )}
+                <button
+                  type="button"
+                  onClick={() => setEditingGroww(true)}
+                  className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
+                >
+                  Update credentials
+                </button>
+                <button
+                  type="button"
+                  disabled={disconnectGrowwMut.isPending}
+                  onClick={() => {
+                    if (window.confirm("Disconnect Groww and remove saved credentials?")) {
+                      disconnectGrowwMut.mutate();
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                >
+                  Disconnect
+                </button>
+              </div>
+            )}
+          </InsetCard>
+
+          {/* MFCentral */}
+          <InsetCard className="p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="font-medium text-sm">MFCentral</div>
+                <div className="text-mini text-subdued">
+                  {mfcentral?.pan_masked ? `PAN ${mfcentral.pan_masked}` : "CAS mutual fund sync"}
+                  {mfcentral?.last_synced_at ? ` · Last sync ${formatDate(mfcentral.last_synced_at)}` : ""}
+                </div>
+              </div>
+              <Badge variant={mfcentral?.token_connected ? "success" : mfcentral?.configured ? "warning" : "neutral"}>
+                {mfcentral?.token_connected
+                  ? "Connected"
+                  : mfcentral?.configured
+                    ? "Session required"
+                    : "Not configured"}
+              </Badge>
             </div>
-          )}
-        </InsetCard>
+            {!mfcentral?.configured || editingMfc ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (mfcPan.trim() && mfcAnswer.trim()) saveMfcMut.mutate();
+                }}
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2"
+              >
+                <Input
+                  required
+                  value={mfcPan}
+                  onChange={(e) => setMfcPan(e.target.value)}
+                  placeholder="PAN (e.g. ABCDE1234F)"
+                />
+                <Input
+                  type="password"
+                  required
+                  value={mfcAnswer}
+                  onChange={(e) => setMfcAnswer(e.target.value)}
+                  placeholder="Security answer"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={saveMfcMut.isPending}
+                    className="flex-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
+                  >
+                    {saveMfcMut.isPending ? "Saving…" : "Save"}
+                  </button>
+                  {editingMfc && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingMfc(false)}
+                      className="px-2.5 py-1.5 rounded-lg bg-container-inset text-secondary"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </form>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={syncMfcMut.isPending}
+                  onClick={() => syncMfcMut.mutate()}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3 h-3 ${syncMfcMut.isPending ? "animate-spin" : ""}`} /> Sync MFCentral
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingMfc(true)}
+                  className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
+                >
+                  Update credentials
+                </button>
+                <button
+                  type="button"
+                  disabled={disconnectMfcMut.isPending}
+                  onClick={() => {
+                    if (window.confirm("Disconnect MFCentral and remove saved credentials?")) {
+                      disconnectMfcMut.mutate();
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                >
+                  Disconnect
+                </button>
+              </div>
+            )}
+          </InsetCard>
+
+          {/* Zerodha */}
+          <InsetCard className="p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="font-medium text-sm">Zerodha (Kite Connect)</div>
+                <div className="text-mini text-subdued">
+                  Stocks, ETFs &amp; Coin mutual funds
+                  {zerodha?.holdings_count ? ` · ${zerodha.holdings_count} holdings` : ""}
+                  {zerodha?.last_synced_at ? ` · Last sync ${formatDate(zerodha.last_synced_at)}` : ""}
+                </div>
+              </div>
+              <Badge
+                variant={zerodha?.token_connected ? "success" : zerodha?.configured ? "warning" : "neutral"}
+              >
+                {zerodha?.token_connected ? "Connected" : zerodha?.configured ? "Login required" : "Not configured"}
+              </Badge>
+            </div>
+            {!zerodha?.configured || editingZerodha ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (zerodhaKey.trim() && zerodhaSecret.trim()) saveZerodhaMut.mutate();
+                }}
+                className="space-y-2"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <Input
+                    required
+                    value={zerodhaKey}
+                    onChange={(e) => setZerodhaKey(e.target.value)}
+                    placeholder="Kite API Key"
+                  />
+                  <Input
+                    type="password"
+                    required
+                    value={zerodhaSecret}
+                    onChange={(e) => setZerodhaSecret(e.target.value)}
+                    placeholder="Kite API Secret"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      disabled={saveZerodhaMut.isPending}
+                      className="flex-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
+                    >
+                      Save credentials
+                    </button>
+                    {editingZerodha && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingZerodha(false)}
+                        className="px-2.5 py-1.5 rounded-lg bg-container-inset text-secondary"
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="text-[11px] text-subdued">
+                  Kite redirect URL: <code>{window.location.origin}/api/v1/connectors/zerodha/callback</code>
+                </p>
+              </form>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => connectZerodhaMut.mutate()}
+                  className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
+                >
+                  {zerodha.token_connected ? "Reconnect Kite" : "Connect with Zerodha"}
+                </button>
+                {zerodha.token_connected && (
+                  <button
+                    type="button"
+                    disabled={syncZerodhaMut.isPending}
+                    onClick={() => syncZerodhaMut.mutate()}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${syncZerodhaMut.isPending ? "animate-spin" : ""}`} /> Sync Zerodha
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setEditingZerodha(true)}
+                  className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
+                >
+                  Update API key
+                </button>
+                <button
+                  type="button"
+                  disabled={disconnectZerodhaMut.isPending}
+                  onClick={() => {
+                    if (window.confirm("Disconnect Zerodha and remove saved API credentials?")) {
+                      disconnectZerodhaMut.mutate();
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                >
+                  Disconnect
+                </button>
+              </div>
+            )}
+          </InsetCard>
+        </InsetWell>
       </Card>
     </div>
   );
@@ -640,7 +900,11 @@ function CategoriesTab() {
   const [pattern, setPattern] = useState("");
   const [patternType, setPatternType] = useState<"contains" | "exact" | "regex">("contains");
   const [ruleCategory, setRuleCategory] = useState("Food & Dining");
+  const [subcategory, setSubcategory] = useState("");
+  const [merchantClean, setMerchantClean] = useState("");
   const [priority, setPriority] = useState("0");
+  const [editingRule, setEditingRule] = useState<CategoryRuleRead | null>(null);
+  const [applyingMode, setApplyingMode] = useState<"rules" | "llm" | null>(null);
 
   const { data: rules = [] } = useQuery({
     queryKey: ["categories", "rules"],
@@ -651,18 +915,44 @@ function CategoriesTab() {
     queryFn: finosApi.standardCategories,
   });
 
+  const suggestedRules = rules.filter((r) => r.source === "learned" && !r.is_active);
+  const mainRules = rules.filter((r) => !(r.source === "learned" && !r.is_active));
+
   const createMut = useMutation({
     mutationFn: () =>
       finosApi.createCategoryRule({
-        pattern,
+        pattern: pattern.trim(),
         pattern_type: patternType,
         category: ruleCategory,
+        subcategory: subcategory.trim() || null,
+        merchant_clean: merchantClean.trim() || null,
         priority: Number(priority) || 0,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["categories", "rules"] });
       toast("Rule added", "success");
       setPattern("");
+      setSubcategory("");
+      setMerchantClean("");
+      setPriority("0");
+    },
+    onError: (err: Error) => toast(err.message || "Failed", "error"),
+  });
+
+  const editMut = useMutation({
+    mutationFn: (rule: CategoryRuleRead) =>
+      finosApi.updateCategoryRule(rule.id, {
+        pattern: rule.pattern.trim(),
+        pattern_type: rule.pattern_type,
+        category: rule.category,
+        subcategory: rule.subcategory?.trim() || null,
+        merchant_clean: rule.merchant_clean?.trim() || null,
+        priority: Number(rule.priority) || 0,
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["categories", "rules"] });
+      setEditingRule(null);
+      toast("Rule updated", "success");
     },
     onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
@@ -683,32 +973,62 @@ function CategoriesTab() {
     onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
 
-  const applyMut = useMutation({
-    mutationFn: () => finosApi.applyCategoryRules(true),
-    onSuccess: (res) => {
+  const runApply = async (useLlm: boolean) => {
+    if (applyingMode) return;
+    setApplyingMode(useLlm ? "llm" : "rules");
+    try {
+      let totalRules = 0;
+      let totalLlm = 0;
+      let totalUpdated = 0;
+      for (let pass = 0; pass < 10; pass++) {
+        const res = await finosApi.applyCategoryRules(useLlm);
+        totalRules += res.rules_applied;
+        totalLlm += res.llm_applied;
+        totalUpdated += res.total_updated;
+        if (res.total_updated === 0) break;
+      }
       qc.invalidateQueries({ queryKey: ["transactions"] });
+      qc.invalidateQueries({ queryKey: ["categories", "rules"] });
       toast(
-        `Applied ${res.rules_applied} rules · ${res.llm_applied} via AI · ${res.total_updated} updated`,
+        useLlm
+          ? `Applied ${totalRules} rules · ${totalLlm} via AI · ${totalUpdated} updated`
+          : `Applied ${totalRules} rules · ${totalUpdated} updated`,
         "success"
       );
-    },
-    onError: (err: Error) => toast(err.message || "Failed", "error"),
-  });
+    } catch (err) {
+      toast((err as Error).message || "Failed to apply rules", "error");
+    } finally {
+      setApplyingMode(null);
+    }
+  };
+
+  const sourceLabel = (src: string) =>
+    src === "seed" ? "Built-in" : src === "learned" ? "Learned" : "Yours";
 
   return (
     <div className="space-y-4">
       <Card className="p-5 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-medium">New Categorization Rule</h2>
-          <button
-            type="button"
-            disabled={applyMut.isPending}
-            onClick={() => applyMut.mutate()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-container shadow-border-xs hover:bg-container-hover disabled:opacity-50"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            {applyMut.isPending ? "Applying…" : "Apply all rules"}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={applyingMode !== null}
+              onClick={() => void runApply(false)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-container shadow-border-xs hover:bg-container-hover disabled:opacity-50"
+            >
+              {applyingMode === "rules" ? "Applying…" : "Apply rules"}
+            </button>
+            <button
+              type="button"
+              disabled={applyingMode !== null}
+              onClick={() => void runApply(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              {applyingMode === "llm" ? "Applying…" : "Apply rules + AI"}
+            </button>
+          </div>
         </div>
         <form
           onSubmit={(e) => {
@@ -722,7 +1042,7 @@ function CategoriesTab() {
               required
               value={pattern}
               onChange={(e) => setPattern(e.target.value)}
-              placeholder="e.g. SWIGGY"
+              placeholder="Pattern (e.g. SWIGGY)"
             />
           </div>
           <div className="sm:col-span-2">
@@ -740,31 +1060,83 @@ function CategoriesTab() {
               onChange={setRuleCategory}
             />
           </div>
-          <div className="sm:col-span-1">
+          <div className="sm:col-span-3">
+            <Input
+              value={subcategory}
+              onChange={(e) => setSubcategory(e.target.value)}
+              placeholder="Subcategory (optional)"
+            />
+          </div>
+          <div className="sm:col-span-5">
+            <Input
+              value={merchantClean}
+              onChange={(e) => setMerchantClean(e.target.value)}
+              placeholder="Clean merchant name (optional)"
+            />
+          </div>
+          <div className="sm:col-span-3">
             <Input
               type="number"
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
-              placeholder="Pri"
+              placeholder="Priority (0)"
             />
           </div>
           <button
             type="submit"
             disabled={createMut.isPending}
-            className="sm:col-span-2 px-4 py-2 rounded-lg bg-primary text-inverse text-xs font-medium"
+            className="sm:col-span-4 px-4 py-2 rounded-lg bg-primary text-inverse text-xs font-medium disabled:opacity-50"
           >
             Add rule
           </button>
         </form>
       </Card>
 
+      {suggestedRules.length > 0 && (
+        <Card className="p-5 space-y-3 border-warning/30 bg-warning/5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-medium text-warning">
+              Suggested rules from your corrections ({suggestedRules.length})
+            </h2>
+          </div>
+          <InsetWell className="space-y-0.5">
+            {suggestedRules.map((r) => (
+              <InsetCard key={r.id} className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0 flex items-center gap-2 flex-wrap">
+                  <span className="font-mono text-mini bg-container-inset px-2 py-0.5 rounded-md">{r.pattern}</span>
+                  <span className="text-subdued">→</span>
+                  <Badge variant="neutral">{r.category}</Badge>
+                  {r.merchant_clean && <span className="text-mini text-secondary">({r.merchant_clean})</span>}
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => toggleMut.mutate({ id: r.id, active: true })}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-success/15 text-success hover:bg-success/25 font-medium"
+                  >
+                    <Check className="w-3 h-3" /> Approve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteMut.mutate(r.id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-destructive hover:bg-destructive/10"
+                  >
+                    <X className="w-3 h-3" /> Dismiss
+                  </button>
+                </div>
+              </InsetCard>
+            ))}
+          </InsetWell>
+        </Card>
+      )}
+
       <Card className="p-5 space-y-3">
-        <h2 className="text-sm font-medium">Active Rules ({rules.length})</h2>
+        <h2 className="text-sm font-medium">Rules ({mainRules.length})</h2>
         <InsetWell className="space-y-0.5 max-h-96 overflow-y-auto">
-          {rules.length === 0 ? (
+          {mainRules.length === 0 ? (
             <div className="p-4 text-center text-xs text-secondary">No rules yet.</div>
           ) : (
-            rules.map((r) => (
+            mainRules.map((r) => (
               <InsetCard
                 key={r.id}
                 className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
@@ -776,7 +1148,12 @@ function CategoriesTab() {
                   <Badge variant="neutral">{r.pattern_type}</Badge>
                   <span className="text-subdued">→</span>
                   <Badge variant="neutral">{r.category}</Badge>
-                  <span className="text-mini text-subdued">{r.hit_count} hits</span>
+                  {r.subcategory && <span className="text-mini text-secondary">/ {r.subcategory}</span>}
+                  {r.merchant_clean && <span className="text-mini text-secondary">“{r.merchant_clean}”</span>}
+                  <Badge variant="neutral">{sourceLabel(r.source)}</Badge>
+                  <span className={r.hit_count === 0 ? "text-mini text-warning" : "text-mini text-subdued"}>
+                    {r.hit_count} hits
+                  </span>
                   {r.priority !== 0 && (
                     <span className="text-mini text-subdued">pri {r.priority}</span>
                   )}
@@ -789,7 +1166,16 @@ function CategoriesTab() {
                   />
                   <button
                     type="button"
+                    onClick={() => setEditingRule(r)}
+                    aria-label="Edit rule"
+                    className="p-1 text-subdued hover:text-primary"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => deleteMut.mutate(r.id)}
+                    aria-label="Delete rule"
                     className="p-1 text-subdued hover:text-destructive"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -800,6 +1186,89 @@ function CategoriesTab() {
           )}
         </InsetWell>
       </Card>
+
+      <Modal open={editingRule !== null} onClose={() => setEditingRule(null)} title="Edit rule">
+        {editingRule && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              editMut.mutate(editingRule);
+            }}
+            className="space-y-3 text-xs"
+          >
+            <div className="space-y-1">
+              <Label>Pattern</Label>
+              <Input
+                required
+                value={editingRule.pattern}
+                onChange={(e) => setEditingRule({ ...editingRule, pattern: e.target.value })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Match type</Label>
+                <Select
+                  value={editingRule.pattern_type}
+                  onChange={(e) => setEditingRule({ ...editingRule, pattern_type: e.target.value })}
+                >
+                  <option value="contains">contains</option>
+                  <option value="exact">exact</option>
+                  <option value="regex">regex</option>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Priority</Label>
+                <Input
+                  type="number"
+                  value={editingRule.priority}
+                  onChange={(e) => setEditingRule({ ...editingRule, priority: Number(e.target.value) || 0 })}
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label>Category</Label>
+              <CategorySelect
+                variant="field"
+                value={editingRule.category}
+                options={categories}
+                onChange={(v) => setEditingRule({ ...editingRule, category: v })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Subcategory (optional)</Label>
+                <Input
+                  value={editingRule.subcategory ?? ""}
+                  onChange={(e) => setEditingRule({ ...editingRule, subcategory: e.target.value || null })}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Clean merchant (optional)</Label>
+                <Input
+                  value={editingRule.merchant_clean ?? ""}
+                  onChange={(e) => setEditingRule({ ...editingRule, merchant_clean: e.target.value || null })}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingRule(null)}
+                className="px-3 py-1.5 rounded-lg bg-container-inset text-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={editMut.isPending}
+                className="px-4 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
+              >
+                {editMut.isPending ? "Saving…" : "Save changes"}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

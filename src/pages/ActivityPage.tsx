@@ -16,6 +16,7 @@ import { Card } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
 import { ScrollHint } from "@/components/ds/EmptyState";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { ReconcileButton } from "@/components/holdings/HoldingActions";
 import { cn } from "@/lib/cn";
 
 function fmtTs(ts: string | null) {
@@ -237,6 +238,7 @@ export function ActivityPage() {
           </span>
         }
         description="Every SMS and email the system has read — parsed, failed, and skipped. Expand a row to see the raw message."
+        actions={<ReconcileButton label="Retry failed" />}
       />
 
       <div className="grid grid-cols-3 gap-3">

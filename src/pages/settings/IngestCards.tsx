@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Upload, KeyRound } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Upload, KeyRound, Eye, EyeOff, Copy, Check } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import { Card } from "@/components/ds/Card";
@@ -27,6 +28,8 @@ const BANK_FORMATS = [
 export function SmsWebhookCard() {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const [revealed, setRevealed] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const { data: status } = useQuery({
     queryKey: ["ingest", "smsStatus"],
@@ -41,7 +44,8 @@ export function SmsWebhookCard() {
     mutationFn: finosApi.rotateSmsToken,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["ingest", "smsToken"] });
-      toast("SMS key regenerated", "success");
+      setRevealed(true);
+      toast("SMS key regenerated — update your phone forwarder", "success");
     },
     onError: (err: Error) => toast(err.message || "Failed", "error"),
   });
@@ -50,6 +54,18 @@ export function SmsWebhookCard() {
   const masked = token
     ? `${token.slice(0, 4)}${"•".repeat(Math.max(token.length - 8, 4))}${token.slice(-4)}`
     : "";
+
+  const handleCopy = async () => {
+    if (!token) return;
+    try {
+      await navigator.clipboard.writeText(token);
+      setCopied(true);
+      toast("SMS API key copied", "success");
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      toast("Could not copy to clipboard", "error");
+    }
+  };
 
   return (
     <Card className="p-5 space-y-3">
@@ -67,15 +83,44 @@ export function SmsWebhookCard() {
       </div>
       <div className="flex items-center gap-2">
         <code className="flex-1 rounded-lg bg-container-inset px-3 py-2 text-mini font-mono break-all">
-          X-API-Key: {masked || "—"}
+          X-API-Key: {token ? (revealed ? token : masked) : "—"}
         </code>
+        {token && (
+          <>
+            <button
+              type="button"
+              onClick={() => setRevealed((v) => !v)}
+              aria-label={revealed ? "Hide key" : "Reveal key"}
+              className="p-1.5 rounded-lg text-secondary hover:text-primary hover:bg-container-inset"
+            >
+              {revealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleCopy()}
+              aria-label="Copy key"
+              className="p-1.5 rounded-lg text-secondary hover:text-primary hover:bg-container-inset"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+            </button>
+          </>
+        )}
+      </div>
+      <div className="flex items-center justify-between pt-1 text-mini">
+        <Link to="/activity?channel=sms" className="text-info hover:underline">
+          View SMS ingest activity →
+        </Link>
         <button
           type="button"
-          onClick={() => rotateMut.mutate()}
+          onClick={() => {
+            if (window.confirm("Regenerate SMS API key? Any device using the old key will stop forwarding until updated.")) {
+              rotateMut.mutate();
+            }
+          }}
           disabled={rotateMut.isPending}
-          className="text-mini text-secondary hover:text-primary disabled:opacity-50 shrink-0"
+          className="text-secondary hover:text-primary disabled:opacity-50"
         >
-          {rotateMut.isPending ? "Regenerating…" : "Regenerate"}
+          {rotateMut.isPending ? "Regenerating…" : "Regenerate key"}
         </button>
       </div>
     </Card>
