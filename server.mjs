@@ -118,7 +118,11 @@ function proxy(req, res, pathname) {
       });
     }
 
-    res.writeHead(response.statusCode, { ...SECURITY_HEADERS, ...headers });
+    res.writeHead(response.statusCode, {
+      ...headers,
+      ...SECURITY_HEADERS,
+      "Cache-Control": "no-store",
+    });
     response.pipe(res);
   });
 
@@ -198,7 +202,17 @@ const server = http.createServer((req, res) => {
 
   if (req.method === "HEAD") return res.end();
 
-  fs.createReadStream(target).pipe(res);
+  const stream = fs.createReadStream(target);
+  stream.on("error", (err) => {
+    console.error("Static file stream error:", err.message);
+    if (!res.headersSent) {
+      res.writeHead(500, { "Content-Type": "text/plain" });
+      res.end("Internal server error");
+    } else {
+      res.destroy();
+    }
+  });
+  stream.pipe(res);
 });
 
 server.listen(PORT, "0.0.0.0", () => {

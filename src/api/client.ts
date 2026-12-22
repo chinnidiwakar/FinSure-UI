@@ -119,6 +119,11 @@ export function getApiBase(): string {
   return `${custom}/v1`;
 }
 
+let unauthorizedHandler: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: (() => void) | null) {
+  unauthorizedHandler = fn;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
@@ -168,6 +173,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       } else if (rawDetail !== null && rawDetail !== undefined) {
         detail = JSON.stringify(rawDetail);
       }
+    }
+    if (res.status === 401 && unauthorizedHandler) {
+      const isAuthPath = path === "/auth/me" || path === "/auth/login" || path === "/auth/signup";
+      if (!isAuthPath) unauthorizedHandler();
     }
     throw new ApiError(res.status, detail);
   }

@@ -316,7 +316,11 @@ function ConnectionsTab() {
   const authorizeMut = useMutation({
     mutationFn: (provider: string) => finosApi.connectProvider(provider),
     onSuccess: (res) => {
-      window.location.href = res.auth_url;
+      if (/^https?:\/\//i.test(res.auth_url)) {
+        window.location.href = res.auth_url;
+      } else {
+        toast("Invalid authorization URL", "error");
+      }
     },
     onError: (err: Error) => toast(err.message || "Could not start authorization", "error"),
   });
@@ -415,7 +419,11 @@ function ConnectionsTab() {
   const connectZerodhaMut = useMutation({
     mutationFn: finosApi.zerodhaLoginUrl,
     onSuccess: (res) => {
-      window.location.href = res.url;
+      if (/^https?:\/\//i.test(res.url)) {
+        window.location.href = res.url;
+      } else {
+        toast("Invalid login URL", "error");
+      }
     },
     onError: (err: Error) => toast(err.message || "Failed", "error"),
   });

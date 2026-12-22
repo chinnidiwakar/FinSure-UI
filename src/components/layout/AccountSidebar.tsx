@@ -53,7 +53,7 @@ export function AccountSidebar({
   const holdingsEnabled = screen === "home" || screen === "accounts";
 
   const { data: holdings = [], isLoading: loadingHoldings } = useQuery({
-    queryKey: ["holdings"], queryFn: () => finosApi.holdings(false), staleTime: 30_000, enabled: holdingsEnabled,
+    queryKey: ["holdings", "all"], queryFn: () => finosApi.holdings(false), staleTime: 30_000, enabled: holdingsEnabled,
   });
   const { data: txnsPage, isLoading: loadingTxns } = useQuery({
     queryKey: ["transactions", "sidebar", screen], queryFn: () => finosApi.transactions({ page: 1, page_size: 40 }), staleTime: 30_000, enabled: screen === "transactions",

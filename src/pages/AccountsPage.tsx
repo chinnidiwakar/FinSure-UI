@@ -153,7 +153,7 @@ export function AccountsPage() {
   const wantsNew = searchParams.get("new") === "1";
 
   const { data: holdings = [], isLoading } = useQuery({
-    queryKey: ["holdings"],
+    queryKey: ["holdings", "accounts"],
     queryFn: () => finosApi.holdings(true),
   });
   const { data: allHoldings = [] } = useQuery({

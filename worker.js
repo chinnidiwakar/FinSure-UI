@@ -61,10 +61,32 @@ export default {
     const targetUrl = `${base}${upstreamPath}${url.search}`;
 
     const headers = new Headers(request.headers);
-    const targetOrigin = new URL(base);
+    let targetOrigin;
+    try {
+      targetOrigin = new URL(base);
+    } catch {
+      return new Response(
+        JSON.stringify({
+          detail: "FINOS_API_URL is not a valid URL. Update it with: npx wrangler secret put FINOS_API_URL",
+        }),
+        {
+          status: 503,
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+          },
+        }
+      );
+    }
+    const clientIp = request.headers.get("cf-connecting-ip");
     headers.set("host", targetOrigin.host);
     headers.set("x-forwarded-host", url.host);
     headers.set("x-forwarded-proto", url.protocol.replace(":", ""));
+    if (clientIp) {
+      const existing = headers.get("x-forwarded-for");
+      headers.set("x-forwarded-for", existing ? `${existing}, ${clientIp}` : clientIp);
+    }
     headers.delete("cf-connecting-ip");
 
     const init = {
@@ -84,15 +106,15 @@ export default {
     try {
       upstream = await fetch(targetUrl, init);
     } catch (err) {
+      console.error("FinOS backend fetch failed:", err?.message || err);
       return new Response(
-        JSON.stringify({
-          detail: `Could not reach FinOS backend: ${err?.message || String(err)}`,
-        }),
+        JSON.stringify({ detail: "FinOS API unavailable" }),
         {
           status: 502,
           headers: {
             "Content-Type": "application/json",
             "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
           },
         }
       );
@@ -101,7 +123,9 @@ export default {
     const outHeaders = new Headers(upstream.headers);
     outHeaders.set("Cache-Control", "no-store");
     outHeaders.set("X-Content-Type-Options", "nosniff");
+    outHeaders.set("X-Frame-Options", "DENY");
     outHeaders.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    outHeaders.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
 
     const isHttps = url.protocol === "https:";
     const setCookies =
@@ -115,7 +139,8 @@ export default {
       }
     }
 
-    return new Response(upstream.body, {
+    const nullBody = upstream.status === 204 || upstream.status === 205 || upstream.status === 304;
+    return new Response(nullBody ? null : upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
       headers: outHeaders,

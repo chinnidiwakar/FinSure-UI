@@ -35,6 +35,7 @@ export function LoginPage() {
       setError("Enter a valid http:// or https:// FinOS server URL");
       return;
     }
+    const previousUrl = getServerUrl();
     setServerUrl(normalized);
     setLoading(true);
     try {
@@ -52,6 +53,7 @@ export function LoginPage() {
       const from = new URLSearchParams(location.search).get("from");
       navigate(from && from.startsWith("/") && !from.startsWith("//") ? from : "/");
     } catch (err) {
+      setServerUrl(previousUrl);
       // Don't echo backend detail verbatim on the login form: it can reveal
       // whether an email exists or why a password failed. Signup errors stay
       // specific (invite code, password rules) since they aid the user there.

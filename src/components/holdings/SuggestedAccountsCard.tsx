@@ -18,7 +18,7 @@ function Row({ account }: { account: UnknownAccount }) {
   const dismissMut = useMutation({
     mutationFn: () => finosApi.dismissUnknownAccount(account.bank, account.last4),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["ingest", "unknownAccounts"] });
+      qc.invalidateQueries({ queryKey: ["ingest", "unknown-accounts"] });
       toast("Dismissed", "success");
     },
     onError: (err: Error) => toast(err.message || "Could not dismiss", "error"),
@@ -108,7 +108,7 @@ function Row({ account }: { account: UnknownAccount }) {
 
 export function SuggestedAccountsCard() {
   const { data: accounts = [] } = useQuery({
-    queryKey: ["ingest", "unknownAccounts"],
+    queryKey: ["ingest", "unknown-accounts"],
     queryFn: finosApi.unknownAccounts,
   });
 

@@ -78,7 +78,7 @@ export function PortfolioPage() {
   });
 
   const { data: allHoldings = [] } = useQuery({
-    queryKey: ["holdings"],
+    queryKey: ["holdings", "all"],
     queryFn: () => finosApi.holdings(false),
   });
 
@@ -761,10 +761,10 @@ export function PortfolioPage() {
           <SureWellTable
             header={
               <div className="grid grid-cols-12 items-center">
-                <span className="col-span-5">Scheme ({npsHoldings.length})</span>
+                <span className="col-span-4">Scheme ({npsHoldings.length})</span>
                 <span className="col-span-2 text-right">Units</span>
                 <span className="col-span-3 text-right">Current Value</span>
-                <span className="col-span-2 text-right">Action</span>
+                <span className="col-span-3 text-right">Action</span>
               </div>
             }
           >
@@ -946,10 +946,10 @@ export function PortfolioPage() {
           <SureWellTable
             header={
               <div className="grid grid-cols-12 items-center">
-                <span className="col-span-5">Holding ({goldHoldings.length})</span>
+                <span className="col-span-4">Holding ({goldHoldings.length})</span>
                 <span className="col-span-2 text-right">Weight</span>
                 <span className="col-span-2 text-right">Value</span>
-                <span className="col-span-3 text-right">Actions</span>
+                <span className="col-span-4 text-right">Actions</span>
               </div>
             }
           >

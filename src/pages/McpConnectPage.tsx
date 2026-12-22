@@ -41,6 +41,9 @@ export function McpConnectPage() {
         action === "approve"
           ? await finosApi.mcpApproveAuthorization(requestId)
           : await finosApi.mcpDenyAuthorization(requestId);
+      if (!/^https?:\/\//i.test(redirect_uri)) {
+        throw new Error("Invalid redirect URI");
+      }
       window.location.href = redirect_uri;
     } catch {
       setError("Something went wrong. Ask your client to reconnect.");
