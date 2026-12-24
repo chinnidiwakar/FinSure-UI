@@ -942,3 +942,117 @@ export interface SparklinePoint {
   date: string;
   value: string;
 }
+
+// #12 TOTP MFA
+export interface MfaStatus {
+  enabled: boolean;
+  backup_codes_remaining: number;
+  enabled_at: string | null;
+}
+
+export interface MfaSetupResponse {
+  secret: string;
+  otpauth_uri: string;
+  issuer: string;
+}
+
+export interface MfaEnableResponse {
+  enabled: boolean;
+  backup_codes: string[];
+}
+
+export interface MfaLoginChallenge {
+  mfa_required: true;
+  challenge_token: string;
+}
+
+// #13 Loans / EMI Tracker
+export interface LoanRead {
+  id: string;
+  name: string;
+  lender: string | null;
+  loan_type: "home" | "car" | "personal" | "education" | "gold" | "credit_line" | "other" | string;
+  principal_amount: string;
+  outstanding_balance: string;
+  annual_interest_rate: string;
+  tenure_months: number;
+  start_date: string;
+  emi_amount: string;
+  emi_day: number;
+  holding_id: string | null;
+  notes: string | null;
+  is_active: boolean;
+  paid_pct: number;
+  months_remaining: number;
+  total_interest_remaining: string;
+  payoff_date: string | null;
+}
+
+export interface LoansSummary {
+  loans: LoanRead[];
+  total_outstanding: string;
+  total_monthly_emi: string;
+  total_interest_remaining: string;
+}
+
+export interface AmortizationRow {
+  month: number;
+  date: string;
+  emi: string;
+  principal: string;
+  interest: string;
+  balance: string;
+}
+
+// #14 Retirement / FIRE Planner
+export interface RetirementPlanInput {
+  current_age: number;
+  retirement_age: number;
+  life_expectancy: number;
+  current_corpus: string | number;
+  monthly_contribution: string | number;
+  monthly_expense_today: string | number;
+  expected_return_pct: string | number;
+  inflation_pct: string | number;
+  safe_withdrawal_pct: string | number;
+}
+
+export interface RetirementProjectionPoint {
+  age: number;
+  year: number;
+  phase: "accumulation" | "retirement" | string;
+  corpus: string;
+  fire_target: string;
+  annual_contribution: string;
+  annual_expense_nominal: string;
+}
+
+export interface RetirementProjection {
+  plan: RetirementPlanInput;
+  years_to_retirement: number;
+  fire_number: string;
+  projected_corpus_at_retirement: string;
+  surplus_or_shortfall: string;
+  monthly_expense_at_retirement: string;
+  years_corpus_lasts: number;
+  on_track: boolean;
+  projection: RetirementProjectionPoint[];
+}
+
+// #15 Web Push Notifications
+export interface WebPushConfig {
+  enabled: boolean;
+  vapid_public_key: string | null;
+  subscription_count: number;
+}
+
+export interface WebPushSubscriptionRead {
+  id: string;
+  endpoint: string;
+  user_agent: string | null;
+  notify_bills: boolean;
+  notify_large_txns: boolean;
+  notify_price_changes: boolean;
+  created_at: string;
+  last_seen_at: string;
+}

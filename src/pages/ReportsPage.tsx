@@ -13,6 +13,7 @@ import { Badge } from "@/components/ds/Badge";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { MonthStepper } from "@/components/ds/MonthStepper";
 import { NetWorthPanel } from "./reports/NetWorthPanel";
+import { RetirementCard } from "@/components/planning/RetirementCard";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -77,18 +78,20 @@ export function ReportsPage() {
   const { selectedMonth, setSelectedMonth } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab");
-  const [tab, setTab] = useState<"cashflow" | "networth" | "reconciliation" | "counterparties">(
+  const [tab, setTab] = useState<"cashflow" | "networth" | "retirement" | "reconciliation" | "counterparties">(
     initialTab === "networth"
       ? "networth"
-      : initialTab === "reconciliation"
-        ? "reconciliation"
-        : initialTab === "counterparties"
-          ? "counterparties"
-          : "cashflow"
+      : initialTab === "retirement"
+        ? "retirement"
+        : initialTab === "reconciliation"
+          ? "reconciliation"
+          : initialTab === "counterparties"
+            ? "counterparties"
+            : "cashflow"
   );
   const [range, setRange] = useState(defaultRange);
 
-  const changeTab = (next: "cashflow" | "networth" | "reconciliation" | "counterparties") => {
+  const changeTab = (next: "cashflow" | "networth" | "retirement" | "reconciliation" | "counterparties") => {
     setTab(next);
     const params = new URLSearchParams(searchParams);
     params.set("tab", next);
@@ -102,6 +105,7 @@ export function ReportsPage() {
     const urlTab = searchParams.get("tab");
     if (
       (urlTab === "networth" ||
+        urlTab === "retirement" ||
         urlTab === "reconciliation" ||
         urlTab === "cashflow" ||
         urlTab === "counterparties") &&
@@ -141,6 +145,7 @@ export function ReportsPage() {
             items={[
               { id: "cashflow", label: "Cash Flow" },
               { id: "networth", label: "Net Worth" },
+              { id: "retirement", label: "Retirement" },
               { id: "reconciliation", label: "Reconciliation" },
               { id: "counterparties", label: "Counterparties" },
             ]}
@@ -150,6 +155,8 @@ export function ReportsPage() {
 
       {tab === "networth" ? (
         <NetWorthPanel />
+      ) : tab === "retirement" ? (
+        <RetirementCard />
       ) : tab === "counterparties" ? (
         <CounterpartiesPanel />
       ) : tab === "cashflow" ? (

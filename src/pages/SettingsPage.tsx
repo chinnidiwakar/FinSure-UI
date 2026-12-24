@@ -20,6 +20,8 @@ import { StatementUnlockCard } from "./settings/StatementUnlockCard";
 import { UsersCard } from "./settings/UsersCard";
 import { InviteCodesCard } from "./settings/InviteCodesCard";
 import { BackupCard } from "./settings/BackupCard";
+import { MfaCard } from "./settings/MfaCard";
+import { WebPushCard } from "./settings/WebPushCard";
 import { SmsWebhookCard, StatementUploadCard } from "./settings/IngestCards";
 import { formatDate } from "@/lib/format";
 
@@ -135,6 +137,8 @@ function GeneralTab({
 
       <ServerUrlCard />
       <ChangePasswordCard />
+      <MfaCard />
+      <WebPushCard />
       <UsersCard />
       <InviteCodesCard />
       <BackupCard />

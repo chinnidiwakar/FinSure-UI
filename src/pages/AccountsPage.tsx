@@ -24,6 +24,7 @@ import {
 } from "@/components/holdings/holdingModel";
 import { formatHoldingType } from "@/api/adapters";
 import { Sparkline } from "@/components/ds/Sparkline";
+import { LoansCard } from "@/components/planning/LoansCard";
 import type { SparklinePoint } from "@/api/types";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -246,6 +247,8 @@ export function AccountsPage() {
           })}
         </div>
       )}
+
+      <LoansCard />
 
       <div className="text-center">
         <Link

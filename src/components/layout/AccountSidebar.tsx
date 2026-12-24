@@ -315,9 +315,30 @@ export function AccountSidebar({
       </div>
 
       <div className="p-3 border-t border-divider">
-        {screen === "home" ? <Link to="/accounts" onClick={onNavigate} className="block w-full text-center text-xs font-medium text-secondary hover:text-primary py-1.5 rounded-lg hover:bg-surface-hover transition-colors">Manage all accounts</Link>
-          : screen === "settings" ? <Link to="/activity" onClick={onNavigate} className="block w-full text-center text-xs font-medium text-secondary hover:text-primary py-1.5 rounded-lg hover:bg-surface-hover transition-colors">View ingest activity</Link>
-          : <Link to={screen === "transactions" ? "/transactions" : screen === "spend" ? "/spend" : screen === "bills" ? "/bills" : screen === "insurance" ? "/insurance" : screen === "reports" ? "/reports" : screen === "accounts" ? "/accounts" : "/portfolio"} onClick={onNavigate} className="block w-full text-center text-xs font-medium text-secondary hover:text-primary py-1.5 rounded-lg hover:bg-surface-hover transition-colors">View full {screen === "transactions" ? "ledger" : screen === "spend" ? "spend analysis" : screen === "accounts" ? "accounts" : screen}</Link>}
+        {(() => {
+          const footer = (
+            {
+              home: { to: "/accounts", label: "Manage all accounts" },
+              accounts: { to: "/portfolio", label: "View portfolio & investments" },
+              transactions: { to: "/spend", label: "View spend analysis" },
+              spend: { to: "/reports?tab=cashflow", label: "View cash flow reports" },
+              bills: { to: "/insurance", label: "View insurance vault" },
+              insurance: { to: "/bills", label: "View bills & reminders" },
+              reports: { to: "/accounts", label: "View accounts & loans" },
+              portfolio: { to: "/reports?tab=networth", label: "View net worth report" },
+              settings: { to: "/activity", label: "View ingest activity" },
+            }[screen] ?? { to: "/accounts", label: "Manage all accounts" }
+          );
+          return (
+            <Link
+              to={footer.to}
+              onClick={onNavigate}
+              className="block w-full text-center text-xs font-medium text-secondary hover:text-primary py-1.5 rounded-lg hover:bg-surface-hover transition-colors"
+            >
+              {footer.label}
+            </Link>
+          );
+        })()}
       </div>
     </div>
   );

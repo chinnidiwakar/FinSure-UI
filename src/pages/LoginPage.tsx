@@ -24,12 +24,28 @@ export function LoginPage() {
   const sessionExpired = new URLSearchParams(location.search).get("reason") === "session_expired";
   const [serverUrl, setServerUrlInput] = useState(() => getServerUrl());
   const [showServer, setShowServer] = useState(() => Boolean(getServerUrl()));
+  const [mfaChallenge, setMfaChallenge] = useState<string | null>(null);
+  const [mfaCode, setMfaCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (mfaChallenge) {
+      setLoading(true);
+      try {
+        await finosApi.verifyMfaLogin(mfaChallenge, mfaCode.trim());
+        await refetchAuth();
+        const from = new URLSearchParams(location.search).get("from");
+        navigate(from && from.startsWith("/") && !from.startsWith("//") ? from : "/");
+      } catch (err) {
+        setError(err instanceof ApiError ? err.detail : "Invalid verification code");
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     const normalized = normalizeServerUrl(serverUrl);
     if (normalized === null) {
       setError("Enter a valid http:// or https:// FinOS server URL");
@@ -47,7 +63,13 @@ export function LoginPage() {
           invite_code: inviteCode.trim(),
         });
       } else {
-        await finosApi.login(email, password);
+        const res = await finosApi.login(email, password);
+        if ("mfa_required" in res && res.mfa_required) {
+          setMfaChallenge(res.challenge_token);
+          setMfaCode("");
+          setLoading(false);
+          return;
+        }
       }
       await refetchAuth();
       const from = new URLSearchParams(location.search).get("from");
@@ -107,6 +129,38 @@ export function LoginPage() {
             </div>
           )}
 
+          {mfaChallenge ? (
+            <>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-mini font-medium text-secondary">
+                  Authenticator or recovery code
+                </span>
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  inputMode="text"
+                  autoComplete="one-time-code"
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value)}
+                  placeholder="123456 or XXXX-XXXX"
+                  className="w-full rounded-lg border border-border-secondary bg-container px-3 py-2.5 text-sm font-mono tracking-[0.18em] text-center text-primary shadow-xs placeholder:text-subdued placeholder:tracking-normal focus:outline-none focus:ring-4 focus:ring-[color:var(--color-focus-halo)]"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setMfaChallenge(null);
+                  setMfaCode("");
+                  setError(null);
+                }}
+                className="text-xs text-secondary hover:text-primary underline self-center"
+              >
+                Use a different account
+              </button>
+            </>
+          ) : (
+            <>
           {mode === "signup" && (
             <label className="flex flex-col gap-1.5">
               <span className="text-mini font-medium text-secondary">Name</span>
@@ -205,6 +259,8 @@ export function LoginPage() {
               </div>
             )}
           </div>
+            </>
+          )}
 
           <button
             type="submit"
@@ -213,12 +269,16 @@ export function LoginPage() {
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             {loading
-              ? mode === "signup"
-                ? "Creating account…"
-                : "Signing in…"
-              : mode === "signup"
-                ? "Create account"
-                : "Sign in"}
+              ? mfaChallenge
+                ? "Verifying…"
+                : mode === "signup"
+                  ? "Creating account…"
+                  : "Signing in…"
+              : mfaChallenge
+                ? "Verify & Sign in"
+                : mode === "signup"
+                  ? "Create account"
+                  : "Sign in"}
           </button>
         </form>
 

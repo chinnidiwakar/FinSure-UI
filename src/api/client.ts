@@ -1,4 +1,5 @@
 import type {
+  AmortizationRow,
   AttachmentRead,
   BillRead,
   BillDigest,
@@ -26,7 +27,13 @@ import type {
   InsurancePolicyDetail,
   InviteCodeCreated,
   InviteCodeRead,
+  LoanRead,
+  LoansSummary,
   McpOAuthGrant,
+  MfaEnableResponse,
+  MfaLoginChallenge,
+  MfaSetupResponse,
+  MfaStatus,
   MFCentralStatus,
   MetalRates,
   NetWorthPoint,
@@ -50,6 +57,8 @@ import type {
   RecurringList,
   RecurringSeriesRead,
   RecurringSyncResult,
+  RetirementPlanInput,
+  RetirementProjection,
   RulePreviewResult,
   SignupSettings,
   SMSStatus,
@@ -65,6 +74,8 @@ import type {
   VerificationSummary,
   UnsupportedSender,
   UploadResult,
+  WebPushConfig,
+  WebPushSubscriptionRead,
   ZerodhaStatus,
   ZerodhaSyncResult,
 } from "./types";
@@ -215,9 +226,14 @@ export const finosApi = {
   // Auth
   me: () => request<PersonInfo | null>("/auth/me"),
   login: (email: string, password: string) =>
-    request<PersonInfo>("/auth/login", {
+    request<PersonInfo | MfaLoginChallenge>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
+    }),
+  verifyMfaLogin: (challenge_token: string, code: string) =>
+    request<PersonInfo>("/auth/mfa/verify-login", {
+      method: "POST",
+      body: JSON.stringify({ challenge_token, code }),
     }),
   signup: (payload: {
     name: string;
@@ -938,4 +954,77 @@ export const finosApi = {
   // #7 Account Sparklines
   holdingSparklines: (days = 90) =>
     request<Record<string, SparklinePoint[]>>(`/holdings/sparklines${qs({ days })}`),
+
+  // #12 TOTP MFA
+  mfaStatus: () => request<MfaStatus>("/auth/mfa/status"),
+  mfaSetup: () => request<MfaSetupResponse>("/auth/mfa/setup", { method: "POST" }),
+  mfaEnable: (code: string) =>
+    request<MfaEnableResponse>("/auth/mfa/enable", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+  mfaDisable: (code: string) =>
+    request<{ enabled: boolean }>("/auth/mfa/disable", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+
+  // #13 Loans / EMI Tracker
+  loans: () => request<LoansSummary>("/loans"),
+  createLoan: (body: {
+    name: string;
+    lender?: string | null;
+    loan_type: string;
+    principal_amount: number;
+    outstanding_balance?: number | null;
+    annual_interest_rate: number;
+    tenure_months: number;
+    start_date: string;
+    emi_amount?: number | null;
+    emi_day?: number;
+    notes?: string | null;
+  }) =>
+    request<LoanRead>("/loans", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateLoan: (id: string, body: Record<string, unknown>) =>
+    request<LoanRead>(`/loans/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteLoan: (id: string) => request<{ ok: boolean }>(`/loans/${id}`, { method: "DELETE" }),
+  loanSchedule: (id: string) =>
+    request<{ loan_id: string; name: string; emi_amount: string; schedule: AmortizationRow[] }>(
+      `/loans/${id}/schedule`
+    ),
+
+  // #14 Retirement / FIRE Planner
+  retirementPlan: () => request<RetirementProjection>("/retirement/plan"),
+  saveRetirementPlan: (body: RetirementPlanInput) =>
+    request<RetirementProjection>("/retirement/plan", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+
+  // #15 Web Push Notifications
+  webPushConfig: () => request<WebPushConfig>("/web-push/config"),
+  webPushSubscriptions: () => request<WebPushSubscriptionRead[]>("/web-push/subscriptions"),
+  webPushSubscribe: (body: {
+    endpoint: string;
+    keys: { p256dh: string; auth: string };
+    notify_bills?: boolean;
+    notify_large_txns?: boolean;
+    notify_price_changes?: boolean;
+  }) =>
+    request<WebPushSubscriptionRead>("/web-push/subscriptions", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  webPushUnsubscribe: (id: string) =>
+    request<{ ok: boolean }>(`/web-push/subscriptions/${id}`, { method: "DELETE" }),
+  webPushTest: () =>
+    request<{ sent: number; total?: number; reason?: string }>("/web-push/test", {
+      method: "POST",
+    }),
 };
