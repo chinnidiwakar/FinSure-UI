@@ -12,7 +12,15 @@ import { TxnAmount } from "@/components/ds/TxnAmount";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/context/AppContext";
 
-type FilterId = "all" | "assets" | "debts" | "credits" | "debits" | "pending" | "paid" | "inflows" | "outflows" | "equities" | "funds" | "metals";
+type FilterId =
+  | "all" | "assets" | "debts" | "credits" | "debits"
+  | "pending" | "paid" | "inflows" | "outflows"
+  | "equities" | "funds" | "metals"
+  | "health" | "life";
+
+const INVESTMENT_TYPES = new Set([
+  "stock", "us_stock", "etf", "mutual_fund", "nps", "epf", "ppf", "gold",
+]);
 
 export function AccountSidebar({
   onNavigate,
@@ -22,25 +30,27 @@ export function AccountSidebar({
   onNewAccount?: () => void;
 }) {
   const location = useLocation();
-  const { selectedMonth } = useApp();
+  const { selectedMonth, user } = useApp();
   const path = location.pathname;
   const screen = path.startsWith("/transactions") ? "transactions"
     : path.startsWith("/spend") ? "spend"
     : path.startsWith("/bills") ? "bills"
+    : path.startsWith("/insurance") ? "insurance"
+    : path.startsWith("/settings") ? "settings"
     : path.startsWith("/reports") ? "reports"
     : path.startsWith("/portfolio") ? "portfolio"
     : path.startsWith("/accounts") ? "accounts" : "home";
 
-  const filterOptions: { id: FilterId; label: string }[] = screen === "home"
+  const filterOptions: { id: FilterId; label: string }[] = screen === "home" || screen === "accounts"
     ? [{ id: "all", label: "All" }, { id: "assets", label: "Assets" }, { id: "debts", label: "Debts" }]
-    : screen === "accounts"
-      ? [{ id: "all", label: "All" }, { id: "assets", label: "Assets" }, { id: "debts", label: "Debts" }]
     : screen === "transactions"
       ? [{ id: "all", label: "All" }, { id: "credits", label: "Credits" }, { id: "debits", label: "Debits" }]
       : screen === "spend"
         ? [{ id: "all", label: "All" }, { id: "outflows", label: "Expenses" }, { id: "inflows", label: "Income" }]
       : screen === "bills"
         ? [{ id: "all", label: "All" }, { id: "pending", label: "Pending" }, { id: "paid", label: "Paid" }]
+        : screen === "insurance"
+          ? [{ id: "all", label: "All" }, { id: "health", label: "Health" }, { id: "life", label: "Life" }]
         : screen === "reports"
           ? [{ id: "all", label: "All" }, { id: "inflows", label: "Inflows" }, { id: "outflows", label: "Outflows" }]
           : [{ id: "equities", label: "Equity" }, { id: "funds", label: "MF / NPS" }, { id: "metals", label: "Metals" }];
@@ -61,14 +71,34 @@ export function AccountSidebar({
   const { data: bills = [], isLoading: loadingBills } = useQuery({
     queryKey: ["bills"], queryFn: () => finosApi.bills(), staleTime: 30_000, enabled: screen === "bills",
   });
+  const { data: policies = [], isLoading: loadingPolicies } = useQuery({
+    queryKey: ["insurance", "policies", "sidebar"], queryFn: () => finosApi.insurancePolicies(), staleTime: 30_000, enabled: screen === "insurance",
+  });
   const { data: spendSummary, isLoading: loadingSpendSummary } = useQuery({
     queryKey: ["spend", "summary", selectedMonth], queryFn: () => finosApi.spendSummary(selectedMonth), staleTime: 30_000, enabled: screen === "reports" || screen === "spend",
   });
   const { data: portfolio, isLoading: loadingPortfolio } = useQuery({
     queryKey: ["investments", "portfolio"], queryFn: finosApi.portfolio, staleTime: 30_000, enabled: screen === "portfolio",
   });
+  const { data: connResp } = useQuery({
+    queryKey: ["connections"],
+    queryFn: finosApi.connections,
+    staleTime: 60_000,
+    enabled: screen === "settings",
+  });
+  const { data: signupSettings } = useQuery({
+    queryKey: ["signup-settings"],
+    queryFn: finosApi.signupSettings,
+    staleTime: 60_000,
+    enabled: screen === "settings" && user?.role === "admin",
+  });
 
-  const groups = useMemo(() => groupHoldings(holdings, tab === "assets" || tab === "debts" ? tab : "all"), [holdings, tab]);
+  // Under /accounts, show strictly cash/bank/card/wallet/FD accounts — never stocks/MF/NPS/gold.
+  const sidebarHoldings = useMemo(
+    () => screen === "accounts" ? holdings.filter((h) => !INVESTMENT_TYPES.has(h.holding_type)) : holdings,
+    [holdings, screen]
+  );
+  const groups = useMemo(() => groupHoldings(sidebarHoldings, tab === "assets" || tab === "debts" ? tab : "all"), [sidebarHoldings, tab]);
   const toggleGroup = (key: string) => setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
   const allGroupsCollapsed = groups.length > 0 && groups.every((g) => collapsed[g.key]);
   const toggleAll = () => {
@@ -81,6 +111,11 @@ export function AccountSidebar({
     return tab === "credits" ? amount > 0 : tab === "debits" ? amount < 0 : true;
   });
   const visibleBills = bills.filter((bill) => tab === "pending" ? bill.status === "open" : tab === "paid" ? bill.status === "paid" : true);
+  const visiblePolicies = policies.filter((p) => {
+    if (tab === "health") return p.policy_category === "health";
+    if (tab === "life") return p.policy_category === "life";
+    return true;
+  });
   const inflowItems = (spendSummary?.income_categories ?? []).map((item) => ({
     key: `in-${item.category}`,
     label: item.category,
@@ -103,19 +138,39 @@ export function AccountSidebar({
     ? loadingHoldings
     : screen === "transactions" ? loadingTxns
     : screen === "bills" ? loadingBills
+    : screen === "insurance" ? loadingPolicies
+    : screen === "settings" ? false
     : screen === "reports" || screen === "spend" ? loadingSpendSummary
     : loadingPortfolio;
+
+  const activeConnCount = (connResp?.providers ?? []).reduce((sum, p) => sum + p.connections.length, 0);
 
   return (
     <div className="flex flex-col h-full bg-surface select-none">
       <div className="px-4 pt-3.5 pb-2 space-y-3">
-        <SegmentedTabs fullWidth size="xs" value={tab} onChange={setTab} items={filterOptions} />
+        {screen !== "settings" && (
+          <SegmentedTabs fullWidth size="xs" value={tab} onChange={setTab} items={filterOptions} />
+        )}
         <div className="flex items-center justify-between pt-0.5">
           {screen === "home" && onNewAccount ? (
             <button type="button" onClick={onNewAccount} className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:opacity-75 transition-opacity">
               <Plus className="w-3.5 h-3.5 text-secondary" /><span>{tab === "debts" ? "New debt" : tab === "assets" ? "New asset" : "New account"}</span>
             </button>
-          ) : <span className="text-xs font-medium text-secondary">{{ home: "Accounts", accounts: "All accounts", transactions: "Recent transactions", spend: "Spend categories", bills: "Your bills", reports: "Cash flow categories", portfolio: "Your holdings" }[screen]}</span>}
+          ) : (
+            <span className="text-xs font-medium text-secondary">
+              {{
+                home: "Accounts",
+                accounts: "Accounts",
+                transactions: "Recent transactions",
+                spend: "Spend categories",
+                bills: "Your bills",
+                insurance: "Insurance policies",
+                settings: "Workspace info",
+                reports: "Cash flow categories",
+                portfolio: "Your holdings",
+              }[screen]}
+            </span>
+          )}
           {(screen === "home" || screen === "accounts") && <button type="button" onClick={toggleAll} title={allGroupsCollapsed ? "Expand all" : "Collapse all"} className="p-1 rounded-md text-secondary hover:text-primary hover:bg-surface-hover border border-border-subdued transition-colors"><ChevronsUpDown className="w-3.5 h-3.5" /></button>}
         </div>
       </div>
@@ -159,10 +214,69 @@ export function AccountSidebar({
           );
         }) : <Empty label="No matching transactions." />)}
 
-        {!loading && screen === "bills" && (visibleBills.length ? visibleBills.map((bill) => <Link key={bill.id} to={`/bills?bill_id=${encodeURIComponent(bill.id)}`} onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl hover:bg-surface-hover transition-colors">
-          <span className="min-w-0"><span className="block truncate text-caption font-medium text-primary">{bill.biller}</span><span className="block text-mini text-subdued">Due {formatDate(bill.due_date)}</span></span>
-          <span className="money text-caption font-medium text-primary" data-privacy>{formatCurrency(bill.amount_due)}</span>
-        </Link>) : <Empty label="No bills in this view." />)}
+        {!loading && screen === "bills" && (visibleBills.length ? visibleBills.map((bill) => {
+          const isOverdue = bill.display_status === "overdue";
+          const isPaid = bill.status === "paid";
+          const isDueSoon = !isPaid && !isOverdue && (bill.display_status === "due_soon" || bill.days_until_due <= 7);
+          const tone = isOverdue
+            ? "text-destructive"
+            : isPaid
+              ? "text-success"
+              : isDueSoon
+                ? "text-warning"
+                : "text-primary";
+          const subLabel = isOverdue
+            ? `Overdue · ${formatDate(bill.due_date)}`
+            : isPaid
+              ? `Paid · ${formatDate(bill.due_date)}`
+              : isDueSoon
+                ? `Due soon · ${formatDate(bill.due_date)}`
+                : `Due ${formatDate(bill.due_date)}`;
+          return (
+            <Link key={bill.id} to={`/bills?bill_id=${encodeURIComponent(bill.id)}`} onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl hover:bg-surface-hover transition-colors">
+              <span className="min-w-0">
+                <span className="block truncate text-caption font-medium text-primary">{bill.biller}</span>
+                <span className={cn("block text-mini", isOverdue ? "text-destructive" : isPaid ? "text-success" : isDueSoon ? "text-warning" : "text-subdued")}>{subLabel}</span>
+              </span>
+              <span className={cn("money text-caption font-medium shrink-0", tone)} data-privacy>{formatCurrency(bill.amount_due)}</span>
+            </Link>
+          );
+        }) : <Empty label="No bills in this view." />)}
+
+        {!loading && screen === "insurance" && (visiblePolicies.length ? visiblePolicies.map((policy) => (
+          <Link key={policy.id} to={`/insurance/${encodeURIComponent(policy.id)}`} onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl hover:bg-surface-hover transition-colors">
+            <span className="min-w-0">
+              <span className="block truncate text-caption font-medium text-primary">{policy.policy_name || policy.provider}</span>
+              <span className="block text-mini text-subdued capitalize">{policy.policy_category} · {policy.provider}</span>
+            </span>
+            {policy.sum_assured && (
+              <span className="money text-caption font-medium text-primary shrink-0" data-privacy>
+                {formatCurrency(toNumber(policy.sum_assured), policy.currency, { compact: true })}
+              </span>
+            )}
+          </Link>
+        )) : <Empty label="No policies in this view." />)}
+
+        {screen === "settings" && (
+          <div className="space-y-2.5 p-1">
+            <div className="p-3 rounded-xl bg-container-inset border border-divider space-y-2">
+              <p className="text-micro uppercase tracking-wide text-subdued">Profile (Read-only)</p>
+              <InfoRow label="Name" value={user?.name || "—"} />
+              <InfoRow label="Email" value={user?.email || "—"} />
+              <InfoRow label="Role" value={(user?.role || "user").toUpperCase()} />
+            </div>
+            <div className="p-3 rounded-xl bg-container-inset border border-divider space-y-2">
+              <p className="text-micro uppercase tracking-wide text-subdued">Instance (Read-only)</p>
+              <InfoRow label="Origin" value={window.location.host} />
+              <InfoRow label="API Mode" value="Same-origin proxy" />
+              <InfoRow label="Linked OAuth" value={`${activeConnCount} active`} />
+              {user?.role === "admin" && signupSettings && (
+                <InfoRow label="Signups" value={signupSettings.signups_enabled ? "ON" : "OFF"} />
+              )}
+              <InfoRow label="Currency" value="INR (₹)" />
+            </div>
+          </div>
+        )}
 
         {!loading && screen === "spend" && (() => {
           const items = tab === "inflows" ? inflowItems : tab === "outflows" ? outflowItems : [...outflowItems, ...inflowItems];
@@ -202,8 +316,18 @@ export function AccountSidebar({
 
       <div className="p-3 border-t border-divider">
         {screen === "home" ? <Link to="/accounts" onClick={onNavigate} className="block w-full text-center text-xs font-medium text-secondary hover:text-primary py-1.5 rounded-lg hover:bg-surface-hover transition-colors">Manage all accounts</Link>
-          : <Link to={screen === "transactions" ? "/transactions" : screen === "spend" ? "/spend" : screen === "bills" ? "/bills" : screen === "reports" ? "/reports" : screen === "accounts" ? "/accounts" : "/portfolio"} onClick={onNavigate} className="block w-full text-center text-xs font-medium text-secondary hover:text-primary py-1.5 rounded-lg hover:bg-surface-hover transition-colors">View full {screen === "transactions" ? "ledger" : screen === "spend" ? "spend analysis" : screen === "accounts" ? "accounts" : screen}</Link>}
+          : screen === "settings" ? <Link to="/activity" onClick={onNavigate} className="block w-full text-center text-xs font-medium text-secondary hover:text-primary py-1.5 rounded-lg hover:bg-surface-hover transition-colors">View ingest activity</Link>
+          : <Link to={screen === "transactions" ? "/transactions" : screen === "spend" ? "/spend" : screen === "bills" ? "/bills" : screen === "insurance" ? "/insurance" : screen === "reports" ? "/reports" : screen === "accounts" ? "/accounts" : "/portfolio"} onClick={onNavigate} className="block w-full text-center text-xs font-medium text-secondary hover:text-primary py-1.5 rounded-lg hover:bg-surface-hover transition-colors">View full {screen === "transactions" ? "ledger" : screen === "spend" ? "spend analysis" : screen === "accounts" ? "accounts" : screen}</Link>}
       </div>
+    </div>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2 text-xs">
+      <span className="text-secondary shrink-0">{label}</span>
+      <span className="font-medium text-primary truncate">{value}</span>
     </div>
   );
 }
