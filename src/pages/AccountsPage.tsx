@@ -23,6 +23,8 @@ import {
   maskedAccount,
 } from "@/components/holdings/holdingModel";
 import { formatHoldingType } from "@/api/adapters";
+import { Sparkline } from "@/components/ds/Sparkline";
+import type { SparklinePoint } from "@/api/types";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -34,7 +36,7 @@ const GROUPS: { label: string; types: string[] }[] = [
   { label: "Other", types: ["other"] },
 ];
 
-function HoldingCard({ h }: { h: HoldingRead }) {
+function HoldingCard({ h, sparkline }: { h: HoldingRead; sparkline?: SparklinePoint[] }) {
   const m = (h.metadata ?? {}) as Record<string, unknown>;
   const balance = h.current_balance;
   const isCC = h.holding_type === "credit_card";
@@ -75,15 +77,18 @@ function HoldingCard({ h }: { h: HoldingRead }) {
             <p className="text-mini text-secondary">{isCC ? "Outstanding" : "Balance"}</p>
             {masked && <p className="text-micro text-subdued font-mono">{masked}</p>}
           </div>
-          <p
-            className={cn(
-              "text-figure leading-tight font-semibold tabular-nums mt-0.5",
-              isCC && "text-destructive"
-            )}
-            data-privacy
-          >
-            {formatCurrency(balance, h.currency)}
-          </p>
+          <div className="flex items-end justify-between gap-2 mt-0.5">
+            <p
+              className={cn(
+                "text-figure leading-tight font-semibold tabular-nums",
+                isCC && "text-destructive"
+              )}
+              data-privacy
+            >
+              {formatCurrency(balance, h.currency)}
+            </p>
+            <Sparkline points={sparkline} width={68} height={22} />
+          </div>
           {h.balance_as_of && (
             <p className="text-micro text-subdued mt-0.5">
               as of {formatDate(h.balance_as_of, "short")}
@@ -160,6 +165,10 @@ export function AccountsPage() {
     queryKey: ["holdings", "all"],
     queryFn: () => finosApi.holdings(false),
   });
+  const { data: sparklines = {} } = useQuery({
+    queryKey: ["holdings", "sparklines", 90],
+    queryFn: () => finosApi.holdingSparklines(90),
+  });
 
   const accountsOnly = holdings.length > 0 ? holdings : allHoldings.filter(
     (h) => !["stock", "etf", "mutual_fund", "us_stock", "nps", "gold", "ppf", "epf"].includes(h.holding_type)
@@ -229,7 +238,7 @@ export function AccountsPage() {
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {items.map((h) => (
-                    <HoldingCard key={h.id} h={h} />
+                    <HoldingCard key={h.id} h={h} sparkline={sparklines[h.id]} />
                   ))}
                 </div>
               </div>

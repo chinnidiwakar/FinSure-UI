@@ -863,3 +863,82 @@ export interface RulePreviewResult {
   match_count: number;
   samples: RulePreviewSample[];
 }
+
+export interface BudgetRead {
+  id: string;
+  category: string;
+  monthly_limit: string;
+  alert_threshold_pct: number;
+  month: string;
+  spent: string;
+  remaining: string;
+  pct_used: number;
+  is_warning: boolean;
+  is_over: boolean;
+  updated_at: string;
+}
+
+export interface GoalPledgeRead {
+  id: string;
+  holding_id: string;
+  holding_nickname: string;
+  pledge_pct: string;
+  holding_value: string;
+  pledged_value: string;
+}
+
+export interface GoalRead {
+  id: string;
+  name: string;
+  target_amount: string;
+  target_date: string | null;
+  color: string | null;
+  notes: string | null;
+  is_completed: boolean;
+  current_amount: string;
+  remaining: string;
+  pct_complete: number;
+  pledges: GoalPledgeRead[];
+  created_at: string;
+}
+
+export interface TagRead {
+  id: string;
+  name: string;
+  color: string | null;
+  txn_count: number;
+  created_at: string;
+}
+
+export interface SplitItemRead {
+  id: string;
+  transaction_id: string;
+  amount: string;
+  category: string;
+  subcategory: string | null;
+  notes: string | null;
+}
+
+export interface AttachmentRead {
+  id: string;
+  transaction_id: string;
+  filename: string;
+  content_type: string;
+  file_size: number;
+  created_at: string;
+}
+
+export interface PriceChangeAlert {
+  series_id: string;
+  merchant_label: string;
+  previous_amount: string;
+  latest_amount: string;
+  delta_amount: string;
+  delta_pct: number;
+  last_seen: string | null;
+}
+
+export interface SparklinePoint {
+  date: string;
+  value: string;
+}

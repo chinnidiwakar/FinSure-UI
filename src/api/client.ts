@@ -1,8 +1,10 @@
 import type {
+  AttachmentRead,
   BillRead,
   BillDigest,
   BillsSummary,
   BreakdownRow,
+  BudgetRead,
   CashflowSummary,
   CategoryApplyResult,
   CategoryRuleRead,
@@ -11,6 +13,7 @@ import type {
   DashboardSummary,
   DuplicatePairRead,
   EmailMessage,
+  GoalRead,
   GoldInvoiceUploadResult,
   GrowwStatus,
   HoldingRead,
@@ -40,6 +43,7 @@ import type {
   PortfolioSummary,
   PPFStatementSyncResult,
   PremiumReconcileResult,
+  PriceChangeAlert,
   ProviderCard,
   ReconcileResult,
   ReconciliationSummary,
@@ -50,9 +54,12 @@ import type {
   SignupSettings,
   SMSStatus,
   SmsSenderRule,
+  SparklinePoint,
   SpendSummary,
+  SplitItemRead,
   StatementSecretsStatus,
   SyncResult,
+  TagRead,
   TransactionRead,
   UnknownAccount,
   VerificationSummary,
@@ -847,4 +854,88 @@ export const finosApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  // #1 Budgets
+  budgets: (month?: string) => request<BudgetRead[]>(`/budgets${qs({ month })}`),
+  upsertBudget: (
+    body: { category: string; monthly_limit: number; alert_threshold_pct?: number },
+    month?: string
+  ) =>
+    request<BudgetRead>(`/budgets${qs({ month })}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
+  deleteBudget: (id: string) => request<void>(`/budgets/${id}`, { method: "DELETE" }),
+
+  // #2 Goals & Pledges
+  goals: () => request<GoalRead[]>("/goals"),
+  createGoal: (body: {
+    name: string;
+    target_amount: number;
+    target_date?: string | null;
+    color?: string | null;
+    notes?: string | null;
+  }) =>
+    request<GoalRead>("/goals", { method: "POST", body: JSON.stringify(body) }),
+  updateGoal: (id: string, body: { is_completed?: boolean; name?: string; target_amount?: number }) =>
+    request<GoalRead>(`/goals/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteGoal: (id: string) => request<void>(`/goals/${id}`, { method: "DELETE" }),
+  upsertGoalPledge: (goalId: string, body: { holding_id: string; pledge_pct?: number }) =>
+    request<GoalRead>(`/goals/${goalId}/pledges`, { method: "POST", body: JSON.stringify(body) }),
+  removeGoalPledge: (goalId: string, holdingId: string) =>
+    request<GoalRead>(`/goals/${goalId}/pledges/${holdingId}`, { method: "DELETE" }),
+
+  // #3 Tags
+  tags: () => request<TagRead[]>("/tags"),
+  createTag: (body: { name: string; color?: string | null }) =>
+    request<TagRead>("/tags", { method: "POST", body: JSON.stringify(body) }),
+  deleteTag: (id: string) => request<void>(`/tags/${id}`, { method: "DELETE" }),
+  transactionTags: (txnId: string) => request<TagRead[]>(`/tags/transactions/${txnId}`),
+  setTransactionTags: (txnId: string, tag_ids: string[]) =>
+    request<TagRead[]>(`/tags/transactions/${txnId}`, {
+      method: "PUT",
+      body: JSON.stringify({ tag_ids }),
+    }),
+
+  // #4 Transaction Splits
+  transactionSplits: (txnId: string) => request<SplitItemRead[]>(`/transactions/${txnId}/splits`),
+  replaceTransactionSplits: (
+    txnId: string,
+    splits: Array<{ amount: number; category: string; subcategory?: string | null; notes?: string | null }>
+  ) =>
+    request<SplitItemRead[]>(`/transactions/${txnId}/splits`, {
+      method: "PUT",
+      body: JSON.stringify({ splits }),
+    }),
+  clearTransactionSplits: (txnId: string) =>
+    request<void>(`/transactions/${txnId}/splits`, { method: "DELETE" }),
+
+  // #5 Transaction Attachments
+  transactionAttachments: (txnId: string) =>
+    request<AttachmentRead[]>(`/transactions/${txnId}/attachments`),
+  uploadTransactionAttachment: async (txnId: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch(`/api/v1/transactions/${txnId}/attachments`, {
+      method: "POST",
+      credentials: "include",
+      body: form,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || "Upload failed");
+    }
+    return (await res.json()) as AttachmentRead;
+  },
+  attachmentDownloadUrl: (txnId: string, attId: string) =>
+    `/api/v1/transactions/${txnId}/attachments/${attId}/download`,
+  deleteTransactionAttachment: (txnId: string, attId: string) =>
+    request<void>(`/transactions/${txnId}/attachments/${attId}`, { method: "DELETE" }),
+
+  // #6 Recurring Price-Change Alerts
+  recurringPriceChanges: () => request<PriceChangeAlert[]>("/recurring/price-changes"),
+
+  // #7 Account Sparklines
+  holdingSparklines: (days = 90) =>
+    request<Record<string, SparklinePoint[]>>(`/holdings/sparklines${qs({ days })}`),
 };

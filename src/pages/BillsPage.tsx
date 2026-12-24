@@ -284,6 +284,10 @@ export function BillsPage() {
     queryKey: ["bills", "summary"],
     queryFn: finosApi.billsSummary,
   });
+  const { data: priceChanges = [] } = useQuery({
+    queryKey: ["recurring", "price-changes"],
+    queryFn: finosApi.recurringPriceChanges,
+  });
   const overdueTotal = toNumber(summary?.overdue_total ?? 0);
   const dueSoonTotal = toNumber(summary?.due_soon_total ?? 0);
 
@@ -493,6 +497,21 @@ export function BillsPage() {
                   <div className="text-micro text-subdued mt-0.5">Awaiting payment</div>
                 </InsetCard>
               </InsetWell>
+              {priceChanges.length > 0 && (
+                <Card className="p-4 border-warning/30 bg-warning/5 space-y-1.5">
+                  <p className="text-xs font-medium text-warning">
+                    Recurring price increase{priceChanges.length === 1 ? "" : "s"} detected
+                  </p>
+                  {priceChanges.map((p) => (
+                    <div key={p.series_id} className="flex items-center justify-between gap-2 text-mini">
+                      <span className="font-medium truncate">{p.merchant_label}</span>
+                      <span className="tabular-nums text-secondary shrink-0">
+                        {formatCurrency(toNumber(p.previous_amount))} → {formatCurrency(toNumber(p.latest_amount))} (+{p.delta_pct}%)
+                      </span>
+                    </div>
+                  ))}
+                </Card>
+              )}
 
               {dueSoonOrCurrentBills.length > 0 ? (
                 <Card className="p-0 overflow-hidden">

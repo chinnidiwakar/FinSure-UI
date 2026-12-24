@@ -11,6 +11,8 @@ import { DailyBurnChart } from "@/components/spend/DailyBurnChart";
 import { CashflowCard } from "@/components/spend/CashflowCard";
 import { CategoryBarList, ReviewChip } from "@/components/spend/CategoryBarList";
 import { SpendDrilldown, REVIEW_KEY } from "@/components/spend/SpendDrilldown";
+import { SankeyCashflow } from "@/components/charts/SankeyCashflow";
+import { BudgetsCard, GoalsCard } from "@/components/PlanningCards";
 import { formatCurrency, currentMonthKey, toNumber } from "@/lib/format";
 
 export function SpendPage() {
@@ -186,6 +188,18 @@ export function SpendPage() {
               </div>
             </Card>
           )}
+
+          <SankeyCashflow
+            incomeCategories={summary.income_categories}
+            expenseCategories={summary.categories}
+            totalIncome={toNumber(summary.total_income)}
+            totalSpend={toNumber(summary.total_spend)}
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <BudgetsCard month={selectedMonth} />
+            <GoalsCard />
+          </div>
         </>
       )}
     </div>
