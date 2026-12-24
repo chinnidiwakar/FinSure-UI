@@ -16,6 +16,7 @@ npm-debug.log*
 
 # Local tooling state
 .commandcode/
+.claude/
 
 # OS / editor noise
 .DS_Store
