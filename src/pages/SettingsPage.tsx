@@ -18,6 +18,8 @@ import { TokenCard } from "./settings/TokenCard";
 import { SmsSendersCard } from "./settings/SmsSendersCard";
 import { StatementUnlockCard } from "./settings/StatementUnlockCard";
 import { UsersCard } from "./settings/UsersCard";
+import { InviteCodesCard } from "./settings/InviteCodesCard";
+import { BackupCard } from "./settings/BackupCard";
 import { SmsWebhookCard, StatementUploadCard } from "./settings/IngestCards";
 import { formatDate } from "@/lib/format";
 
@@ -134,6 +136,8 @@ function GeneralTab({
       <ServerUrlCard />
       <ChangePasswordCard />
       <UsersCard />
+      <InviteCodesCard />
+      <BackupCard />
     </div>
   );
 }
@@ -907,6 +911,11 @@ function CategoriesTab() {
   const { toast } = useToast();
   const [pattern, setPattern] = useState("");
   const [patternType, setPatternType] = useState<"contains" | "exact" | "regex">("contains");
+  const [previewResult, setPreviewResult] = useState<{
+    match_count: number;
+    samples: Array<{ id: string; txn_date: string; description_raw: string; merchant_clean: string | null; amount: string; current_category: string | null }>;
+  } | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [ruleCategory, setRuleCategory] = useState("Food & Dining");
   const [subcategory, setSubcategory] = useState("");
   const [merchantClean, setMerchantClean] = useState("");
@@ -1090,14 +1099,61 @@ function CategoriesTab() {
               placeholder="Priority (0)"
             />
           </div>
-          <button
-            type="submit"
-            disabled={createMut.isPending}
-            className="sm:col-span-4 px-4 py-2 rounded-lg bg-primary text-inverse text-xs font-medium disabled:opacity-50"
-          >
-            Add rule
-          </button>
+          <div className="sm:col-span-4 flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!pattern.trim() || previewLoading}
+              onClick={async () => {
+                setPreviewLoading(true);
+                try {
+                  const res = await finosApi.previewCategoryRule({
+                    pattern: pattern.trim(),
+                    pattern_type: patternType,
+                    merchant_clean: merchantClean.trim() || null,
+                    limit: 5,
+                  });
+                  setPreviewResult(res);
+                } catch (err) {
+                  toast(err instanceof Error ? err.message : "Preview failed", "error");
+                } finally {
+                  setPreviewLoading(false);
+                }
+              }}
+              className="px-3 py-2 rounded-lg bg-container-inset hover:bg-container-inset-hover text-xs font-medium disabled:opacity-50 whitespace-nowrap"
+            >
+              {previewLoading ? "Checking…" : "Preview"}
+            </button>
+            <button
+              type="submit"
+              disabled={createMut.isPending}
+              className="flex-1 px-4 py-2 rounded-lg bg-primary text-inverse text-xs font-medium disabled:opacity-50"
+            >
+              Add rule
+            </button>
+          </div>
         </form>
+        {previewResult && (
+          <div className="p-3 rounded-xl bg-container-inset border border-divider space-y-1.5 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-medium">
+                Matches {previewResult.match_count} transaction{previewResult.match_count === 1 ? "" : "s"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewResult(null)}
+                className="text-mini text-secondary hover:text-primary"
+              >
+                Hide
+              </button>
+            </div>
+            {previewResult.samples.map((s) => (
+              <div key={s.id} className="flex items-center justify-between gap-2 text-mini text-secondary">
+                <span className="truncate">{s.txn_date} · {s.merchant_clean || s.description_raw}</span>
+                <span className="tabular-nums shrink-0">{s.amount}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </Card>
 
       {suggestedRules.length > 0 && (

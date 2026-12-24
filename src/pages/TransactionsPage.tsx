@@ -13,6 +13,7 @@ import { ConfidenceIcon } from "@/components/ds/ConfidenceIcon";
 import { Drawer, Modal } from "@/components/ds/Modal";
 import { Input, Label, Select } from "@/components/ds/Field";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { DuplicatesBanner } from "@/components/DuplicatesBanner";
 import { TxnAmount } from "@/components/ds/TxnAmount";
 import { useToast } from "@/components/ds/Toast";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
@@ -476,6 +477,8 @@ export function TransactionsPage() {
           </button>
         ))}
       </div>
+
+      <DuplicatesBanner />
 
       {/* Date-grouped Sure Inset Well Tables */}
       {isLoading ? (

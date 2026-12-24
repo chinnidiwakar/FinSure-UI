@@ -9,16 +9,20 @@ import type {
   Connection,
   Counterparty,
   DashboardSummary,
+  DuplicatePairRead,
   EmailMessage,
   GoldInvoiceUploadResult,
   GrowwStatus,
   HoldingRead,
   HoldingSecretStatus,
+  ImportBackupResult,
   IngestEvent,
   InsuranceDashboard,
   InsurancePolicy,
   InsurancePolicyCreate,
   InsurancePolicyDetail,
+  InviteCodeCreated,
+  InviteCodeRead,
   McpOAuthGrant,
   MFCentralStatus,
   MetalRates,
@@ -42,6 +46,8 @@ import type {
   RecurringList,
   RecurringSeriesRead,
   RecurringSyncResult,
+  RulePreviewResult,
+  SignupSettings,
   SMSStatus,
   SmsSenderRule,
   SpendSummary,
@@ -778,4 +784,67 @@ export const finosApi = {
       `/persons/${id}/data?confirm=true`,
       { method: "DELETE" }
     ),
+
+  // #8 Duplicate Merge Review Queue
+  duplicateTransactions: (limit = 50) =>
+    request<DuplicatePairRead[]>(`/transactions/duplicates${qs({ limit })}`),
+  mergeDuplicateTransaction: (keepId: string, dropId: string) =>
+    request<TransactionRead>(`/transactions/${keepId}/merge`, {
+      method: "POST",
+      body: JSON.stringify({ drop_id: dropId }),
+    }),
+  dismissDuplicatePair: (txnAId: string, txnBId: string) =>
+    request<{ ok: boolean }>("/transactions/duplicates/dismiss", {
+      method: "POST",
+      body: JSON.stringify({ txn_a_id: txnAId, txn_b_id: txnBId }),
+    }),
+
+  // #9 Invite Codes & Global Signup Toggle (Admin)
+  signupSettings: () => request<SignupSettings>("/invites/settings"),
+  updateSignupSettings: (signups_enabled: boolean) =>
+    request<SignupSettings>("/invites/settings", {
+      method: "PATCH",
+      body: JSON.stringify({ signups_enabled }),
+    }),
+  inviteCodes: () => request<InviteCodeRead[]>("/invites"),
+  createInviteCode: (body: {
+    label?: string | null;
+    max_uses?: number;
+    expires_in_days?: number | null;
+  }) =>
+    request<InviteCodeCreated>("/invites", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  revokeInviteCode: (id: string) =>
+    request<{ ok: boolean }>(`/invites/${id}`, { method: "DELETE" }),
+
+  // #10 Full Data Export & Import (ZIP Backup)
+  exportBackupZipUrl: () => "/api/v1/export/zip",
+  importBackupZip: async (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch("/api/v1/export/import", {
+      method: "POST",
+      credentials: "include",
+      body: form,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || "Import failed");
+    }
+    return (await res.json()) as ImportBackupResult;
+  },
+
+  // #11 Category Rule Dry-Run Preview
+  previewCategoryRule: (body: {
+    pattern: string;
+    pattern_type: string;
+    merchant_clean?: string | null;
+    limit?: number;
+  }) =>
+    request<RulePreviewResult>("/categories/rules/preview", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 };

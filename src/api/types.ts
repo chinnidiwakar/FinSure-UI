@@ -809,3 +809,57 @@ export interface CategoryApplyResult {
   total_updated: number;
   llm_skipped_reason: string | null;
 }
+
+export interface DuplicatePairRead {
+  id: string;
+  keep: TransactionRead;
+  drop: TransactionRead;
+  confidence: "high" | "medium" | string;
+  reason: string;
+  amount_diff: string;
+  date_diff_days: number;
+}
+
+export interface InviteCodeRead {
+  id: string;
+  code_prefix: string;
+  label: string | null;
+  max_uses: number;
+  use_count: number;
+  expires_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+  status: "active" | "revoked" | "expired" | "exhausted" | string;
+}
+
+export interface InviteCodeCreated extends InviteCodeRead {
+  code: string;
+}
+
+export interface SignupSettings {
+  signups_enabled: boolean;
+  env_code_configured: boolean;
+}
+
+export interface ImportBackupResult {
+  accounts_imported: number;
+  investments_imported: number;
+  transactions_imported: number;
+  transactions_skipped: number;
+  bills_imported: number;
+  rules_imported: number;
+}
+
+export interface RulePreviewSample {
+  id: string;
+  txn_date: string;
+  description_raw: string;
+  merchant_clean: string | null;
+  amount: string;
+  current_category: string | null;
+}
+
+export interface RulePreviewResult {
+  match_count: number;
+  samples: RulePreviewSample[];
+}
