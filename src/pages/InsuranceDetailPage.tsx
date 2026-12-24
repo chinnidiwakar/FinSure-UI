@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, Download, Plus, RefreshCw, Trash2, Upload, X } from "lucide-react";
 import { finosApi } from "@/api/client";
-import type { PolicyMemberCreate } from "@/api/types";
+import type { InsurancePolicyCreate, PolicyMemberCreate } from "@/api/types";
 import { Card, InsetWell, InsetCard, SureWellTable } from "@/components/ds/Card";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { Badge } from "@/components/ds/Badge";
@@ -137,6 +137,47 @@ export function InsuranceDetailPage() {
       );
     },
     onError: (err: Error) => toast(err.message || "Could not verify document", "error"),
+  });
+
+  const applyPdfFieldsMut = useMutation({
+    mutationFn: (fields: { field: string; doc_value: string }[]) => {
+      const numericFields = new Set([
+        "sum_assured",
+        "premium_amount",
+        "deductible",
+        "copay_percent",
+        "net_premium",
+        "basic_sum_assured",
+      ]);
+      const patch: Record<string, string | number> = {};
+      for (const f of fields) {
+        patch[f.field] = numericFields.has(f.field) ? Number(f.doc_value) : f.doc_value;
+      }
+      return finosApi.updateInsurancePolicy(id, patch as Partial<InsurancePolicyCreate>);
+    },
+    onSuccess: (_res, fields) => {
+      const appliedKeys = new Set(fields.map((f) => f.field));
+      setVerifyResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              matches: [
+                ...prev.matches,
+                ...fields.map((f) => ({
+                  field: f.field,
+                  policy_value: f.doc_value,
+                  doc_value: f.doc_value,
+                })),
+              ],
+              conflicts: prev.conflicts.filter((c) => !appliedKeys.has(c.field)),
+              missing_on_policy: prev.missing_on_policy.filter((m) => !appliedKeys.has(m.field)),
+            }
+          : null
+      );
+      invalidate();
+      toast(`Applied ${fields.length} field${fields.length === 1 ? "" : "s"} from PDF`, "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not apply PDF fields", "error"),
   });
 
   const confirmEventMut = useMutation({
@@ -533,31 +574,65 @@ export function InsuranceDetailPage() {
                 </div>
               )}
               {verifyResult.conflicts.length > 0 && (
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <div className="text-mini font-medium text-destructive">
                     Conflicts ({verifyResult.conflicts.length})
                   </div>
                   {verifyResult.conflicts.map((c) => (
-                    <div key={c.field} className="flex justify-between gap-2 text-mini">
+                    <div key={c.field} className="flex items-center justify-between gap-2 text-mini">
                       <span className="text-secondary">{c.field.replace(/_/g, " ")}</span>
-                      <span className="font-mono">
-                        <span className="text-destructive">{c.policy_value}</span>
-                        {" → "}
-                        <span className="text-success">{c.doc_value}</span>
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono">
+                          <span className="text-destructive">{c.policy_value}</span>
+                          {" → "}
+                          <span className="text-success">{c.doc_value}</span>
+                        </span>
+                        <button
+                          type="button"
+                          disabled={applyPdfFieldsMut.isPending}
+                          onClick={() =>
+                            applyPdfFieldsMut.mutate([{ field: c.field, doc_value: c.doc_value }])
+                          }
+                          className="px-2 py-0.5 rounded-md border border-border-subdued bg-container-inset hover:bg-surface-hover text-primary font-medium transition-colors disabled:opacity-50"
+                        >
+                          Use PDF
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
               {verifyResult.missing_on_policy.length > 0 && (
-                <div className="space-y-1">
-                  <div className="text-mini font-medium text-warning">
-                    Found in PDF, missing on policy ({verifyResult.missing_on_policy.length})
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-mini font-medium text-warning">
+                      Found in PDF, missing on policy ({verifyResult.missing_on_policy.length})
+                    </div>
+                    <button
+                      type="button"
+                      disabled={applyPdfFieldsMut.isPending}
+                      onClick={() => applyPdfFieldsMut.mutate(verifyResult.missing_on_policy)}
+                      className="px-2.5 py-1 rounded-md bg-primary text-inverse text-mini font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+                    >
+                      {applyPdfFieldsMut.isPending
+                        ? "Applying…"
+                        : `Accept all (${verifyResult.missing_on_policy.length})`}
+                    </button>
                   </div>
                   {verifyResult.missing_on_policy.map((m) => (
-                    <div key={m.field} className="flex justify-between gap-2 text-mini text-secondary">
+                    <div key={m.field} className="flex items-center justify-between gap-2 text-mini text-secondary">
                       <span>{m.field.replace(/_/g, " ")}</span>
-                      <span className="font-mono text-primary">{m.doc_value}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-primary">{m.doc_value}</span>
+                        <button
+                          type="button"
+                          disabled={applyPdfFieldsMut.isPending}
+                          onClick={() => applyPdfFieldsMut.mutate([m])}
+                          className="px-2 py-0.5 rounded-md border border-border-subdued bg-container-inset hover:bg-surface-hover text-primary font-medium transition-colors disabled:opacity-50"
+                        >
+                          Accept
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
