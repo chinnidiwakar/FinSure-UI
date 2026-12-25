@@ -103,14 +103,14 @@ export default {
         "border-xl": "var(--shadow-border-xl)",
       },
       fontSize: {
-        // The app's type scale. Anything not listed here is a Tailwind
-        // default (text-xs 12px, text-sm 14px, text-base 16px, ...).
-        micro: ["10px", { lineHeight: "14px" }],   // caps labels, badges, pills
-        mini: ["11px", { lineHeight: "16px" }],    // secondary meta text
-        caption: ["12px", { lineHeight: "16px" }], // dense table cells
-        bodySm: ["13px", { lineHeight: "20px" }],  // compact body
-        figure: ["22px", { lineHeight: "1.15" }],  // KPI money figures
-        display: ["30px", { lineHeight: "1.1" }],  // hero money figures
+        // Tuned for comfortable long-session reading (~1px larger than ultra-dense
+        // defaults while keeping tables, badges, and sidebars crisp).
+        micro: ["11px", { lineHeight: "15px" }],   // caps labels, badges, pills
+        mini: ["12px", { lineHeight: "17px" }],    // secondary meta text
+        caption: ["13px", { lineHeight: "18px" }], // dense table cells
+        bodySm: ["14px", { lineHeight: "20px" }],  // comfortable body
+        figure: ["24px", { lineHeight: "1.15" }],  // KPI money figures
+        display: ["32px", { lineHeight: "1.1" }],  // hero money figures
       },
       borderRadius: {
         md: "8px",

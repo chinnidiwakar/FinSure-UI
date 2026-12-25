@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, ChevronsUpDown, Plus } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, ChevronRight, ChevronsUpDown, Link2, Plus, RefreshCw } from "lucide-react";
 import { finosApi } from "@/api/client";
 import { displayMerchant, formatHoldingType, groupHoldings } from "@/api/adapters";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
@@ -9,6 +9,7 @@ import { SegmentedTabs } from "@/components/ds/Tabs";
 import { BrandAvatar, InstitutionAvatar } from "@/components/ds/Card";
 import { CategoryIcon } from "@/components/ds/CategoryIcon";
 import { TxnAmount } from "@/components/ds/TxnAmount";
+import { useToast } from "@/components/ds/Toast";
 import { cn } from "@/lib/cn";
 import { useApp } from "@/context/AppContext";
 
@@ -16,7 +17,8 @@ type FilterId =
   | "all" | "assets" | "debts" | "credits" | "debits"
   | "pending" | "paid" | "inflows" | "outflows"
   | "equities" | "funds" | "metals"
-  | "health" | "life";
+  | "health" | "life"
+  | "links" | "email_log" | "sms_log";
 
 const INVESTMENT_TYPES = new Set([
   "stock", "us_stock", "etf", "mutual_fund", "nps", "epf", "ppf", "gold",
@@ -30,7 +32,9 @@ export function AccountSidebar({
   onNewAccount?: () => void;
 }) {
   const location = useLocation();
-  const { selectedMonth, user } = useApp();
+  const { selectedMonth } = useApp();
+  const { toast } = useToast();
+  const qc = useQueryClient();
   const path = location.pathname;
   const screen = path.startsWith("/transactions") ? "transactions"
     : path.startsWith("/spend") ? "spend"
@@ -51,6 +55,8 @@ export function AccountSidebar({
         ? [{ id: "all", label: "All" }, { id: "pending", label: "Pending" }, { id: "paid", label: "Paid" }]
         : screen === "insurance"
           ? [{ id: "all", label: "All" }, { id: "health", label: "Health" }, { id: "life", label: "Life" }]
+        : screen === "settings"
+          ? [{ id: "links", label: "Links" }, { id: "email_log", label: "Email" }, { id: "sms_log", label: "SMS" }]
         : screen === "reports"
           ? [{ id: "all", label: "All" }, { id: "inflows", label: "Inflows" }, { id: "outflows", label: "Outflows" }]
           : [{ id: "equities", label: "Equity" }, { id: "funds", label: "MF / NPS" }, { id: "metals", label: "Metals" }];
@@ -80,17 +86,73 @@ export function AccountSidebar({
   const { data: portfolio, isLoading: loadingPortfolio } = useQuery({
     queryKey: ["investments", "portfolio"], queryFn: finosApi.portfolio, staleTime: 30_000, enabled: screen === "portfolio",
   });
-  const { data: connResp } = useQuery({
+  const { data: connResp, isLoading: loadingConns } = useQuery({
     queryKey: ["connections"],
     queryFn: finosApi.connections,
     staleTime: 60_000,
     enabled: screen === "settings",
   });
-  const { data: signupSettings } = useQuery({
-    queryKey: ["signup-settings"],
-    queryFn: finosApi.signupSettings,
+  const { data: zerodhaStatus } = useQuery({
+    queryKey: ["connectors", "zerodha"],
+    queryFn: finosApi.zerodhaStatus,
     staleTime: 60_000,
-    enabled: screen === "settings" && user?.role === "admin",
+    enabled: screen === "settings" && tab === "links",
+  });
+  const { data: growwStatus } = useQuery({
+    queryKey: ["connectors", "groww"],
+    queryFn: finosApi.growwStatus,
+    staleTime: 60_000,
+    enabled: screen === "settings" && tab === "links",
+  });
+  const { data: mfStatus } = useQuery({
+    queryKey: ["connectors", "mfcentral"],
+    queryFn: finosApi.mfcentralStatus,
+    staleTime: 60_000,
+    enabled: screen === "settings" && tab === "links",
+  });
+  const { data: emailActivity = [], isLoading: loadingEmailActivity } = useQuery({
+    queryKey: ["ingest", "activity", "sidebar", "email"],
+    queryFn: () => finosApi.ingestActivity({ channel: "email", limit: 20 }),
+    staleTime: 30_000,
+    enabled: screen === "settings" && tab === "email_log",
+  });
+  const { data: smsActivity = [], isLoading: loadingSmsActivity } = useQuery({
+    queryKey: ["ingest", "activity", "sidebar", "sms"],
+    queryFn: () => finosApi.ingestActivity({ channel: "sms", limit: 20 }),
+    staleTime: 30_000,
+    enabled: screen === "settings" && tab === "sms_log",
+  });
+
+  const syncConnMut = useMutation({
+    mutationFn: (id: string) => finosApi.syncConnection(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["connections"] });
+      qc.invalidateQueries({ queryKey: ["ingest", "activity"] });
+      toast("Connection synced", "success");
+    },
+    onError: (e: Error) => toast(e.message || "Sync failed", "error"),
+  });
+  const reconnectProviderMut = useMutation({
+    mutationFn: (provider: string) => finosApi.connectProvider(provider),
+    onSuccess: (res) => {
+      if (res.auth_url) window.location.href = res.auth_url;
+    },
+    onError: (e: Error) => toast(e.message || "Reconnect failed", "error"),
+  });
+  const syncZerodhaMut = useMutation({
+    mutationFn: finosApi.zerodhaSync,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["connectors", "zerodha"] });
+      toast("Zerodha synced", "success");
+    },
+    onError: (e: Error) => toast(e.message || "Zerodha session expired — reconnect", "error"),
+  });
+  const loginZerodhaMut = useMutation({
+    mutationFn: finosApi.zerodhaLoginUrl,
+    onSuccess: (res) => {
+      if (res.url) window.location.href = res.url;
+    },
+    onError: (e: Error) => toast(e.message || "Could not start Zerodha login", "error"),
   });
 
   // Under /accounts, show strictly cash/bank/card/wallet/FD accounts — never stocks/MF/NPS/gold.
@@ -139,18 +201,19 @@ export function AccountSidebar({
     : screen === "transactions" ? loadingTxns
     : screen === "bills" ? loadingBills
     : screen === "insurance" ? loadingPolicies
-    : screen === "settings" ? false
+    : screen === "settings"
+      ? (tab === "links" ? loadingConns : tab === "email_log" ? loadingEmailActivity : loadingSmsActivity)
     : screen === "reports" || screen === "spend" ? loadingSpendSummary
     : loadingPortfolio;
 
-  const activeConnCount = (connResp?.providers ?? []).reduce((sum, p) => sum + p.connections.length, 0);
+  const oauthItems = (connResp?.providers ?? []).flatMap((p) =>
+    p.connections.map((c) => ({ provider: p.key, label: p.display_name, conn: c }))
+  );
 
   return (
     <div className="flex flex-col h-full bg-surface select-none">
       <div className="px-4 pt-3.5 pb-2 space-y-3">
-        {screen !== "settings" && (
-          <SegmentedTabs fullWidth size="xs" value={tab} onChange={setTab} items={filterOptions} />
-        )}
+        <SegmentedTabs fullWidth size="xs" value={tab} onChange={setTab} items={filterOptions} />
         <div className="flex items-center justify-between pt-0.5">
           {screen === "home" && onNewAccount ? (
             <button type="button" onClick={onNewAccount} className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:opacity-75 transition-opacity">
@@ -165,7 +228,7 @@ export function AccountSidebar({
                 spend: "Spend categories",
                 bills: "Your bills",
                 insurance: "Insurance policies",
-                settings: "Workspace info",
+                settings: tab === "email_log" ? "Email ingest" : tab === "sms_log" ? "SMS ingest" : "Active connections",
                 reports: "Cash flow categories",
                 portfolio: "Your holdings",
               }[screen]}
@@ -257,25 +320,141 @@ export function AccountSidebar({
           </Link>
         )) : <Empty label="No policies in this view." />)}
 
-        {screen === "settings" && (
-          <div className="space-y-2.5 p-1">
-            <div className="p-3 rounded-xl bg-container-inset border border-divider space-y-2">
-              <p className="text-micro uppercase tracking-wide text-subdued">Profile (Read-only)</p>
-              <InfoRow label="Name" value={user?.name || "—"} />
-              <InfoRow label="Email" value={user?.email || "—"} />
-              <InfoRow label="Role" value={(user?.role || "user").toUpperCase()} />
-            </div>
-            <div className="p-3 rounded-xl bg-container-inset border border-divider space-y-2">
-              <p className="text-micro uppercase tracking-wide text-subdued">Instance (Read-only)</p>
-              <InfoRow label="Origin" value={window.location.host} />
-              <InfoRow label="API Mode" value="Same-origin proxy" />
-              <InfoRow label="Linked OAuth" value={`${activeConnCount} active`} />
-              {user?.role === "admin" && signupSettings && (
-                <InfoRow label="Signups" value={signupSettings.signups_enabled ? "ON" : "OFF"} />
-              )}
-              <InfoRow label="Currency" value="INR (₹)" />
-            </div>
+        {!loading && screen === "settings" && tab === "links" && (
+          <div className="space-y-1.5">
+            {oauthItems.map(({ provider, label, conn }) => {
+              const isErr = conn.status !== "active";
+              return (
+                <div key={conn.id} className="p-2.5 rounded-xl bg-container-inset/70 border border-divider space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-caption font-medium text-primary">{label}</div>
+                      <div className="truncate text-mini text-subdued">{conn.external_account || "Connected"}</div>
+                    </div>
+                    <span className={cn("text-micro font-medium shrink-0", isErr ? "text-destructive" : "text-success")}>
+                      {isErr ? "Issue" : "Active"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={syncConnMut.isPending}
+                      onClick={() => syncConnMut.mutate(conn.id)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border-subdued bg-container hover:bg-surface-hover text-micro font-medium text-primary disabled:opacity-50"
+                    >
+                      <RefreshCw className={cn("w-3 h-3", syncConnMut.isPending && "animate-spin")} />
+                      Sync
+                    </button>
+                    <button
+                      type="button"
+                      disabled={reconnectProviderMut.isPending}
+                      onClick={() => reconnectProviderMut.mutate(provider)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border-subdued bg-container hover:bg-surface-hover text-micro font-medium text-secondary hover:text-primary"
+                    >
+                      <Link2 className="w-3 h-3" />
+                      Reconnect
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+
+            {zerodhaStatus?.configured && (
+              <div className="p-2.5 rounded-xl bg-container-inset/70 border border-divider space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-caption font-medium text-primary">Zerodha Kite</div>
+                    <div className="truncate text-mini text-subdued">
+                      {zerodhaStatus.token_connected ? `${zerodhaStatus.holdings_count} holdings` : "Session expired"}
+                    </div>
+                  </div>
+                  <span className={cn("text-micro font-medium shrink-0", zerodhaStatus.token_connected ? "text-success" : "text-warning")}>
+                    {zerodhaStatus.token_connected ? "Active" : "Re-login"}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={syncZerodhaMut.isPending}
+                    onClick={() => syncZerodhaMut.mutate()}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border-subdued bg-container hover:bg-surface-hover text-micro font-medium text-primary disabled:opacity-50"
+                  >
+                    <RefreshCw className={cn("w-3 h-3", syncZerodhaMut.isPending && "animate-spin")} />
+                    Sync
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loginZerodhaMut.isPending}
+                    onClick={() => loginZerodhaMut.mutate()}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border-subdued bg-container hover:bg-surface-hover text-micro font-medium text-secondary hover:text-primary"
+                  >
+                    <Link2 className="w-3 h-3" />
+                    Reconnect
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {growwStatus?.configured && (
+              <Link to="/settings?tab=connections" onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl bg-container-inset/70 border border-divider hover:bg-surface-hover transition-colors">
+                <span className="min-w-0">
+                  <span className="block truncate text-caption font-medium text-primary">Groww</span>
+                  <span className="block text-mini text-subdued">{growwStatus.holdings_count} holdings</span>
+                </span>
+                <span className="text-micro font-medium text-success shrink-0">Active</span>
+              </Link>
+            )}
+
+            {mfStatus?.configured && (
+              <Link to="/settings?tab=connections" onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl bg-container-inset/70 border border-divider hover:bg-surface-hover transition-colors">
+                <span className="min-w-0">
+                  <span className="block truncate text-caption font-medium text-primary">MFCentral</span>
+                  <span className="block text-mini text-subdued">{mfStatus.holdings_count} holdings</span>
+                </span>
+                <span className="text-micro font-medium text-success shrink-0">Active</span>
+              </Link>
+            )}
+
+            {oauthItems.length === 0 && !zerodhaStatus?.configured && !growwStatus?.configured && !mfStatus?.configured && (
+              <Empty label="No active connections yet." />
+            )}
           </div>
+        )}
+
+        {!loading && screen === "settings" && tab === "email_log" && (
+          emailActivity.length ? emailActivity.map((ev) => {
+            const tone = ev.status === "parsed" ? "text-success" : ev.status === "error" || ev.status === "failed" ? "text-destructive" : "text-subdued";
+            return (
+              <Link key={ev.id} to="/activity" onClick={onNavigate} className="block px-2.5 py-2 rounded-xl hover:bg-surface-hover transition-colors">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-caption font-medium text-primary">{ev.subject || ev.sender || "Email"}</span>
+                  <span className={cn("text-micro font-medium capitalize shrink-0", tone)}>{ev.status}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-mini text-subdued mt-0.5">
+                  <span className="truncate">{ev.bank || ev.sender || "—"}</span>
+                  <span className="shrink-0">{ev.amount ? formatCurrency(ev.amount) : formatDate(ev.received_at || ev.processed_at, "short")}</span>
+                </div>
+              </Link>
+            );
+          }) : <Empty label="No recent email activity." />
+        )}
+
+        {!loading && screen === "settings" && tab === "sms_log" && (
+          smsActivity.length ? smsActivity.map((ev) => {
+            const tone = ev.status === "parsed" ? "text-success" : ev.status === "error" || ev.status === "failed" ? "text-destructive" : "text-subdued";
+            return (
+              <Link key={ev.id} to="/activity" onClick={onNavigate} className="block px-2.5 py-2 rounded-xl hover:bg-surface-hover transition-colors">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-caption font-medium text-primary">{ev.bank || ev.sender || "SMS"}</span>
+                  <span className={cn("text-micro font-medium capitalize shrink-0", tone)}>{ev.status}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-mini text-subdued mt-0.5">
+                  <span className="truncate">{ev.sender || "—"}</span>
+                  <span className="shrink-0">{ev.amount ? formatCurrency(ev.amount) : formatDate(ev.received_at || ev.processed_at, "short")}</span>
+                </div>
+              </Link>
+            );
+          }) : <Empty label="No recent SMS activity." />
         )}
 
         {!loading && screen === "spend" && (() => {
@@ -340,15 +519,6 @@ export function AccountSidebar({
           );
         })()}
       </div>
-    </div>
-  );
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-2 text-xs">
-      <span className="text-secondary shrink-0">{label}</span>
-      <span className="font-medium text-primary truncate">{value}</span>
     </div>
   );
 }
