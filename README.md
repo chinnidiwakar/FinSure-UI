@@ -2,11 +2,11 @@
 
 A modern, Sure-inspired web frontend for **FinOS**, a self-hosted personal finance backend.
 
-**Stack:** React · TypeScript · Vite · Tailwind CSS · TanStack Query · Recharts · React Router
+**Stack:** React 18 · TypeScript · Vite · Tailwind CSS · TanStack Query · Recharts · React Router
 
 ## Requirements
 
-- Node.js 18+
+- Node.js 20+ (22 recommended; matches `Dockerfile`)
 - A running **FinOS** backend. No server URL is hardcoded—configure your FinOS URL directly on the **Login** screen or change it anytime in **Settings**.
 
 ## Development
@@ -23,12 +23,13 @@ For local dev proxying via Vite, you can optionally set `VITE_FINOS_TARGET` in a
 ```bash
 npm run typecheck
 npm run build
+npm run test
 ```
 
 To regenerate TypeScript API types from a running or exported FinOS OpenAPI schema:
 
 ```bash
-npm run gen:api
+FINOS_OPENAPI_URL=http://localhost:8000/openapi.json npm run gen:api
 ```
 
 ## Deployment
@@ -47,7 +48,7 @@ No personal domain, IP, or API key is committed in this repository. All deployme
    - Same Docker network as FinOS: `http://api:8000` (uses the `finos_internal` network defined in `docker-compose.yml`).
    - FinOS running on your host machine: `http://host.docker.internal:8000`.
    - Remote FinOS server: `https://your-finos-backend.example.com`.
-2. Build and start:
+2. Build and start (`Dockerfile` copies `.npmrc` for clean `npm ci` inside `node:22-alpine`):
    ```bash
    docker compose up -d --build
    ```
@@ -60,7 +61,7 @@ No personal domain, IP, or API key is committed in this repository. All deployme
 1. Expose your FinOS backend over HTTPS (if it runs locally on a home server, use **Cloudflare Tunnel** / `cloudflared` pointing a hostname like `api.example.com` to `http://localhost:8000`).
 2. Build `FinSureUI`:
    ```bash
-   npm install
+   npm ci
    npm run build
    ```
 3. Authenticate and deploy to Cloudflare Workers:
@@ -83,8 +84,11 @@ No personal domain, IP, or API key is committed in this repository. All deployme
 ## Key Features
 
 - **Dashboard**: Net worth overview, recent activity, spending trends, and Insights & Pulse review alerts.
-- **Transactions**: Search, URL-synced filters (account, category, date range, `Needs review`), inline categorization, CSV export, manual transaction deletion, and neutral/forex display for unsettled foreign-currency charges.
-- **Bills & Recurring**: Due/upcoming grouping (with bills >60 days out collapsed into *Upcoming later*), `Rent` bill kind/category support, and inline reclassification.
-- **Insurance**: Policy management with **Auto-fill from PDF**, document upload with **Parse & Verify**, and a consolidated field-by-field verification/provenance view (`Verified by document`, `Conflict`, `Manual only`).
-- **Accounts, Spend, Reports & Portfolio**: Bank/credit card/wallet tracking, category spending analysis, and investment holdings with reconciliation feedback.
-- **Settings**: Runtime-configurable FinOS server URL, theme/AMOLED unified dark canvas, and connection management.
+- **Transactions**: Search, URL-synced filters (account, category, tag, date range, `Needs review`), inline categorization, **Duplicate Merge Review Banner**, **Transaction Splits**, **Tags**, **Receipt Attachments**, CSV export, manual transaction deletion, and neutral/forex display for unsettled foreign-currency charges.
+- **Spend & Cashflow**: **Sankey Cashflow Chart**, monthly **Budgets** with overspend alerts, category drill-downs, and merchant breakdown.
+- **Bills & Recurring**: Due/upcoming grouping (color-coded overdue/paid/due-soon sidebar status), `Rent` bill kind/category support, inline reclassification, and **Recurring Price-Change Alerts**.
+- **Accounts & Loans**: Bank/credit card/wallet cards with **90-day Sparklines**, **Savings Goals & Account Pledges**, and **Loans & EMI Tracker** with full amortization schedules.
+- **Reports & Retirement**: Cash flow, net worth history, reconciliation bridge, counterparties, and **Retirement / FIRE Planner** with inflation-adjusted projection chart & one-click *Use current net worth*.
+- **Insurance**: Policy vault with **Auto-fill from PDF** (HDFC ERGO & LIC), document upload with **Parse & Verify**, one-click **Accept / Accept all / Use PDF** for missing/conflicting fields, and consolidated provenance view (`Verified by document`, `Conflict`, `Manual only`).
+- **Portfolio & Connections**: Gold/NPS/MF/Equity/Zerodha P&L, Groww & MFCentral connectors, and MCP OAuth grant management.
+- **Settings**: Runtime-configurable FinOS server URL, **Two-Factor Authentication (TOTP MFA)** with 8 recovery codes + login challenge, **Web Push Notifications** (`public/sw.js`), **Invite Codes UI** + global signup ON/OFF toggle (admin), **Full ZIP Backup Export & Restore**, **Category Rule Dry-Run Preview**, theme/AMOLED unified dark canvas, and read-only workspace summary sidebar.
