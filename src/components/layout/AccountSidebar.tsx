@@ -8,6 +8,7 @@ import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { BrandAvatar, InstitutionAvatar } from "@/components/ds/Card";
 import { CategoryIcon } from "@/components/ds/CategoryIcon";
+import { Sparkline } from "@/components/ds/Sparkline";
 import { TxnAmount } from "@/components/ds/TxnAmount";
 import { useToast } from "@/components/ds/Toast";
 import { cn } from "@/lib/cn";
@@ -85,6 +86,9 @@ export function AccountSidebar({
   });
   const { data: portfolio, isLoading: loadingPortfolio } = useQuery({
     queryKey: ["investments", "portfolio"], queryFn: finosApi.portfolio, staleTime: 30_000, enabled: screen === "portfolio",
+  });
+  const { data: sparklines = {} } = useQuery({
+    queryKey: ["holdings", "sparklines", 90], queryFn: () => finosApi.holdingSparklines(90), staleTime: 60_000, enabled: screen === "portfolio",
   });
   const { data: connResp, isLoading: loadingConns } = useQuery({
     queryKey: ["connections"],
@@ -487,8 +491,9 @@ export function AccountSidebar({
                 ? "text-destructive"
                 : "text-primary";
           return <Link key={holding.id} to={`/portfolio#holding-${encodeURIComponent(holding.id)}`} onClick={onNavigate} className="flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl hover:bg-surface-hover transition-colors">
-          <span className="min-w-0"><span className="block truncate text-caption font-medium text-primary">{holding.trading_symbol || holding.nickname}</span><span className="block text-mini text-subdued">{formatHoldingType(holding.holding_type)}</span></span>
-          <span className={cn("money text-caption font-medium", tone)} data-privacy>{formatCurrency(holding.current_value ?? holding.invested_value)}</span>
+          <span className="min-w-0 flex-1"><span className="block truncate text-caption font-medium text-primary">{holding.trading_symbol || holding.nickname}</span><span className="block text-mini text-subdued">{formatHoldingType(holding.holding_type)}</span></span>
+          <Sparkline points={sparklines[holding.id]} width={40} height={16} className="shrink-0" />
+          <span className={cn("money text-caption font-medium shrink-0", tone)} data-privacy>{formatCurrency(holding.current_value ?? holding.invested_value)}</span>
         </Link>;
         }) : <Empty label="No holdings in this category." />)}
       </div>
