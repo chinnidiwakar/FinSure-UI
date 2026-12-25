@@ -64,8 +64,11 @@ export function SegmentedTabs<T extends string>({
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-1 bottom-1 rounded-lg bg-container border border-border-subdued shadow-border-sm transition-[left,width] duration-200 ease-[cubic-bezier(.2,.75,.25,1)]"
-        style={{ left: indicator.left, width: indicator.width }}
+        className="pointer-events-none absolute left-0 top-1 bottom-1 rounded-lg bg-container border border-border-subdued shadow-border-sm transition-[transform,width] duration-200 ease-[cubic-bezier(.2,.75,.25,1)] will-change-transform"
+        style={{
+          transform: `translate3d(${indicator.left}px, 0, 0)`,
+          width: indicator.width,
+        }}
       />
       {items.map((item) => {
         const active = item.id === value;

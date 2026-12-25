@@ -301,13 +301,22 @@ export function BillsPage() {
       finosApi.updateBillStatus(id, status),
     onSuccess: (_d, vars) => {
       queryClient.invalidateQueries({ queryKey: ["bills"] });
+      const undoStatus = vars.status === "open" ? null : "open";
       toast(
         vars.status === "paid"
           ? "Marked paid"
           : vars.status === "open"
             ? "Bill reopened"
             : "Bill dismissed",
-        "success"
+        "success",
+        undoStatus
+          ? {
+              action: {
+                label: "Undo",
+                onClick: () => billStatusMut.mutate({ id: vars.id, status: undoStatus }),
+              },
+            }
+          : undefined
       );
     },
     onError: (err: Error) => toast(err.message || "Failed", "error"),

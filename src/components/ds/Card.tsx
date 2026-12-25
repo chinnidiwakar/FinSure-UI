@@ -1,25 +1,39 @@
 import React, { useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { bankLogoSrc, resolveBank, resolveBrandLogo } from "@/lib/banks";
 
 /**
  * Surface card. A single container tone + hairline ring carries the edge; no
- * border + shadow stacking. Hover lift is opt-in via `interactive`.
+ * border + shadow stacking. Hover lift is opt-in via `interactive`, and subtle
+ * cursor spotlight (Light & Dark) is opt-in via `spotlight`.
  */
 export function Card({
   children,
   className,
   interactive = false,
+  spotlight = false,
+  onPointerMove,
   ...props
-}: React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) {
+}: React.HTMLAttributes<HTMLDivElement> & { interactive?: boolean; spotlight?: boolean }) {
+  const handlePointerMove = spotlight
+    ? (e: React.PointerEvent<HTMLDivElement>) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+        e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+        onPointerMove?.(e);
+      }
+    : onPointerMove;
+
   return (
     <div
       className={cn(
         "bg-container rounded-xl shadow-border-sm",
         interactive && "finos-card finos-card-interactive finos-lift",
+        spotlight && "finos-spotlight",
         className
       )}
+      onPointerMove={handlePointerMove}
       {...props}
     >
       {children}
@@ -31,34 +45,42 @@ export function CollapsibleCard({
   title,
   action,
   defaultOpen = true,
+  spotlight = false,
   children,
   className,
 }: {
   title: string;
   action?: React.ReactNode;
   defaultOpen?: boolean;
+  spotlight?: boolean;
   children: React.ReactNode;
   className?: string;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <Card className={cn("p-5 sm:p-6", className)}>
+    <Card spotlight={spotlight} className={cn("p-5 sm:p-6", className)}>
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-secondary transition-colors"
+          aria-expanded={open}
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-secondary transition-colors finos-press"
         >
-          {open ? (
-            <ChevronDown className="w-4 h-4 text-subdued" />
-          ) : (
-            <ChevronRight className="w-4 h-4 text-subdued" />
-          )}
+          <ChevronRight
+            className={cn(
+              "w-4 h-4 text-subdued transition-transform duration-200",
+              open && "rotate-90"
+            )}
+          />
           <span>{title}</span>
         </button>
         {action}
       </div>
-      {open && <div className="mt-4 animate-[finsure-enter_180ms_ease-out_both]">{children}</div>}
+      <div className="finos-collapse" data-open={open ? "true" : "false"}>
+        <div>
+          <div className="mt-4">{children}</div>
+        </div>
+      </div>
     </Card>
   );
 }

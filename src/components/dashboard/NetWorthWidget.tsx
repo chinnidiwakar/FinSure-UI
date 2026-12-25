@@ -12,6 +12,7 @@ import { finosApi } from "@/api/client";
 import { filterByPeriod, normalizeNetWorthSeries } from "@/api/adapters";
 import { useApp } from "@/context/AppContext";
 import { CollapsibleCard } from "@/components/ds/Card";
+import { AnimatedNumber } from "@/components/ds/AnimatedNumber";
 import { formatCurrency, formatDate, formatPercent, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -47,6 +48,7 @@ export function NetWorthWidget({
   return (
     <CollapsibleCard
       title="Net Worth"
+      spotlight
       action={
         asOf && (
           <span className="text-xs text-subdued">As of {formatDate(asOf)}</span>
@@ -55,12 +57,12 @@ export function NetWorthWidget({
     >
       <div className="space-y-4">
         <div>
-          <div
-            className="money text-display leading-tight font-semibold tracking-tight"
+          <AnimatedNumber
+            value={toNumber(netWorth)}
+            format={(n) => formatCurrency(n)}
+            className="money block text-display leading-tight font-semibold tracking-tight"
             data-privacy
-          >
-            {formatCurrency(netWorth)}
-          </div>
+          />
           {series.length > 1 && (
             <div className="mt-1 flex items-center gap-1.5 text-xs">
               <span

@@ -89,6 +89,27 @@ function GeneralTab({
   privacyMode: boolean;
   togglePrivacyMode: () => void;
 }) {
+  const [spotlightOn, setSpotlightOn] = useState(() => {
+    try {
+      return localStorage.getItem("finsure_spotlight") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const toggleSpotlight = () => {
+    setSpotlightOn((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("finsure_spotlight", next ? "on" : "off");
+      } catch {
+        // ignore storage errors
+      }
+      if (next) delete document.documentElement.dataset.spotlight;
+      else document.documentElement.dataset.spotlight = "off";
+      return next;
+    });
+  };
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <Card className="p-5 space-y-4">
@@ -131,6 +152,13 @@ function GeneralTab({
               <div className="text-mini text-subdued">Blur monetary balances</div>
             </div>
             <Switch checked={privacyMode} onChange={togglePrivacyMode} label="Privacy mode" />
+          </InsetCard>
+          <InsetCard className="px-3.5 py-2.5 flex items-center justify-between text-xs">
+            <div>
+              <div className="font-medium">Cursor Spotlight</div>
+              <div className="text-mini text-subdued">Subtle glow following mouse on hero cards</div>
+            </div>
+            <Switch checked={spotlightOn} onChange={toggleSpotlight} label="Cursor spotlight" />
           </InsetCard>
         </InsetWell>
       </Card>

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { currentMonthKey, formatMonthKey, shiftMonthKey } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -18,8 +19,14 @@ export function MonthStepper({
   allowFuture?: boolean;
   className?: string;
 }) {
+  const [dir, setDir] = useState<"prev" | "next" | null>(null);
   const atCurrent = month >= currentMonthKey();
   const nextDisabled = !allowFuture && atCurrent;
+
+  const step = (delta: -1 | 1) => {
+    setDir(delta < 0 ? "prev" : "next");
+    onChange(shiftMonthKey(month, delta));
+  };
 
   return (
     <div
@@ -30,20 +37,28 @@ export function MonthStepper({
     >
       <button
         type="button"
-        onClick={() => onChange(shiftMonthKey(month, -1))}
-        className="p-1.5 rounded-md text-secondary hover:text-primary hover:bg-surface-hover transition-colors"
+        onClick={() => step(-1)}
+        className="p-1.5 rounded-md text-secondary hover:text-primary hover:bg-surface-hover finos-press finos-press-icon"
         aria-label="Previous month"
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
-      <span className="text-xs font-medium px-1.5 min-w-[112px] text-center tabular-nums" data-privacy="off">
+      <span
+        key={month}
+        className={cn(
+          "text-xs font-medium px-1.5 min-w-[112px] text-center tabular-nums inline-block",
+          dir === "prev" && "finos-slide-prev",
+          dir === "next" && "finos-slide-next"
+        )}
+        data-privacy="off"
+      >
         {formatMonthKey(month)}
       </span>
       <button
         type="button"
-        onClick={() => onChange(shiftMonthKey(month, 1))}
+        onClick={() => step(1)}
         disabled={nextDisabled}
-        className="p-1.5 rounded-md text-secondary hover:text-primary hover:bg-surface-hover transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+        className="p-1.5 rounded-md text-secondary hover:text-primary hover:bg-surface-hover finos-press finos-press-icon disabled:opacity-30 disabled:cursor-not-allowed"
         aria-label="Next month"
       >
         <ChevronRight className="w-4 h-4" />

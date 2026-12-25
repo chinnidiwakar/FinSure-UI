@@ -36,8 +36,8 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap",
-        "transition-colors duration-150 disabled:opacity-40 disabled:pointer-events-none",
+        "inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap finos-press",
+        "disabled:opacity-40 disabled:pointer-events-none",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[color:var(--color-focus-ring)]",
         SIZES[size],
         VARIANTS[variant],
@@ -60,8 +60,8 @@ export function IconButton({
     <button
       type="button"
       className={cn(
-        "inline-flex items-center justify-center rounded-lg p-1.5 text-secondary",
-        "transition-colors duration-150 hover:text-primary hover:bg-surface-hover",
+        "inline-flex items-center justify-center rounded-lg p-1.5 text-secondary finos-press finos-press-icon",
+        "hover:text-primary hover:bg-surface-hover",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[color:var(--color-focus-ring)]",
         "disabled:opacity-40 disabled:pointer-events-none",
         className

@@ -327,6 +327,123 @@ textarea {
     transform: translateX(100%);
   }
 }
+@keyframes finsure-slide-left {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes finsure-slide-right {
+  from {
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes finsure-toast-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Tactile button press compression (transform-only, runs smoothly on any device). */
+.finos-press {
+  transition: transform 110ms var(--ease-premium),
+    color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease,
+    opacity var(--motion-fast) ease;
+}
+.finos-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.finos-press-icon:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+/* Smooth CSS accordion (zero JS measurement needed). */
+.finos-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms var(--ease-premium),
+    opacity 180ms ease;
+}
+.finos-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.finos-collapse > div {
+  overflow: hidden;
+}
+
+/* Directional slide transitions (e.g. MonthStepper, sibling views). */
+.finos-slide-next {
+  animation: finsure-slide-left 210ms var(--ease-premium) both;
+}
+.finos-slide-prev {
+  animation: finsure-slide-right 210ms var(--ease-premium) both;
+}
+
+/* Subtle cursor spotlight on opt-in hero/featured cards — both Light & Dark. */
+@media (hover: hover) and (pointer: fine) {
+  .finos-spotlight {
+    position: relative;
+    overflow: hidden;
+  }
+  .finos-spotlight::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 220ms ease;
+    background: radial-gradient(
+      360px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(11, 11, 11, 0.045),
+      transparent 65%
+    );
+    z-index: 0;
+  }
+  [data-theme="dark"] .finos-spotlight::before {
+    background: radial-gradient(
+      360px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.055),
+      transparent 65%
+    );
+  }
+  .finos-spotlight:hover::before {
+    opacity: 1;
+  }
+  html[data-spotlight="off"] .finos-spotlight::before {
+    display: none;
+  }
+  .finos-spotlight > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* Draining progress bar inside Toast notifications. */
+.finos-toast-bar {
+  transform-origin: left center;
+  animation-name: finsure-toast-drain;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.finos-toast-paused .finos-toast-bar {
+  animation-play-state: paused;
+}
 
 .finos-page-enter {
   animation: finsure-enter 300ms var(--ease-premium) both;
