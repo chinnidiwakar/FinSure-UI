@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
@@ -10,6 +10,11 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
+  },
+  test: {
+    // Agent worktrees under .claude/ are gitignored copies of the repo; running
+    // their tests duplicates and pollutes the suite.
+    exclude: ["**/node_modules/**", "**/dist/**", ".claude/**"],
   },
   build: {
     rollupOptions: {

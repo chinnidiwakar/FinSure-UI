@@ -102,26 +102,20 @@ describe("paceEstimate", () => {
   });
 
   it("projects month-end spend from last month's remainder", () => {
-    const now = new Date();
-    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const day = now.getDate();
-    // Give prior-month points a few days ahead of today so there is a remainder.
-    const ahead = [day + 1, day + 2, day + 3]
-      .filter((d) => d <= 28)
-      .map((d) => ({
-        day: `${now.getFullYear()}-${String(now.getMonth()).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
-        total: "1000",
-      }));
+    // Fixed "today" so the expectation doesn't shift near month-end.
+    const today = new Date(2026, 3, 10); // 2026-04-10
+    const ahead = [1, 11, 12, 13, 14, 15].map((d) => ({
+      day: `2026-03-${String(d).padStart(2, "0")}`,
+      total: "1000",
+    }));
 
     const pace = paceEstimate(
       spendSummary({ total_spend: "5000", prev_daily_spend: ahead }),
-      month
+      "2026-04",
+      today
     );
-    if (ahead.length === 0) {
-      // Near month-end there is no future remainder to project from.
-      expect(pace).toBe(5000);
-    } else {
-      expect(pace).toBe(5000 + ahead.length * 1000);
-    }
+    // Only the five prior-month days after the 10th (11–15) count toward the remainder;
+    // the 1st is already in the past.
+    expect(pace).toBe(5000 + 5 * 1000);
   });
 });

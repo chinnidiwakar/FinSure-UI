@@ -32,8 +32,11 @@ function DeltaBadge({
   );
 }
 
-export function paceEstimate(summary: SpendSummary, month: string): number | null {
-  const today = new Date();
+export function paceEstimate(
+  summary: SpendSummary,
+  month: string,
+  today: Date = new Date()
+): number | null {
   const [y, m] = month.split("-").map(Number);
   if (today.getFullYear() !== y || today.getMonth() + 1 !== m) return null;
   if (summary.prev_daily_spend.length < 3) return null;

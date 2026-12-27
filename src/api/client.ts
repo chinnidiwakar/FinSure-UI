@@ -843,11 +843,11 @@ export const finosApi = {
     request<{ ok: boolean }>(`/invites/${id}`, { method: "DELETE" }),
 
   // #10 Full Data Export & Import (ZIP Backup)
-  exportBackupZipUrl: () => "/api/v1/export/zip",
+  exportBackupZipUrl: () => `${getApiBase()}/export/zip`,
   importBackupZip: async (file: File) => {
     const form = new FormData();
     form.append("file", file);
-    const res = await fetch("/api/v1/export/import", {
+    const res = await fetch(`${getApiBase()}/export/import`, {
       method: "POST",
       credentials: "include",
       body: form,
@@ -932,7 +932,7 @@ export const finosApi = {
   uploadTransactionAttachment: async (txnId: string, file: File) => {
     const form = new FormData();
     form.append("file", file);
-    const res = await fetch(`/api/v1/transactions/${txnId}/attachments`, {
+    const res = await fetch(`${getApiBase()}/transactions/${txnId}/attachments`, {
       method: "POST",
       credentials: "include",
       body: form,
@@ -944,7 +944,7 @@ export const finosApi = {
     return (await res.json()) as AttachmentRead;
   },
   attachmentDownloadUrl: (txnId: string, attId: string) =>
-    `/api/v1/transactions/${txnId}/attachments/${attId}/download`,
+    `${getApiBase()}/transactions/${txnId}/attachments/${attId}/download`,
   deleteTransactionAttachment: (txnId: string, attId: string) =>
     request<void>(`/transactions/${txnId}/attachments/${attId}`, { method: "DELETE" }),
 
