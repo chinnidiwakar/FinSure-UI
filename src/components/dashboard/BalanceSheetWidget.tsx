@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import type { HoldingRead } from "@/api/types";
 import { groupHoldings } from "@/api/adapters";
 import { CollapsibleCard, InstitutionAvatar, SureWellTable } from "@/components/ds/Card";
+import { useDashboardWidgetChrome } from "@/components/dashboard/DashboardWidgetContext";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -37,6 +38,7 @@ function WeightTicks({ pct, color }: { pct: number; color: string }) {
 }
 
 export function BalanceSheetWidget({ accounts }: { accounts: HoldingRead[] }) {
+  const chrome = useDashboardWidgetChrome();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [allExpanded, setAllExpanded] = useState(false);
 
@@ -209,6 +211,9 @@ export function BalanceSheetWidget({ accounts }: { accounts: HoldingRead[] }) {
   return (
     <CollapsibleCard
       title="Balance Sheet"
+      open={chrome.open}
+      onOpenChange={chrome.onOpenChange}
+      controls={chrome.controls}
       action={
         <button
           type="button"

@@ -1,15 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  PieChart,
-  CreditCard,
-  Receipt,
-  CalendarClock,
-  BarChart3,
-  TrendingUp,
-  Landmark,
-  ShieldCheck,
-  Settings,
   PanelLeft,
   Eye,
   EyeOff,
@@ -19,29 +10,17 @@ import {
   X,
   ChevronRight,
   MoreHorizontal,
+  Search,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { AccountSidebar } from "./AccountSidebar";
 import { BrandMark } from "@/components/ds/BrandMark";
+import { CommandPalette } from "@/components/ds/CommandPalette";
+import { WhatsNewModal } from "@/components/ds/WhatsNewModal";
+import { MOBILE_PRIMARY, NAV_ITEMS } from "@/lib/navigation";
+import { isEditableTarget } from "@/lib/commandSearch";
+import { hasSeenRelease, markReleaseSeen } from "@/lib/releaseNotes";
 import { cn } from "@/lib/cn";
-
-// Each destination carries its own hue so the rail reads as a set of distinct,
-// recognisable places rather than a row of identical glyphs. Hues are drawn from
-// the shared chart ramp to stay harmonious with category colours elsewhere.
-const NAV_ITEMS = [
-  { to: "/", label: "Home", icon: PieChart, end: true, hue: "#12b76a" },
-  { to: "/transactions", label: "Transactions", icon: CreditCard, hue: "#2e90fa" },
-  { to: "/spend", label: "Spend", icon: Receipt, hue: "#ff692e" },
-  { to: "/bills", label: "Bills", icon: CalendarClock, hue: "#f79009" },
-  { to: "/reports", label: "Reports", icon: BarChart3, hue: "#875bf7" },
-  { to: "/portfolio", label: "Portfolio", icon: TrendingUp, hue: "#06aed4" },
-  { to: "/accounts", label: "Accounts", icon: Landmark, hue: "#6172f3" },
-  { to: "/insurance", label: "Insurance", icon: ShieldCheck, hue: "#10b981" },
-  { to: "/settings", label: "Settings", icon: Settings, hue: "#737373" },
-];
-
-// First five stay in the mobile tab bar; the rest are reachable via "More".
-const MOBILE_PRIMARY = new Set(["/", "/transactions", "/spend", "/bills", "/reports"]);
 
 function getBreadcrumb(pathname: string): string {
   if (pathname === "/") return "Dashboard";
@@ -76,6 +55,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+
+  useEffect(() => {
+    if (!hasSeenRelease()) setWhatsNewOpen(true);
+  }, []);
+
+  useEffect(() => {
+    const openWhatsNew = () => setWhatsNewOpen(true);
+    window.addEventListener("finsure:open-whats-new", openWhatsNew);
+    return () => window.removeEventListener("finsure:open-whats-new", openWhatsNew);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && paletteOpen) {
+        setPaletteOpen(false);
+        return;
+      }
+      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+        return;
+      }
+      if (e.key === "/" && !isEditableTarget(e.target) && !paletteOpen) {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [paletteOpen]);
 
   const handleLogout = async () => {
     await logout();
@@ -225,6 +236,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-1">
             <button
               type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Search pages, settings and actions"
+              title="Search (Ctrl/⌘+K or /)"
+              className="min-h-11 flex items-center gap-2 px-2.5 rounded-lg text-secondary hover:text-primary hover:bg-surface-hover transition-colors border border-border-subdued bg-container"
+            >
+              <Search className="w-4 h-4" />
+              <span className="hidden xl:inline text-xs font-medium">Search</span>
+              <kbd className="hidden xl:inline rounded border border-border-subdued bg-container-inset px-1.5 py-0.5 text-micro font-medium text-subdued">
+                ⌘K
+              </kbd>
+            </button>
+            <button
+              type="button"
               onClick={togglePrivacyMode}
               title={privacyMode ? "Show balances" : "Hide balances (Privacy mode)"}
               className={cn(
@@ -356,6 +380,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       )}
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onOpenWhatsNew={() => {
+          setPaletteOpen(false);
+          setWhatsNewOpen(true);
+        }}
+      />
+      <WhatsNewModal
+        open={whatsNewOpen}
+        onClose={() => {
+          setWhatsNewOpen(false);
+          markReleaseSeen();
+        }}
+      />
     </div >
   );
 }

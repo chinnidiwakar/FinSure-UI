@@ -4,6 +4,7 @@ import { displayMerchant, effectiveCategory } from "@/api/adapters";
 import { BrandAvatar, CollapsibleCard, SureWellTable } from "@/components/ds/Card";
 import { CategoryIcon } from "@/components/ds/CategoryIcon";
 import { TxnAmount } from "@/components/ds/TxnAmount";
+import { useDashboardWidgetChrome } from "@/components/dashboard/DashboardWidgetContext";
 import { formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -12,9 +13,13 @@ export function RecentTransactionsWidget({
 }: {
   transactions: TransactionRead[];
 }) {
+  const chrome = useDashboardWidgetChrome();
   return (
     <CollapsibleCard
       title="Recent Activity"
+      open={chrome.open}
+      onOpenChange={chrome.onOpenChange}
+      controls={chrome.controls}
       action={
         <Link
           to="/transactions"

@@ -17,6 +17,7 @@ import { Card, InsetCard, InsetWell } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
 import { Input, Label } from "@/components/ds/Field";
 import { useToast } from "@/components/ds/Toast";
+import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { formatCurrency, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -155,7 +156,11 @@ export function RetirementCard() {
 
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 10, right: 12, left: 4, bottom: 0 }}>
+            <AreaChart
+              data={chartData}
+              margin={{ top: 10, right: 12, left: 4, bottom: 0 }}
+              accessibilityLayer
+            >
               <defs>
                 <linearGradient id="retCorpusGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.28} />
@@ -179,9 +184,11 @@ export function RetirementCard() {
               <Tooltip
                 contentStyle={{
                   backgroundColor: "var(--color-container)",
-                  borderColor: "var(--color-divider)",
+                  border: "1px solid var(--color-border-subdued)",
                   borderRadius: 10,
+                  boxShadow: "var(--shadow-border-md)",
                   fontSize: 12,
+                  color: "var(--color-text-primary)",
                 }}
                 formatter={(value: number, name: string) => [
                   formatCurrency(value, "INR", { compact: true }),
@@ -213,6 +220,29 @@ export function RetirementCard() {
             </AreaChart>
           </ResponsiveContainer>
         </div>
+
+        <ChartDataTable
+          rows={chartData}
+          columns={[
+            { key: "age", label: "Age", render: (row) => row.age },
+            {
+              key: "corpus",
+              label: "Projected corpus",
+              align: "right",
+              render: (row) => (
+                <span data-privacy>{formatCurrency(row.corpus, "INR", { compact: true })}</span>
+              ),
+            },
+            {
+              key: "target",
+              label: "FIRE target",
+              align: "right",
+              render: (row) => (
+                <span data-privacy>{formatCurrency(row.target, "INR", { compact: true })}</span>
+              ),
+            },
+          ]}
+        />
 
         <form
           onSubmit={(e) => {

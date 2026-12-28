@@ -399,13 +399,13 @@ textarea {
 @media (hover: hover) and (pointer: fine) {
   .finos-spotlight {
     position: relative;
-    overflow: hidden;
   }
   .finos-spotlight::before {
     content: "";
     pointer-events: none;
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     opacity: 0;
     transition: opacity 220ms ease;
     background: radial-gradient(

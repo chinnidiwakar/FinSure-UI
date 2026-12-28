@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Search, X, ChevronLeft, ChevronRight, Filter, Plus } from "lucide-react";
+import { Download, Search, X, ChevronLeft, ChevronRight, Filter, Plus, Tag, Trash2 } from "lucide-react";
 import { finosApi } from "@/api/client";
 import { displayMerchant, effectiveCategory } from "@/api/adapters";
 import type { TransactionRead } from "@/api/types";
@@ -13,10 +13,22 @@ import { ConfidenceIcon } from "@/components/ds/ConfidenceIcon";
 import { Drawer, Modal } from "@/components/ds/Modal";
 import { Input, Label, Select } from "@/components/ds/Field";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { SegmentedTabs } from "@/components/ds/Tabs";
 import { DuplicatesBanner } from "@/components/DuplicatesBanner";
 import { TxnExtrasPanel } from "@/components/TxnExtrasPanel";
 import { TxnAmount } from "@/components/ds/TxnAmount";
 import { useToast } from "@/components/ds/Toast";
+import { usePreviewFeatures } from "@/lib/previewFeatures";
+import {
+  allSelected as allIdsSelected,
+  groupTransactionsByDate,
+  loadTransactionDensity,
+  saveTransactionDensity,
+  someSelected as someIdsSelected,
+  toggleGroupSelection,
+  toggleSelection,
+  type TransactionDensity,
+} from "@/lib/transactionList";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -93,6 +105,16 @@ export function TransactionsPage() {
   const [page, setPage] = useState(1);
   const [selectedTxn, setSelectedTxn] = useState<TransactionRead | null>(null);
   const [notesDraft, setNotesDraft] = useState("");
+  const preview = usePreviewFeatures();
+  const [density, setDensity] = useState<TransactionDensity>(() => loadTransactionDensity());
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState<Map<string, TransactionRead>>(new Map());
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [bulkCategory, setBulkCategory] = useState("");
+
+  const canCompact = preview.compactTransactions;
+  const effectiveDensity: TransactionDensity = canCompact ? density : "comfortable";
+  const selectedIds = useMemo(() => new Set(selected.keys()), [selected]);
 
   const { data: accounts = [] } = useQuery({
     queryKey: ["holdings", "accounts"],
@@ -233,6 +255,55 @@ export function TransactionsPage() {
     onError: (err: Error) => toast(err.message || "Could not delete transaction", "error"),
   });
 
+  const clearSelection = () => {
+    setSelected(new Map());
+    setSelectMode(false);
+    setBulkEditOpen(false);
+    setBulkCategory("");
+  };
+
+  const invalidateAfterBulk = () => {
+    queryClient.invalidateQueries({ queryKey: ["transactions"] });
+    queryClient.invalidateQueries({ queryKey: ["holdings"] });
+    queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    queryClient.invalidateQueries({ queryKey: ["spend"] });
+  };
+
+  const bulkCategoryMut = useMutation({
+    mutationFn: async (category: string) => {
+      const ids = Array.from(selected.keys());
+      await Promise.all(ids.map((id) => finosApi.updateTransactionCategory(id, category)));
+      return ids.length;
+    },
+    onSuccess: (count) => {
+      invalidateAfterBulk();
+      clearSelection();
+      toast(`Updated ${count} transaction${count === 1 ? "" : "s"}`, "success");
+    },
+    onError: (err: Error) => {
+      invalidateAfterBulk();
+      toast(err.message || "Could not update selected transactions", "error");
+    },
+  });
+
+  const bulkDeleteMut = useMutation({
+    mutationFn: async () => {
+      const ids = Array.from(selected.keys());
+      await Promise.all(ids.map((id) => finosApi.deleteTransaction(id)));
+      return ids.length;
+    },
+    onSuccess: (count) => {
+      invalidateAfterBulk();
+      clearSelection();
+      setSelectedTxn(null);
+      toast(`Deleted ${count} transaction${count === 1 ? "" : "s"}`, "success");
+    },
+    onError: (err: Error) => {
+      invalidateAfterBulk();
+      toast(err.message || "Could not delete selected transactions", "error");
+    },
+  });
+
   useEffect(() => {
     const nextTxnId = searchParams.get("txn_id") ?? "";
     const nextCategory = searchParams.get("category") ?? "";
@@ -261,9 +332,40 @@ export function TransactionsPage() {
     if (hasFilter) setPeriod("all");
   }, [searchParams.get("txn_id"), searchParams.get("category"), searchParams.get("search"), searchParams.get("account_id"), searchParams.get("needs_review"), searchParams.get("period")]);
 
+  useEffect(() => {
+    clearSelection();
+  }, [search, categoryFilter, accountFilter, needsReview, period]);
+
   const items = txnsPage?.items ?? [];
   const total = txnsPage?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / 50));
+  const allSelectedPage = allIdsSelected(items.map((t) => t.id), selectedIds);
+  const someSelectedPage = someIdsSelected(items.map((t) => t.id), selectedIds);
+  const allSelectedManual =
+    selected.size > 0 && Array.from(selected.values()).every((t) => t.source === "manual");
+
+  const togglePicked = (txn: TransactionRead) => {
+    setSelected((prev) => toggleSelection(prev, txn));
+  };
+  const toggleGroup = (group: TransactionRead[]) => {
+    setSelected((prev) => toggleGroupSelection(prev, group));
+  };
+  const toggleSelectAllPage = () => {
+    setSelected((prev) => {
+      const currentIds = new Set(prev.keys());
+      const next = new Map(prev);
+      if (allIdsSelected(items.map((t) => t.id), currentIds)) {
+        items.forEach((t) => next.delete(t.id));
+      } else {
+        items.forEach((t) => next.set(t.id, t));
+      }
+      return next;
+    });
+  };
+  const changeDensity = (next: TransactionDensity) => {
+    setDensity(next);
+    saveTransactionDensity(next);
+  };
 
   const pageInflow = items.reduce(
     (s, t) =>
@@ -276,20 +378,7 @@ export function TransactionsPage() {
   );
 
   // Group transactions by date (Sure's signature date-grouped wells)
-  const dateGroups = useMemo(() => {
-    const map = new Map<string, { date: string; net: number; txns: TransactionRead[] }>();
-    for (const t of items) {
-      const existing = map.get(t.txn_date);
-      const amt = toNumber(t.amount);
-      if (existing) {
-        existing.txns.push(t);
-        existing.net += amt;
-      } else {
-        map.set(t.txn_date, { date: t.txn_date, net: amt, txns: [t] });
-      }
-    }
-    return Array.from(map.values());
-  }, [items]);
+  const dateGroups = useMemo(() => groupTransactionsByDate(items), [items]);
 
   const accountName = (id: string) =>
     accounts.find((a) => a.id === id)?.nickname ?? "Account";
@@ -298,6 +387,22 @@ export function TransactionsPage() {
     setSelectedTxn(txn);
     setNotesDraft(txn.notes ?? "");
   };
+
+  const renderRowCheckbox = (txn: TransactionRead) => (
+    <input
+      type="checkbox"
+      checked={selectedIds.has(txn.id)}
+      onChange={() => togglePicked(txn)}
+      onClick={(e) => e.stopPropagation()}
+      aria-label={`Select ${displayMerchant(txn)}`}
+      className={cn(
+        "h-4 w-4 shrink-0 cursor-pointer rounded border-border-primary accent-[color:var(--color-text-primary)]",
+        !selectMode &&
+          !selectedIds.has(txn.id) &&
+          "opacity-100 lg:opacity-0 lg:group-hover/row:opacity-100 focus-visible:opacity-100"
+      )}
+    />
+  );
 
   useEffect(() => {
     const requestedId = searchParams.get("txn_id");
@@ -457,26 +562,75 @@ export function TransactionsPage() {
         </div>
       </div>
 
-      {/* Period chips */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 -mt-1">
-        {PERIODS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => {
-              setPeriod(p.id);
-              setPage(1);
-            }}
-            className={cn(
-              "shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
-              period === p.id
-                ? "bg-primary text-inverse border-primary"
-                : "bg-container border-border-secondary text-secondary hover:text-primary"
-            )}
-          >
-            {p.label}
-          </button>
-        ))}
+      {/* Period chips + view controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2 -mt-1">
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          {PERIODS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                setPeriod(p.id);
+                setPage(1);
+              }}
+              className={cn(
+                "shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
+                period === p.id
+                  ? "bg-primary text-inverse border-primary"
+                  : "bg-container border-border-secondary text-secondary hover:text-primary"
+              )}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pb-1">
+          {items.length > 0 && (selectMode || selected.size > 0) && (
+            <label className="inline-flex cursor-pointer select-none items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-secondary">
+              <input
+                type="checkbox"
+                checked={allSelectedPage}
+                ref={(el) => {
+                  if (el) el.indeterminate = someSelectedPage && !allSelectedPage;
+                }}
+                onChange={toggleSelectAllPage}
+                aria-label="Select all transactions on this page"
+                className="h-3.5 w-3.5 rounded border-border-primary accent-[color:var(--color-text-primary)]"
+              />
+              Select page
+            </label>
+          )}
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectMode((m) => !m)}
+              aria-pressed={selectMode}
+              className={cn(
+                "px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors",
+                selectMode
+                  ? "bg-primary text-inverse border-primary"
+                  : "bg-container border-border-secondary text-secondary hover:text-primary"
+              )}
+            >
+              {selectMode ? "Done selecting" : "Select"}
+            </button>
+          )}
+          {canCompact && (
+            <div className="inline-flex items-center gap-1.5">
+              <SegmentedTabs<TransactionDensity>
+                value={effectiveDensity}
+                onChange={changeDensity}
+                size="xs"
+                items={[
+                  { id: "comfortable", label: "Comfortable" },
+                  { id: "compact", label: "Compact" },
+                ]}
+              />
+              <Badge variant="neutral">Preview</Badge>
+            </div>
+          )}
+        </div>
       </div>
 
       <DuplicatesBanner />
@@ -494,128 +648,226 @@ export function TransactionsPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {dateGroups.map((group) => (
-            <SureWellTable
-              key={group.date}
-              header={
-                <div className="flex items-center justify-between">
-                  <span>
-                    {formatDate(group.date)} · {group.txns.length}
-                  </span>
-                  <span
-                    className={cn(
-                      "tabular-nums",
-                      group.net > 0
-                        ? "text-success"
-                        : group.net < 0
-                          ? "text-destructive"
-                          : "text-subdued"
-                    )}
-                    data-privacy
-                  >
-                    {formatCurrency(group.net, "INR", { showSign: group.net > 0 })}
-                  </span>
-                </div>
-              }
-            >
-              {group.txns.map((txn) => {
-                const amt = toNumber(txn.amount);
-                const isInflow = amt > 0;
-                const cat = effectiveCategory(txn);
-                const merchant = displayMerchant(txn);
-
-                return (
-                  <div
-                    key={txn.id}
-                    onClick={() => openDrawer(txn)}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-container-hover cursor-pointer transition-colors text-bodySm"
-                  >
-                    <BrandAvatar label={merchant} size="md" />
-
-                    {/* Merchant + meta + category */}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-primary truncate">{merchant}</span>
-                        {txn.needs_review && (
-                          <Badge variant="warning" className="text-micro py-0 px-1.5">
-                            Review
-                          </Badge>
-                        )}
-                        {txn.is_pending && (
-                          <Badge variant="neutral" className="text-micro py-0 px-1.5">
-                            Pending
-                          </Badge>
-                        )}
-                        {txn.nature && (
-                          <Badge variant="info" className="text-micro py-0 px-1.5 capitalize">
-                            {txn.nature.replace("_", " ")}
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-mini text-subdued truncate mt-0.5">
-                        <BankBadge institution={accountName(txn.account_id)} size="sm" />
-                        <span className="truncate">{accountName(txn.account_id)}</span>
-                      </div>
-                      <div
-                        className="flex items-center gap-1.5 flex-wrap mt-2"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <ConfidenceIcon
-                          userSet={!!txn.user_category}
-                          autoSet={!!txn.category && !txn.user_category}
-                        />
-                        <CategorySelect
-                          variant="pill"
-                          value={cat}
-                          options={categories}
-                          onChange={(nextCat) =>
-                            updateCatMut.mutate({ id: txn.id, category: nextCat })
-                          }
-                        />
-                        {SIGNAL_TAGS[txn.txn_type] && (
-                          <Badge variant={SIGNAL_TAGS[txn.txn_type].variant} className="text-micro py-0 px-1.5">
-                            {SIGNAL_TAGS[txn.txn_type].label}
-                          </Badge>
-                        )}
-                        {(txn.source === "sms" || txn.source === "email") && (
-                          <Badge variant="info" className="text-micro py-0 px-1.5">
-                            {txn.source === "sms" ? "SMS" : "Email"}
-                          </Badge>
-                        )}
-                        {txn.observation_count > 1 && (
-                          <Badge variant="info" className="text-micro py-0 px-1.5">
-                            {txn.observation_count} sources
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-
-                    <div
-                      className={cn(
-                        "text-right font-medium tabular-nums whitespace-nowrap shrink-0",
-                        amt === 0
-                          ? txn.fx_currency
-                            ? "text-primary"
-                            : "text-secondary"
-                          : isInflow
-                            ? "text-success"
-                            : "text-destructive"
-                      )}
-                      data-privacy
-                    >
-                      <TxnAmount
-                        amount={amt}
-                        fxCurrency={txn.fx_currency}
-                        fxAmount={txn.fx_amount}
-                        fxInrAmount={txn.fx_inr_amount}
-                        showSign={isInflow}
+          {dateGroups.map((group) => {
+            const groupIds = group.txns.map((t) => t.id);
+            const groupAll = allIdsSelected(groupIds, selectedIds);
+            const groupSome = someIdsSelected(groupIds, selectedIds);
+            return (
+              <SureWellTable
+                key={group.date}
+                header={
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={groupAll}
+                        ref={(el) => {
+                          if (el) el.indeterminate = groupSome && !groupAll;
+                        }}
+                        onChange={() => toggleGroup(group.txns)}
+                        aria-label={`Select all transactions on ${formatDate(group.date)}`}
+                        className="h-3.5 w-3.5 rounded border-border-primary accent-[color:var(--color-text-primary)]"
                       />
-                    </div>
+                      <span>
+                        {formatDate(group.date)} · {group.txns.length}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <span className="hidden sm:inline font-normal text-subdued" data-privacy>
+                        Cumulative{" "}
+                        {formatCurrency(group.runningNet, "INR", {
+                          showSign: group.runningNet > 0,
+                        })}
+                      </span>
+                      <span
+                        className={cn(
+                          "tabular-nums font-semibold",
+                          group.net > 0
+                            ? "text-success"
+                            : group.net < 0
+                              ? "text-destructive"
+                              : "text-subdued"
+                        )}
+                        data-privacy
+                      >
+                        {formatCurrency(group.net, "INR", { showSign: group.net > 0 })}
+                      </span>
+                    </span>
                   </div>
-                );
-              })}
-            </SureWellTable>
-          ))}
+                }
+              >
+                {group.txns.map((txn) => {
+                  const amt = toNumber(txn.amount);
+                  const isInflow = amt > 0;
+                  const cat = effectiveCategory(txn);
+                  const merchant = displayMerchant(txn);
+                  const amountClass = cn(
+                    "text-right font-medium tabular-nums whitespace-nowrap shrink-0",
+                    amt === 0
+                      ? txn.fx_currency
+                        ? "text-primary"
+                        : "text-secondary"
+                      : isInflow
+                        ? "text-success"
+                        : "text-destructive"
+                  );
+
+                  if (effectiveDensity === "compact") {
+                    return (
+                      <div
+                        key={txn.id}
+                        onClick={() => openDrawer(txn)}
+                        className={cn(
+                          "group/row grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-2 hover:bg-container-hover cursor-pointer transition-colors text-bodySm",
+                          selectedIds.has(txn.id) && "bg-container-inset"
+                        )}
+                      >
+                        {renderRowCheckbox(txn)}
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="hidden sm:inline-flex shrink-0">
+                            <BrandAvatar label={merchant} size="sm" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="font-medium text-primary truncate">{merchant}</span>
+                              {txn.needs_review && (
+                                <Badge variant="warning" className="text-micro py-0 px-1.5">
+                                  Review
+                                </Badge>
+                              )}
+                              {txn.is_pending && (
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full bg-subdued shrink-0"
+                                  title="Pending"
+                                />
+                              )}
+                              {txn.nature && (
+                                <Badge
+                                  variant="info"
+                                  className="text-micro py-0 px-1.5 capitalize hidden md:inline-flex"
+                                >
+                                  {txn.nature.replace("_", " ")}
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1.5 text-mini text-subdued truncate mt-0.5">
+                              <span className="truncate">{accountName(txn.account_id)}</span>
+                              <span aria-hidden="true">·</span>
+                              <span
+                                className="hidden md:inline-flex"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <CategorySelect
+                                  variant="pill"
+                                  value={cat}
+                                  options={categories}
+                                  onChange={(nextCat) =>
+                                    updateCatMut.mutate({ id: txn.id, category: nextCat })
+                                  }
+                                />
+                              </span>
+                              <span className="md:hidden truncate">{cat}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className={amountClass} data-privacy>
+                          <TxnAmount
+                            amount={amt}
+                            fxCurrency={txn.fx_currency}
+                            fxAmount={txn.fx_amount}
+                            fxInrAmount={txn.fx_inr_amount}
+                            showSign={isInflow}
+                          />
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={txn.id}
+                      onClick={() => openDrawer(txn)}
+                      className={cn(
+                        "group/row flex items-center gap-3 px-4 py-3 hover:bg-container-hover cursor-pointer transition-colors text-bodySm",
+                        selectedIds.has(txn.id) && "bg-container-inset"
+                      )}
+                    >
+                      {renderRowCheckbox(txn)}
+                      <BrandAvatar label={merchant} size="md" />
+
+                      {/* Merchant + meta + category */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-primary truncate">{merchant}</span>
+                          {txn.needs_review && (
+                            <Badge variant="warning" className="text-micro py-0 px-1.5">
+                              Review
+                            </Badge>
+                          )}
+                          {txn.is_pending && (
+                            <Badge variant="neutral" className="text-micro py-0 px-1.5">
+                              Pending
+                            </Badge>
+                          )}
+                          {txn.nature && (
+                            <Badge variant="info" className="text-micro py-0 px-1.5 capitalize">
+                              {txn.nature.replace("_", " ")}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 text-mini text-subdued truncate mt-0.5">
+                          <BankBadge institution={accountName(txn.account_id)} size="sm" />
+                          <span className="truncate">{accountName(txn.account_id)}</span>
+                        </div>
+                        <div
+                          className="flex items-center gap-1.5 flex-wrap mt-2"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <ConfidenceIcon
+                            userSet={!!txn.user_category}
+                            autoSet={!!txn.category && !txn.user_category}
+                          />
+                          <CategorySelect
+                            variant="pill"
+                            value={cat}
+                            options={categories}
+                            onChange={(nextCat) =>
+                              updateCatMut.mutate({ id: txn.id, category: nextCat })
+                            }
+                          />
+                          {SIGNAL_TAGS[txn.txn_type] && (
+                            <Badge variant={SIGNAL_TAGS[txn.txn_type].variant} className="text-micro py-0 px-1.5">
+                              {SIGNAL_TAGS[txn.txn_type].label}
+                            </Badge>
+                          )}
+                          {(txn.source === "sms" || txn.source === "email") && (
+                            <Badge variant="info" className="text-micro py-0 px-1.5">
+                              {txn.source === "sms" ? "SMS" : "Email"}
+                            </Badge>
+                          )}
+                          {txn.observation_count > 1 && (
+                            <Badge variant="info" className="text-micro py-0 px-1.5">
+                              {txn.observation_count} sources
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className={amountClass} data-privacy>
+                        <TxnAmount
+                          amount={amt}
+                          fxCurrency={txn.fx_currency}
+                          fxAmount={txn.fx_amount}
+                          fxInrAmount={txn.fx_inr_amount}
+                          showSign={isInflow}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </SureWellTable>
+            );
+          })}
         </div>
       )}
 
@@ -643,6 +895,122 @@ export function TransactionsPage() {
           </button>
         </div>
       </div>
+
+      {/* Floating bulk action bar */}
+      {selected.size > 0 && (
+        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[min(620px,calc(100vw-2rem))] rounded-xl border border-border-secondary bg-container p-2.5 shadow-border-md finos-dropdown">
+          <div className="flex items-center gap-2">
+            <span className="px-2 text-xs font-medium text-primary">
+              {selected.size} selected
+            </span>
+            <div className="ml-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setBulkEditOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-inverse hover:opacity-90"
+              >
+                <Tag className="w-3.5 h-3.5" />
+                Set category
+              </button>
+              {allSelectedManual && (
+                <button
+                  type="button"
+                  disabled={bulkDeleteMut.isPending}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Delete ${selected.size} manually added transaction${selected.size === 1 ? "" : "s"}?`
+                      )
+                    ) {
+                      bulkDeleteMut.mutate();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={clearSelection}
+                aria-label="Clear selection"
+                className="p-1.5 rounded-lg text-secondary hover:text-primary hover:bg-container-hover"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Drawer
+        open={bulkEditOpen}
+        onClose={() => setBulkEditOpen(false)}
+        title={`Edit ${selected.size} transaction${selected.size === 1 ? "" : "s"}`}
+        subtitle="Bulk edit"
+      >
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-secondary">Category</label>
+            <CategorySelect
+              variant="field"
+              allowEmpty
+              placeholder="Choose a category…"
+              value={bulkCategory}
+              options={categories}
+              onChange={setBulkCategory}
+              className="w-full"
+            />
+            <p className="text-mini text-subdued">
+              Assigning a category clears needs-review and “not my money” tags on the selected rows.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!bulkCategory || bulkCategoryMut.isPending}
+            onClick={() => bulkCategoryMut.mutate(bulkCategory)}
+            className="w-full rounded-lg bg-primary px-3 py-2 text-xs font-medium text-inverse hover:opacity-90 disabled:opacity-50"
+          >
+            {bulkCategoryMut.isPending ? "Applying…" : `Apply category to ${selected.size}`}
+          </button>
+
+          {allSelectedManual ? (
+            <div className="space-y-2 border-t border-divider pt-3">
+              <p className="text-mini text-secondary">Delete selected manual transactions</p>
+              <button
+                type="button"
+                disabled={bulkDeleteMut.isPending}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `Delete ${selected.size} manually added transaction${selected.size === 1 ? "" : "s"}?`
+                    )
+                  ) {
+                    bulkDeleteMut.mutate();
+                  }
+                }}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-destructive/30 px-3 py-2 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {bulkDeleteMut.isPending ? "Deleting…" : `Delete ${selected.size}`}
+              </button>
+            </div>
+          ) : (
+            <p className="border-t border-divider pt-3 text-mini text-subdued">
+              Delete is only available for manually added transactions.
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setBulkEditOpen(false)}
+            className="w-full rounded-lg bg-container-inset px-3 py-2 text-xs font-medium text-secondary hover:text-primary"
+          >
+            Cancel
+          </button>
+        </div>
+      </Drawer>
 
       {/* Transaction Detail Slide-over Drawer */}
       {selectedTxn && (

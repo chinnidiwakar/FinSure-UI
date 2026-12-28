@@ -4,10 +4,12 @@ import { AlertCircle, CheckCircle2, Receipt, Check } from "lucide-react";
 import { finosApi } from "@/api/client";
 import { CollapsibleCard, SureWellTable } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
+import { useDashboardWidgetChrome } from "@/components/dashboard/DashboardWidgetContext";
 import { formatCurrency, formatDate, formatMonthKey } from "@/lib/format";
 
 export function InsightsFeedWidget({ month }: { month: string }) {
   const queryClient = useQueryClient();
+  const chrome = useDashboardWidgetChrome();
 
   const { data: spend } = useQuery({
     queryKey: ["spend", "summary", month],
@@ -46,11 +48,12 @@ export function InsightsFeedWidget({ month }: { month: string }) {
     (dueBills.length > 0 ? 1 : 0) +
     (unknownAccounts.length > 0 ? 1 : 0);
 
-  if (insightsCount === 0) return null;
-
   return (
     <CollapsibleCard
       title="Insights & Pulse"
+      open={chrome.open}
+      onOpenChange={chrome.onOpenChange}
+      controls={chrome.controls}
       action={
         <Link
           to="/bills"
@@ -60,6 +63,11 @@ export function InsightsFeedWidget({ month }: { month: string }) {
         </Link>
       }
     >
+      {insightsCount === 0 ? (
+        <p className="rounded-xl border border-border-subdued bg-container-inset px-4 py-5 text-xs text-secondary">
+          All clear for {formatMonthKey(month)} — no bills due, reviews pending, or unmapped accounts.
+        </p>
+      ) : (
       <SureWellTable
         header={
           <div className="flex items-center gap-2">
@@ -151,6 +159,7 @@ export function InsightsFeedWidget({ month }: { month: string }) {
           </div>
         )}
       </SureWellTable>
+      )}
     </CollapsibleCard>
   );
 }

@@ -3,10 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import { formatHoldingType } from "@/api/adapters";
 import { CollapsibleCard, PastelAvatar, SureWellTable } from "@/components/ds/Card";
+import { useDashboardWidgetChrome } from "@/components/dashboard/DashboardWidgetContext";
 import { formatCurrency, formatPercent } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 export function InvestmentSummaryWidget() {
+  const chrome = useDashboardWidgetChrome();
   const { data: portfolio, isLoading } = useQuery({
     queryKey: ["investments", "portfolio"],
     queryFn: finosApi.portfolio,
@@ -15,7 +17,12 @@ export function InvestmentSummaryWidget() {
 
   if (isLoading) {
     return (
-      <CollapsibleCard title="Investments">
+      <CollapsibleCard
+        title="Investments"
+        open={chrome.open}
+        onOpenChange={chrome.onOpenChange}
+        controls={chrome.controls}
+      >
         <div className="h-64 rounded-xl bg-container-inset finos-skeleton" />
       </CollapsibleCard>
     );
@@ -31,6 +38,9 @@ export function InvestmentSummaryWidget() {
   return (
     <CollapsibleCard
       title="Investments"
+      open={chrome.open}
+      onOpenChange={chrome.onOpenChange}
+      controls={chrome.controls}
       action={
         <Link
           to="/portfolio"

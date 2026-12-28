@@ -2,10 +2,12 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import { BrandAvatar, CollapsibleCard, SureWellTable } from "@/components/ds/Card";
+import { useDashboardWidgetChrome } from "@/components/dashboard/DashboardWidgetContext";
 import { formatCurrency, formatMonthKey, formatPercent, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 export function TopMerchantsWidget({ month }: { month: string }) {
+  const chrome = useDashboardWidgetChrome();
   const { data: summary } = useQuery({
     queryKey: ["spend", "summary", month],
     queryFn: () => finosApi.spendSummary(month),
@@ -26,6 +28,9 @@ export function TopMerchantsWidget({ month }: { month: string }) {
   return (
     <CollapsibleCard
       title="Spending & Top Merchants"
+      open={chrome.open}
+      onOpenChange={chrome.onOpenChange}
+      controls={chrome.controls}
       action={
         <Link
           to="/reports"

@@ -44,37 +44,54 @@ export function Card({
 export function CollapsibleCard({
   title,
   action,
+  controls,
   defaultOpen = true,
+  open: controlledOpen,
+  onOpenChange,
   spotlight = false,
   children,
   className,
 }: {
   title: string;
   action?: React.ReactNode;
+  controls?: React.ReactNode;
   defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   spotlight?: boolean;
   children: React.ReactNode;
   className?: string;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
   return (
-    <Card spotlight={spotlight} className={cn("p-5 sm:p-6", className)}>
-      <div className="flex items-center justify-between gap-3">
+    <Card spotlight={spotlight} className={cn("group p-5 sm:p-6", className)}>
+      <div
+        className="relative flex items-center justify-between gap-3"
+        style={{ zIndex: 30 }}
+      >
         <button
           type="button"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-secondary transition-colors finos-press"
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-secondary transition-colors finos-press text-left"
         >
           <ChevronRight
             className={cn(
-              "w-4 h-4 text-subdued transition-transform duration-200",
+              "w-4 h-4 text-subdued transition-transform duration-200 shrink-0",
               open && "rotate-90"
             )}
           />
           <span>{title}</span>
         </button>
-        {action}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {action}
+          {controls}
+        </div>
       </div>
       <div className="finos-collapse" data-open={open ? "true" : "false"}>
         <div>

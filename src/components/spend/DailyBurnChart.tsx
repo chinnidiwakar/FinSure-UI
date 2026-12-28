@@ -1,13 +1,23 @@
+import { useEffect, useState } from "react";
 import {
   Area,
   AreaChart,
+  ReferenceArea,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
 import type { DailySpend } from "@/api/types";
-import { toNumber } from "@/lib/format";
+import { ChartDataTable } from "@/components/charts/ChartDataTable";
+import { ChartRangeBrush } from "@/components/charts/ChartRangeBrush";
+import {
+  chartTooltipItemStyle,
+  chartTooltipLabelStyle,
+  chartTooltipStyle,
+} from "@/components/charts/ChartTooltip";
+import { normalizeRange, type IndexRange } from "@/lib/chartUtils";
+import { formatCurrency, toNumber } from "@/lib/format";
 
 function fmtAxis(v: number) {
   if (v >= 100000) return `₹${(v / 100000).toFixed(1)}L`;
@@ -56,13 +66,36 @@ export function DailyBurnChart({
   const [y, m] = month.split("-").map(Number);
   const totalDays = new Date(y, m, 0).getDate();
   const data = buildSeries(toCumulative(daily), toCumulative(prevDaily), totalDays);
+  const [range, setRange] = useState<IndexRange | null>(null);
+
+  useEffect(() => {
+    setRange(null);
+  }, [month]);
+
+  const normalizedRange = normalizeRange(range, data.length);
 
   if (daily.length === 0) return null;
 
+  const rangeSummary = (() => {
+    if (!normalizedRange) return null;
+    const startPoint = data[normalizedRange.start];
+    const endPoint = data[normalizedRange.end];
+    if (!startPoint || !endPoint) return null;
+    const before = normalizedRange.start > 0 ? data[normalizedRange.start - 1] : null;
+    const currentDelta =
+      endPoint.current != null ? endPoint.current - (before?.current ?? 0) : null;
+    const prevDelta = endPoint.prev != null ? endPoint.prev - (before?.prev ?? 0) : null;
+    return { startDay: startPoint.day, endDay: endPoint.day, currentDelta, prevDelta };
+  })();
+
   return (
-    <div className="w-full">
+    <div className="w-full space-y-2">
       <ResponsiveContainer width="100%" height={150}>
-        <AreaChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+        <AreaChart
+          data={data}
+          margin={{ top: 4, right: 4, left: 0, bottom: 0 }}
+          accessibilityLayer
+        >
           <defs>
             <linearGradient id="burnGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="var(--color-success)" stopOpacity={0.22} />
@@ -94,14 +127,18 @@ export function DailyBurnChart({
             ]}
             labelFormatter={(d) => `Day ${d}`}
             cursor={{ stroke: "var(--color-divider)", strokeWidth: 1 }}
-            contentStyle={{
-              backgroundColor: "var(--color-container)",
-              border: "1px solid var(--color-border-subdued)",
-              borderRadius: 10,
-              fontSize: 12,
-              color: "var(--color-text-primary)",
-            }}
+            contentStyle={chartTooltipStyle}
+            labelStyle={chartTooltipLabelStyle}
+            itemStyle={chartTooltipItemStyle}
           />
+          {normalizedRange && data[normalizedRange.start] && data[normalizedRange.end] && (
+            <ReferenceArea
+              x1={data[normalizedRange.start].day}
+              x2={data[normalizedRange.end].day}
+              fill="var(--color-text-primary)"
+              fillOpacity={0.06}
+            />
+          )}
           <Area
             type="monotone"
             dataKey="prev"
@@ -123,6 +160,52 @@ export function DailyBurnChart({
           />
         </AreaChart>
       </ResponsiveContainer>
+
+      {rangeSummary && (
+        <p className="text-mini text-secondary">
+          Day {rangeSummary.startDay}–{rangeSummary.endDay}: this month{" "}
+          <span className="font-medium text-primary" data-privacy>
+            {rangeSummary.currentDelta != null
+              ? formatCurrency(rangeSummary.currentDelta)
+              : "—"}
+          </span>{" "}
+          · last month{" "}
+          <span className="font-medium text-primary" data-privacy>
+            {rangeSummary.prevDelta != null ? formatCurrency(rangeSummary.prevDelta) : "—"}
+          </span>
+        </p>
+      )}
+
+      <ChartRangeBrush
+        length={data.length}
+        range={normalizedRange}
+        onChange={setRange}
+        labels={(idx) => `Day ${data[idx]?.day ?? idx + 1}`}
+        ariaLabel="Select spending day range"
+      />
+
+      <ChartDataTable
+        rows={data}
+        columns={[
+          { key: "day", label: "Day", render: (row) => `Day ${row.day}` },
+          {
+            key: "current",
+            label: "This month",
+            align: "right",
+            render: (row) => (
+              <span data-privacy>{row.current == null ? "—" : formatCurrency(row.current)}</span>
+            ),
+          },
+          {
+            key: "prev",
+            label: "Last month",
+            align: "right",
+            render: (row) => (
+              <span data-privacy>{row.prev == null ? "—" : formatCurrency(row.prev)}</span>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

@@ -13,7 +13,14 @@ import { Badge } from "@/components/ds/Badge";
 import { Input, Label, Select, Switch } from "@/components/ds/Field";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Modal } from "@/components/ds/Modal";
+import { SettingRow } from "@/components/ds/SettingRow";
 import { useToast } from "@/components/ds/Toast";
+import {
+  PREVIEW_FEATURES,
+  setPreviewFeature,
+  usePreviewFeatures,
+} from "@/lib/previewFeatures";
+import { APP_RELEASE } from "@/lib/releaseNotes";
 import { TokenCard } from "./settings/TokenCard";
 import { SmsSendersCard } from "./settings/SmsSendersCard";
 import { StatementUnlockCard } from "./settings/StatementUnlockCard";
@@ -130,36 +137,66 @@ function GeneralTab({
         </InsetWell>
       </Card>
 
-      <Card className="p-5 space-y-4">
-        <h2 className="text-sm font-medium">Appearance &amp; Privacy</h2>
+      <Card className="p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-medium">Appearance &amp; Privacy</h2>
+          <span className="text-micro text-subdued">Saves automatically</span>
+        </div>
         <InsetWell className="space-y-0.5">
-          <InsetCard className="px-3.5 py-2.5 flex items-center justify-between text-xs">
-            <div>
-              <div className="font-medium">Theme</div>
-              <div className="text-mini text-subdued">Currently {theme} mode</div>
-            </div>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="px-3 py-1.5 rounded-lg bg-container border border-border-subdued hover:bg-container-hover font-medium transition-colors"
-            >
-              Switch to {theme === "dark" ? "light" : "dark"}
-            </button>
-          </InsetCard>
-          <InsetCard className="px-3.5 py-2.5 flex items-center justify-between text-xs">
-            <div>
-              <div className="font-medium">Privacy Mode</div>
-              <div className="text-mini text-subdued">Blur monetary balances</div>
-            </div>
-            <Switch checked={privacyMode} onChange={togglePrivacyMode} label="Privacy mode" />
-          </InsetCard>
-          <InsetCard className="px-3.5 py-2.5 flex items-center justify-between text-xs">
-            <div>
-              <div className="font-medium">Cursor Spotlight</div>
-              <div className="text-mini text-subdued">Subtle glow following mouse on hero cards</div>
-            </div>
-            <Switch checked={spotlightOn} onChange={toggleSpotlight} label="Cursor spotlight" />
-          </InsetCard>
+          <SettingRow
+            id="setting-theme"
+            title="Theme"
+            hint={`Currently ${theme} mode`}
+            control={
+              <SegmentedTabs<"light" | "dark">
+                value={theme}
+                size="xs"
+                onChange={(next) => {
+                  if (next !== theme) toggleTheme();
+                }}
+                items={[
+                  { id: "light", label: "Light" },
+                  { id: "dark", label: "Dark" },
+                ]}
+              />
+            }
+          />
+          <SettingRow
+            id="setting-privacy"
+            title="Privacy Mode"
+            hint="Blur monetary balances"
+            control={<Switch checked={privacyMode} onChange={togglePrivacyMode} label="Privacy mode" />}
+          />
+          <SettingRow
+            id="setting-spotlight"
+            title="Cursor Spotlight"
+            hint="Subtle glow following mouse on hero cards"
+            control={<Switch checked={spotlightOn} onChange={toggleSpotlight} label="Cursor spotlight" />}
+          />
+        </InsetWell>
+      </Card>
+
+      <PreviewFeaturesCard />
+
+      <Card className="p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-medium">About &amp; Updates</h2>
+          <Badge variant="neutral">v{APP_RELEASE.version}</Badge>
+        </div>
+        <InsetWell className="space-y-0.5">
+          <SettingRow
+            title="What's new"
+            hint="Release highlights for this version"
+            control={
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("finsure:open-whats-new"))}
+                className="px-3 py-1.5 rounded-lg bg-container border border-border-subdued hover:bg-container-hover font-medium transition-colors"
+              >
+                View what&apos;s new
+              </button>
+            }
+          />
         </InsetWell>
       </Card>
 
@@ -171,6 +208,38 @@ function GeneralTab({
       <InviteCodesCard />
       <BackupCard />
     </div>
+  );
+}
+
+function PreviewFeaturesCard() {
+  const preview = usePreviewFeatures();
+  return (
+    <Card className="p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-medium">Preview features</h2>
+          <Badge variant="neutral">Preview</Badge>
+        </div>
+        <span className="text-micro text-subdued">Saves automatically</span>
+      </div>
+      <InsetWell className="space-y-0.5">
+        {PREVIEW_FEATURES.map((feature) => (
+          <SettingRow
+            key={feature.key}
+            id={`setting-${feature.key}`}
+            title={feature.label}
+            hint={feature.description}
+            control={
+              <Switch
+                checked={preview[feature.key]}
+                onChange={(enabled) => setPreviewFeature(feature.key, enabled)}
+                label={feature.label}
+              />
+            }
+          />
+        ))}
+      </InsetWell>
+    </Card>
   );
 }
 

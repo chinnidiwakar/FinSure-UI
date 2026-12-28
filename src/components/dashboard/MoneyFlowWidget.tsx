@@ -13,6 +13,14 @@ import type { MonthlySpendPoint } from "@/api/types";
 import { normalizeMonthlySpend } from "@/api/adapters";
 import { useApp, type PeriodOption } from "@/context/AppContext";
 import { CollapsibleCard, SureWellTable } from "@/components/ds/Card";
+import { ChartDataTable } from "@/components/charts/ChartDataTable";
+import {
+  chartTooltipItemStyle,
+  chartTooltipLabelStyle,
+  chartTooltipStyle,
+} from "@/components/charts/ChartTooltip";
+import { useDashboardWidgetChrome } from "@/components/dashboard/DashboardWidgetContext";
+import { chartHeightClass } from "@/lib/dashboardLayout";
 import { formatCurrency, formatDate, formatMonthKey } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -33,6 +41,7 @@ export function MoneyFlowWidget({
   selectedMonth: string;
 }) {
   const { period } = useApp();
+  const chrome = useDashboardWidgetChrome();
 
   const chartData = useMemo(() => {
     return normalizeMonthlySpend(monthlySpend, PERIOD_MONTHS[period]).map((m) => ({
@@ -48,16 +57,21 @@ export function MoneyFlowWidget({
   const net = income - expenses;
 
   return (
-    <CollapsibleCard title="Money In / Out">
+    <CollapsibleCard
+      title="Money In / Out"
+      open={chrome.open}
+      onOpenChange={chrome.onOpenChange}
+      controls={chrome.controls}
+    >
       <div className="space-y-5">
-        <div className="h-44 w-full">
+        <div className={cn("w-full", chartHeightClass("money_flow", chrome.height))}>
           {chartData.length === 0 ? (
             <div className="h-full flex items-center justify-center text-xs text-secondary bg-container-inset rounded-xl">
               No monthly cashflow data yet
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} barGap={6}>
+              <BarChart data={chartData} barGap={6} accessibilityLayer>
                 <XAxis
                   dataKey="label"
                   tick={{ fontSize: 11, fill: "var(--color-text-subdued)" }}
@@ -67,13 +81,9 @@ export function MoneyFlowWidget({
                 <YAxis hide />
                 <Tooltip
                   cursor={{ fill: "var(--color-surface-hover)", opacity: 0.4 }}
-                  contentStyle={{
-                    backgroundColor: "var(--color-container)",
-                    border: "1px solid var(--color-border-secondary)",
-                    borderRadius: "10px",
-                    boxShadow: "var(--shadow-border-md)",
-                    fontSize: "12px",
-                  }}
+                  contentStyle={chartTooltipStyle}
+                  labelStyle={chartTooltipLabelStyle}
+                  itemStyle={chartTooltipItemStyle}
                   formatter={(val: number, name: string) => [
                     formatCurrency(val),
                     name === "income" ? "Income" : "Expenses",
@@ -85,6 +95,33 @@ export function MoneyFlowWidget({
             </ResponsiveContainer>
           )}
         </div>
+
+        <ChartDataTable
+          rows={chartData}
+          columns={[
+            { key: "month", label: "Month", render: (row) => formatMonthKey(row.month) },
+            {
+              key: "income",
+              label: "Income",
+              align: "right",
+              render: (row) => <span data-privacy>{formatCurrency(row.income)}</span>,
+            },
+            {
+              key: "expenses",
+              label: "Expenses",
+              align: "right",
+              render: (row) => <span data-privacy>{formatCurrency(row.expenses)}</span>,
+            },
+            {
+              key: "net",
+              label: "Net",
+              align: "right",
+              render: (row) => (
+                <span data-privacy>{formatCurrency(row.income - row.expenses, "INR", { showSign: true })}</span>
+              ),
+            },
+          ]}
+        />
 
         <div className="space-y-2.5">
           <div className="flex items-center justify-between px-1">
