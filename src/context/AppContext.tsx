@@ -9,7 +9,7 @@ export type PeriodOption = "1M" | "3M" | "6M" | "YTD" | "1Y" | "ALL";
 interface AppContextValue {
   user: PersonInfo | null;
   isLoadingAuth: boolean;
-  refetchAuth: () => Promise<void>;
+  refetchAuth: () => Promise<PersonInfo | null>;
   logout: () => Promise<void>;
   theme: "light" | "dark";
   toggleTheme: () => void;
@@ -72,7 +72,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
 
   const refetchAuth = async () => {
-    await refetch();
+    const result = await refetch();
+    return result.data ?? null;
   };
 
   const logout = async () => {

@@ -16,7 +16,16 @@ npm install
 npm run dev
 ```
 
-For local dev proxying via Vite, you can optionally set `VITE_FINOS_TARGET` in a local `.env` file (see `.env.example`).
+To connect the local Vite dev server to a FinOS backend, point Vite's proxy at it (same-origin cookies, no CORS setup) and leave the Login screen **Server** field blank:
+
+```bash
+# .env.local (gitignored) or shell env
+VITE_FINOS_TARGET=https://your-finos-server.example.com
+# or FINOS_API_URL=https://your-finos-server.example.com
+npm run dev
+```
+
+Using the Login screen's Server field for a **different origin** only works when that FinOS deployment allows the UI origin via `CORS_ORIGINS` and can store a cross-site session cookie; the Vite proxy avoids both issues for local dev.
 
 ## Verification & Build
 

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ShieldCheck, Loader2, Server, Eye, EyeOff } from "lucide-react";
-import { finosApi, ApiError, getServerUrl, setServerUrl, normalizeServerUrl } from "@/api/client";
+import { finosApi, getServerUrl, setServerUrl, normalizeServerUrl } from "@/api/client";
 import { useApp } from "@/context/AppContext";
 import { BrandMark } from "@/components/ds/BrandMark";
+import { SESSION_NOT_SAVED_MESSAGE, loginErrorMessage } from "@/lib/loginErrors";
 
 export function LoginPage() {
   const { refetchAuth } = useApp();
@@ -36,11 +37,15 @@ export function LoginPage() {
       setLoading(true);
       try {
         await finosApi.verifyMfaLogin(mfaChallenge, mfaCode.trim());
-        await refetchAuth();
+        const me = await refetchAuth();
+        if (!me) {
+          setError(SESSION_NOT_SAVED_MESSAGE);
+          return;
+        }
         const from = new URLSearchParams(location.search).get("from");
         navigate(from && from.startsWith("/") && !from.startsWith("//") ? from : "/");
       } catch (err) {
-        setError(err instanceof ApiError ? err.detail : "Invalid verification code");
+        setError(loginErrorMessage(err, "login"));
       } finally {
         setLoading(false);
       }
@@ -71,30 +76,20 @@ export function LoginPage() {
           return;
         }
       }
-      await refetchAuth();
+      const me = await refetchAuth();
+      if (!me) {
+        setError(SESSION_NOT_SAVED_MESSAGE);
+        return;
+      }
       const from = new URLSearchParams(location.search).get("from");
       navigate(from && from.startsWith("/") && !from.startsWith("//") ? from : "/");
     } catch (err) {
       setServerUrl(previousUrl);
-      // Don't echo backend detail verbatim on the login form: it can reveal
-      // whether an email exists or why a password failed. Signup errors stay
-      // specific (invite code, password rules) since they aid the user there.
-      const apiDetail = err instanceof ApiError ? err.detail : null;
-      if (mode === "login") {
-        const rateLimited = err instanceof ApiError && err.status === 429;
-        const disabled =
-          err instanceof ApiError &&
-          (err.status === 403 || /disabled/i.test(apiDetail ?? ""));
-        setError(
-          disabled
-            ? (apiDetail ?? "This account has been disabled.")
-            : rateLimited
-              ? (apiDetail ?? "Too many attempts")
-              : "Incorrect email or password"
-        );
-      } else {
-        setError(apiDetail ?? "Unable to create account");
-      }
+      // Don't echo backend detail verbatim on the login form for credential
+      // failures: it can reveal whether an email exists. Signup errors stay
+      // specific (invite code, password rules), and network/URL errors explain
+      // the real cause instead of claiming the password was wrong.
+      setError(loginErrorMessage(err, mode));
     } finally {
       setLoading(false);
     }
@@ -254,7 +249,10 @@ export function LoginPage() {
                   className="w-full rounded-md border border-border-secondary bg-container px-2.5 py-1.5 text-xs text-primary placeholder:text-subdued focus:outline-none focus:ring-2 focus:ring-[color:var(--color-focus-halo)]"
                 />
                 <p className="text-[11px] text-subdued">
-                  Leave blank to use the built-in proxy, or point to any FinOS server.
+                  Leave blank to use the same-origin proxy (/api/v1). For local Vite dev
+                  against another FinOS server, set <code>VITE_FINOS_TARGET</code> (or{" "}
+                  <code>FINOS_API_URL</code>) and leave this blank so session cookies stay
+                  same-origin.
                 </p>
               </div>
             )}
