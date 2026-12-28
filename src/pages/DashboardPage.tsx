@@ -52,6 +52,15 @@ const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: "recent_txns", label: "Recent Activity", fullWidth: true, visible: true },
 ];
 
+export function DashboardLoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div role="alert" className="rounded-2xl border border-border-subdued bg-container p-8 text-center">
+      <p className="text-sm text-secondary">Dashboard data could not be loaded. Check your connection and try again.</p>
+      <Button className="mt-4" onClick={onRetry} aria-label="Try again">Try again</Button>
+    </div>
+  );
+}
+
 export function DashboardPage() {
   const { user, period, setPeriod, selectedMonth, setSelectedMonth } = useApp();
   const [customize, setCustomize] = useState(false);
@@ -84,7 +93,7 @@ export function DashboardPage() {
     saveWidgets(copy);
   };
 
-  const { data: summary, isLoading } = useQuery({
+  const { data: summary, isLoading, isError, refetch } = useQuery({
     queryKey: ["dashboard", "summary"],
     queryFn: finosApi.dashboardSummary,
     staleTime: 30_000,
@@ -234,6 +243,8 @@ export function DashboardPage() {
             <div key={i} className="h-72 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
           ))}
         </div>
+      ) : isError ? (
+        <DashboardLoadError onRetry={() => void refetch()} />
       ) : (
         <div className="space-y-6">
           {widgets

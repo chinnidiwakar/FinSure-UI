@@ -203,7 +203,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setAccountSidebarOpen((o) => !o);
                 }
               }}
-              className="p-1.5 rounded-lg text-secondary hover:text-primary hover:bg-surface-hover transition-colors"
+              className="min-h-11 min-w-11 p-1.5 rounded-lg text-secondary hover:text-primary hover:bg-surface-hover transition-colors"
               title="Toggle accounts sidebar"
             >
               <PanelLeft className="w-4 h-4" />
@@ -228,7 +228,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={togglePrivacyMode}
               title={privacyMode ? "Show balances" : "Hide balances (Privacy mode)"}
               className={cn(
-                "p-2 rounded-lg text-secondary hover:text-primary hover:bg-surface-hover transition-colors",
+                "min-h-11 min-w-11 p-2 rounded-lg text-secondary hover:text-primary hover:bg-surface-hover transition-colors",
                 privacyMode && "bg-surface-inset text-primary"
               )}
             >
@@ -238,7 +238,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={toggleTheme}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="p-2 rounded-lg text-secondary hover:text-primary hover:bg-surface-hover transition-colors"
+              className="min-h-11 min-w-11 p-2 rounded-lg text-secondary hover:text-primary hover:bg-surface-hover transition-colors"
             >
               {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -247,7 +247,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={handleLogout}
               title={user?.name ? `Sign out (${user.name})` : "Sign out"}
               aria-label="Sign out"
-              className="p-2 rounded-lg text-secondary hover:text-destructive hover:bg-surface-hover transition-colors ml-0.5"
+              className="min-h-11 min-w-11 p-2 rounded-lg text-secondary hover:text-destructive hover:bg-surface-hover transition-colors ml-0.5"
             >
               <LogOut className="w-4 h-4" />
             </button>
