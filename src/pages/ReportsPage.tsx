@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, Clock, HelpCircle, Pencil, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -15,6 +15,7 @@ import { MonthStepper } from "@/components/ds/MonthStepper";
 import { NetWorthPanel } from "./reports/NetWorthPanel";
 import { RetirementCard } from "@/components/planning/RetirementCard";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
+import { resolveReportTab, type ReportTab } from "@/lib/urlTabs";
 import { cn } from "@/lib/cn";
 
 function fmtLocalDate(d: Date): string {
@@ -77,43 +78,14 @@ function QualityBadge({ quality }: { quality: DataQuality }) {
 export function ReportsPage() {
   const { selectedMonth, setSelectedMonth } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get("tab");
-  const [tab, setTab] = useState<"cashflow" | "networth" | "retirement" | "reconciliation" | "counterparties">(
-    initialTab === "networth"
-      ? "networth"
-      : initialTab === "retirement"
-        ? "retirement"
-        : initialTab === "reconciliation"
-          ? "reconciliation"
-          : initialTab === "counterparties"
-            ? "counterparties"
-            : "cashflow"
-  );
+  const tab = resolveReportTab(searchParams.get("tab"));
   const [range, setRange] = useState(defaultRange);
 
-  const changeTab = (next: "cashflow" | "networth" | "retirement" | "reconciliation" | "counterparties") => {
-    setTab(next);
+  const changeTab = (next: ReportTab) => {
     const params = new URLSearchParams(searchParams);
     params.set("tab", next);
     setSearchParams(params, { replace: true });
   };
-
-  // Keep the tab in sync with the URL so external links (e.g. the
-  // /net-worth → /reports?tab=networth redirect) switch tabs even when the
-  // page is already mounted.
-  useEffect(() => {
-    const urlTab = searchParams.get("tab");
-    if (
-      (urlTab === "networth" ||
-        urlTab === "retirement" ||
-        urlTab === "reconciliation" ||
-        urlTab === "cashflow" ||
-        urlTab === "counterparties") &&
-      urlTab !== tab
-    ) {
-      setTab(urlTab);
-    }
-  }, [searchParams]);
 
   const { data: cashflow } = useQuery({
     queryKey: ["spend", "cashflow", selectedMonth],

@@ -10,7 +10,7 @@ import {
 } from "recharts";
 import { finosApi } from "@/api/client";
 import { filterByPeriod, normalizeNetWorthSeries } from "@/api/adapters";
-import { useApp } from "@/context/AppContext";
+import { useApp, useMoney } from "@/context/AppContext";
 import { CollapsibleCard } from "@/components/ds/Card";
 import { AnimatedNumber } from "@/components/ds/AnimatedNumber";
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
@@ -23,7 +23,7 @@ import {
 import { useDashboardWidgetChrome } from "@/components/dashboard/DashboardWidgetContext";
 import { chartHeightClass } from "@/lib/dashboardLayout";
 import { normalizeRange, sliceByRange, type IndexRange } from "@/lib/chartUtils";
-import { formatCurrency, formatDate, formatPercent, toNumber } from "@/lib/format";
+import { formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 export function NetWorthWidget({
@@ -34,6 +34,7 @@ export function NetWorthWidget({
   asOf: string | null;
 }) {
   const { period } = useApp();
+  const { money, percent } = useMoney();
   const chrome = useDashboardWidgetChrome();
   const [range, setRange] = useState<IndexRange | null>(null);
 
@@ -87,9 +88,8 @@ export function NetWorthWidget({
         <div>
           <AnimatedNumber
             value={headlineValue}
-            format={(n) => formatCurrency(n)}
+            format={(n) => money(n)}
             className="money block text-display leading-tight font-semibold tracking-tight"
-            data-privacy
           />
           {visibleSeries.length > 1 && (
             <div className="mt-1 flex items-center gap-1.5 text-xs">
@@ -98,11 +98,10 @@ export function NetWorthWidget({
                   "font-medium tabular-nums",
                   isPositive ? "text-success" : "text-destructive"
                 )}
-                data-privacy
               >
-                {formatCurrency(delta, "INR", { showSign: true })} (
+                {money(delta, "INR", { showSign: true })} (
                 {isPositive ? "▲" : "▼"}
-                {formatPercent(Math.abs(deltaPct), false)})
+                {percent(Math.abs(deltaPct), false)})
               </span>
               <span className="text-secondary">
                 for {normalizedRange ? "selected range" : `${period} period`}
@@ -145,7 +144,7 @@ export function NetWorthWidget({
                   labelStyle={chartTooltipLabelStyle}
                   itemStyle={chartTooltipItemStyle}
                   labelFormatter={(l) => formatDate(String(l))}
-                  formatter={(val: number) => [formatCurrency(val), "Net Worth"]}
+                  formatter={(val: number) => [money(val), "Net Worth"]}
                 />
                 <Area
                   type="monotone"
@@ -178,7 +177,7 @@ export function NetWorthWidget({
               key: "netWorth",
               label: "Net worth",
               align: "right",
-              render: (row) => <span data-privacy>{formatCurrency(row.netWorth)}</span>,
+              render: (row) => <span>{money(row.netWorth)}</span>,
             },
           ]}
         />

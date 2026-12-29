@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { RefreshCw, Upload, Plus } from "lucide-react";
@@ -11,6 +11,7 @@ import { EmptyState, ScrollHint } from "@/components/ds/EmptyState";
 import { AddHoldingButton, EditHoldingButton, DeleteHoldingButton } from "@/components/holdings/HoldingActions";
 import { buildGoldLedger } from "@/components/holdings/goldLedger";
 import { formatCurrency, formatDate, formatPercent, toNumber } from "@/lib/format";
+import { resolvePortfolioSection, type PortfolioSection } from "@/lib/urlTabs";
 import { cn } from "@/lib/cn";
 
 const ASSET_CLASS_LABEL: Record<string, string> = {
@@ -34,23 +35,10 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 export function PortfolioPage() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialSection = searchParams.get("tab");
-  const [section, setSection] = useState<"all" | "ppf" | "nps" | "gold">(
-    initialSection === "ppf" || initialSection === "nps" || initialSection === "gold"
-      ? initialSection
-      : "all"
-  );
+  const section = resolvePortfolioSection(searchParams.get("tab"));
   const [typeFilter, setTypeFilter] = useState<string>("all");
 
-  useEffect(() => {
-    const urlTab = searchParams.get("tab");
-    if ((urlTab === "ppf" || urlTab === "nps" || urlTab === "gold" || urlTab === "all") && urlTab !== section) {
-      setSection(urlTab);
-    }
-  }, [searchParams]);
-
-  const changeSection = (next: "all" | "ppf" | "nps" | "gold") => {
-    setSection(next);
+  const changeSection = (next: PortfolioSection) => {
     setStatusMsg(null);
     setErrorMsg(null);
     const params = new URLSearchParams(searchParams);
@@ -281,12 +269,12 @@ export function PortfolioPage() {
       />
 
       {statusMsg && (
-        <Card className="p-3.5 text-xs text-success bg-success/5 border border-success/20">
+        <Card className="p-3.5 text-xs text-success bg-success/5 border border-success/20" data-privacy>
           {statusMsg}
         </Card>
       )}
       {errorMsg && (
-        <Card className="p-3.5 text-xs text-destructive bg-destructive/5 border border-destructive/20">
+        <Card className="p-3.5 text-xs text-destructive bg-destructive/5 border border-destructive/20" data-privacy>
           {errorMsg}
         </Card>
       )}

@@ -18,12 +18,14 @@ import { Badge } from "@/components/ds/Badge";
 import { Input, Label } from "@/components/ds/Field";
 import { useToast } from "@/components/ds/Toast";
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
-import { formatCurrency, toNumber } from "@/lib/format";
+import { useMoney } from "@/context/AppContext";
+import { toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 export function RetirementCard() {
   const { toast } = useToast();
   const qc = useQueryClient();
+  const { money } = useMoney();
 
   const { data } = useQuery({
     queryKey: ["retirement", "plan"],
@@ -111,8 +113,8 @@ export function RetirementCard() {
           <InsetWell className="grid grid-cols-2 lg:grid-cols-4 gap-1">
             <InsetCard className="p-3.5">
               <div className="text-mini text-secondary">FIRE Target</div>
-              <div className="mt-1 text-base font-semibold tabular-nums" data-privacy>
-                {formatCurrency(data.fire_number, "INR", { compact: true })}
+              <div className="mt-1 text-base font-semibold tabular-nums">
+                {money(data.fire_number, "INR", { compact: true })}
               </div>
               <div className="text-micro text-subdued">at age {form.retirement_age}</div>
             </InsetCard>
@@ -123,9 +125,8 @@ export function RetirementCard() {
                   "mt-1 text-base font-semibold tabular-nums",
                   onTrack ? "text-success" : "text-warning"
                 )}
-                data-privacy
               >
-                {formatCurrency(data.projected_corpus_at_retirement, "INR", { compact: true })}
+                {money(data.projected_corpus_at_retirement, "INR", { compact: true })}
               </div>
               <div className="text-micro text-subdued">{data.years_to_retirement} yrs away</div>
             </InsetCard>
@@ -136,9 +137,8 @@ export function RetirementCard() {
                   "mt-1 text-base font-semibold tabular-nums",
                   onTrack ? "text-success" : "text-destructive"
                 )}
-                data-privacy
               >
-                {formatCurrency(Math.abs(toNumber(data.surplus_or_shortfall)), "INR", { compact: true })}
+                {money(Math.abs(toNumber(data.surplus_or_shortfall)), "INR", { compact: true })}
               </div>
               <div className="text-micro text-subdued">vs FIRE target</div>
             </InsetCard>
@@ -148,7 +148,7 @@ export function RetirementCard() {
                 {data.years_corpus_lasts} yrs
               </div>
               <div className="text-micro text-subdued">
-                ~{formatCurrency(data.monthly_expense_at_retirement, "INR", { compact: true })}/mo nominal
+                ~{money(data.monthly_expense_at_retirement, "INR", { compact: true })}/mo nominal
               </div>
             </InsetCard>
           </InsetWell>
@@ -175,7 +175,7 @@ export function RetirementCard() {
                 tickLine={false}
               />
               <YAxis
-                tickFormatter={(v) => formatCurrency(v, "INR", { compact: true })}
+                tickFormatter={(v) => money(v, "INR", { compact: true })}
                 tick={{ fontSize: 11, fill: "var(--color-text-subdued)" }}
                 axisLine={false}
                 tickLine={false}
@@ -191,7 +191,7 @@ export function RetirementCard() {
                   color: "var(--color-text-primary)",
                 }}
                 formatter={(value: number, name: string) => [
-                  formatCurrency(value, "INR", { compact: true }),
+                  money(value, "INR", { compact: true }),
                   name === "corpus" ? "Projected corpus" : "FIRE target",
                 ]}
                 labelFormatter={(age) => `Age ${age}`}
@@ -230,7 +230,7 @@ export function RetirementCard() {
               label: "Projected corpus",
               align: "right",
               render: (row) => (
-                <span data-privacy>{formatCurrency(row.corpus, "INR", { compact: true })}</span>
+                <span>{money(row.corpus, "INR", { compact: true })}</span>
               ),
             },
             {
@@ -238,7 +238,7 @@ export function RetirementCard() {
               label: "FIRE target",
               align: "right",
               render: (row) => (
-                <span data-privacy>{formatCurrency(row.target, "INR", { compact: true })}</span>
+                <span>{money(row.target, "INR", { compact: true })}</span>
               ),
             },
           ]}

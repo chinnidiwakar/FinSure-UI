@@ -22,6 +22,7 @@ import { Input, Label, Select } from "@/components/ds/Field";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { useToast } from "@/components/ds/Toast";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
+import { resolveBillsTab, type BillsTab } from "@/lib/urlTabs";
 import { cn } from "@/lib/cn";
 
 const PAID_VIA_LABEL: Record<string, string> = {
@@ -167,7 +168,7 @@ function BillRow({
             {formatCurrency(bill.amount_due)}
           </div>
           {bill.min_due && (
-            <div className="text-micro text-secondary">
+            <div className="text-micro text-secondary" data-privacy>
               min {formatCurrency(bill.min_due)}
             </div>
           )}
@@ -244,20 +245,10 @@ export function BillsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [tab, setTab] = useState<"bills" | "recurring">(
-    searchParams.get("tab") === "recurring" ? "recurring" : "bills"
-  );
+  const tab = resolveBillsTab(searchParams.get("tab"));
   const [showNew, setShowNew] = useState(false);
 
-  // Keep the tab in sync with the URL so `/bills?tab=recurring` (and the
-  // /recurring redirect) select the recurring tab even when already mounted.
-  useEffect(() => {
-    const urlTab = searchParams.get("tab");
-    if ((urlTab === "recurring" || urlTab === "bills") && urlTab !== tab) setTab(urlTab);
-  }, [searchParams]);
-
-  const changeTab = (next: "bills" | "recurring") => {
-    setTab(next);
+  const changeTab = (next: BillsTab) => {
     const params = new URLSearchParams(searchParams);
     params.set("tab", next);
     setSearchParams(params, { replace: true });

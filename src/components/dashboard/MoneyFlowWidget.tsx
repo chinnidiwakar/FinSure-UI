@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import type { MonthlySpendPoint } from "@/api/types";
 import { normalizeMonthlySpend } from "@/api/adapters";
-import { useApp, type PeriodOption } from "@/context/AppContext";
+import { useApp, useMoney, type PeriodOption } from "@/context/AppContext";
 import { CollapsibleCard, SureWellTable } from "@/components/ds/Card";
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import {
@@ -21,7 +21,7 @@ import {
 } from "@/components/charts/ChartTooltip";
 import { useDashboardWidgetChrome } from "@/components/dashboard/DashboardWidgetContext";
 import { chartHeightClass } from "@/lib/dashboardLayout";
-import { formatCurrency, formatDate, formatMonthKey } from "@/lib/format";
+import { formatDate, formatMonthKey } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 const PERIOD_MONTHS: Record<PeriodOption, number> = {
@@ -41,6 +41,7 @@ export function MoneyFlowWidget({
   selectedMonth: string;
 }) {
   const { period } = useApp();
+  const { money } = useMoney();
   const chrome = useDashboardWidgetChrome();
 
   const chartData = useMemo(() => {
@@ -85,7 +86,7 @@ export function MoneyFlowWidget({
                   labelStyle={chartTooltipLabelStyle}
                   itemStyle={chartTooltipItemStyle}
                   formatter={(val: number, name: string) => [
-                    formatCurrency(val),
+                    money(val),
                     name === "income" ? "Income" : "Expenses",
                   ]}
                 />
@@ -104,20 +105,20 @@ export function MoneyFlowWidget({
               key: "income",
               label: "Income",
               align: "right",
-              render: (row) => <span data-privacy>{formatCurrency(row.income)}</span>,
+              render: (row) => <span>{money(row.income)}</span>,
             },
             {
               key: "expenses",
               label: "Expenses",
               align: "right",
-              render: (row) => <span data-privacy>{formatCurrency(row.expenses)}</span>,
+              render: (row) => <span>{money(row.expenses)}</span>,
             },
             {
               key: "net",
               label: "Net",
               align: "right",
               render: (row) => (
-                <span data-privacy>{formatCurrency(row.income - row.expenses, "INR", { showSign: true })}</span>
+                <span>{money(row.income - row.expenses, "INR", { showSign: true })}</span>
               ),
             },
           ]}
@@ -136,9 +137,8 @@ export function MoneyFlowWidget({
                 "text-sm font-medium tabular-nums",
                 net >= 0 ? "text-success" : "text-destructive"
               )}
-              data-privacy
             >
-              {formatCurrency(net, "INR", { showSign: true })}
+              {money(net, "INR", { showSign: true })}
             </div>
           </div>
 
@@ -151,8 +151,8 @@ export function MoneyFlowWidget({
                 <span className="w-2 h-2 rounded-full bg-success" />
                 Income
               </span>
-              <span className="flex items-center gap-1.5 font-medium tabular-nums text-success" data-privacy>
-                {formatCurrency(income, "INR", { showSign: true })}
+              <span className="flex items-center gap-1.5 font-medium tabular-nums text-success">
+                {money(income, "INR", { showSign: true })}
                 <ChevronRight className="w-3.5 h-3.5 text-subdued" />
               </span>
             </Link>
@@ -164,8 +164,8 @@ export function MoneyFlowWidget({
                 <span className="w-2 h-2 rounded-full bg-subdued" />
                 Expenses
               </span>
-              <span className="flex items-center gap-1.5 font-medium tabular-nums text-destructive" data-privacy>
-                {formatCurrency(-expenses)}
+              <span className="flex items-center gap-1.5 font-medium tabular-nums text-destructive">
+                {money(-expenses)}
                 <ChevronRight className="w-3.5 h-3.5 text-subdued" />
               </span>
             </Link>

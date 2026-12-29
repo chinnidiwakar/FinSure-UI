@@ -1,8 +1,9 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import type { PersonInfo } from "@/api/types";
 import { currentMonthKey } from "@/lib/format";
+import { createMoneyFormatters, type MoneyFormatters } from "@/lib/privacy";
 
 export type PeriodOption = "1M" | "3M" | "6M" | "YTD" | "1Y" | "ALL";
 
@@ -118,4 +119,15 @@ export function useApp() {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error("useApp must be used inside AppProvider");
   return ctx;
+}
+
+/** Non-throwing accessor for render helpers that may run outside AppProvider in tests. */
+export function usePrivacyMode(): boolean {
+  return useContext(AppContext)?.privacyMode ?? false;
+}
+
+/** Privacy-aware currency/percent formatters for charts, tooltips and accessible labels. */
+export function useMoney(): MoneyFormatters {
+  const masked = usePrivacyMode();
+  return useMemo(() => createMoneyFormatters(masked), [masked]);
 }

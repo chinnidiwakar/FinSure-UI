@@ -17,9 +17,11 @@ import {
   chartTooltipStyle,
 } from "@/components/charts/ChartTooltip";
 import { normalizeRange, type IndexRange } from "@/lib/chartUtils";
-import { formatCurrency, toNumber } from "@/lib/format";
+import { useMoney } from "@/context/AppContext";
+import { toNumber } from "@/lib/format";
+import { PRIVACY_MASK } from "@/lib/privacy";
 
-function fmtAxis(v: number) {
+export function fmtAxis(v: number) {
   if (v >= 100000) return `₹${(v / 100000).toFixed(1)}L`;
   if (v >= 1000) return `₹${(v / 1000).toFixed(0)}K`;
   return `₹${v}`;
@@ -67,6 +69,7 @@ export function DailyBurnChart({
   const totalDays = new Date(y, m, 0).getDate();
   const data = buildSeries(toCumulative(daily), toCumulative(prevDaily), totalDays);
   const [range, setRange] = useState<IndexRange | null>(null);
+  const { masked, money } = useMoney();
 
   useEffect(() => {
     setRange(null);
@@ -114,7 +117,7 @@ export function DailyBurnChart({
             interval={4}
           />
           <YAxis
-            tickFormatter={fmtAxis}
+            tickFormatter={(v) => (masked ? PRIVACY_MASK : fmtAxis(v))}
             tick={{ fontSize: 10, fill: "var(--color-text-subdued)" }}
             axisLine={false}
             tickLine={false}
@@ -122,7 +125,7 @@ export function DailyBurnChart({
           />
           <Tooltip
             formatter={(value: number, name: string) => [
-              `₹${Number(value).toLocaleString("en-IN")}`,
+              money(value),
               name === "current" ? "This month" : "Last month",
             ]}
             labelFormatter={(d) => `Day ${d}`}
@@ -164,14 +167,14 @@ export function DailyBurnChart({
       {rangeSummary && (
         <p className="text-mini text-secondary">
           Day {rangeSummary.startDay}–{rangeSummary.endDay}: this month{" "}
-          <span className="font-medium text-primary" data-privacy>
+          <span className="font-medium text-primary">
             {rangeSummary.currentDelta != null
-              ? formatCurrency(rangeSummary.currentDelta)
+              ? money(rangeSummary.currentDelta)
               : "—"}
           </span>{" "}
           · last month{" "}
-          <span className="font-medium text-primary" data-privacy>
-            {rangeSummary.prevDelta != null ? formatCurrency(rangeSummary.prevDelta) : "—"}
+          <span className="font-medium text-primary">
+            {rangeSummary.prevDelta != null ? money(rangeSummary.prevDelta) : "—"}
           </span>
         </p>
       )}
@@ -193,7 +196,7 @@ export function DailyBurnChart({
             label: "This month",
             align: "right",
             render: (row) => (
-              <span data-privacy>{row.current == null ? "—" : formatCurrency(row.current)}</span>
+              <span>{row.current == null ? "—" : money(row.current)}</span>
             ),
           },
           {
@@ -201,7 +204,7 @@ export function DailyBurnChart({
             label: "Last month",
             align: "right",
             render: (row) => (
-              <span data-privacy>{row.prev == null ? "—" : formatCurrency(row.prev)}</span>
+              <span>{row.prev == null ? "—" : money(row.prev)}</span>
             ),
           },
         ]}

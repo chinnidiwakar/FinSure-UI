@@ -4,11 +4,12 @@ import { finosApi } from "@/api/client";
 import { formatHoldingType } from "@/api/adapters";
 import { CollapsibleCard, PastelAvatar, SureWellTable } from "@/components/ds/Card";
 import { useDashboardWidgetChrome } from "@/components/dashboard/DashboardWidgetContext";
-import { formatCurrency, formatPercent } from "@/lib/format";
+import { useMoney } from "@/context/AppContext";
 import { cn } from "@/lib/cn";
 
 export function InvestmentSummaryWidget() {
   const chrome = useDashboardWidgetChrome();
+  const { money, percent } = useMoney();
   const { data: portfolio, isLoading } = useQuery({
     queryKey: ["investments", "portfolio"],
     queryFn: finosApi.portfolio,
@@ -52,11 +53,8 @@ export function InvestmentSummaryWidget() {
     >
       <div className="space-y-5">
         <div>
-          <div
-            className="text-display leading-tight font-semibold tracking-tight tabular-nums"
-            data-privacy
-          >
-            {formatCurrency(portfolio.total_current)}
+          <div className="text-display leading-tight font-semibold tracking-tight tabular-nums">
+            {money(portfolio.total_current)}
           </div>
           <div className="mt-1 flex items-center gap-2 text-xs">
             <span className="text-secondary">Total Return:</span>
@@ -65,10 +63,9 @@ export function InvestmentSummaryWidget() {
                 "font-medium tabular-nums",
                 isPositive ? "text-success" : "text-destructive"
               )}
-              data-privacy
             >
-              {formatCurrency(portfolio.total_pnl, "INR", { showSign: true })} (
-              {formatPercent(portfolio.total_pnl_pct)})
+              {money(portfolio.total_pnl, "INR", { showSign: true })} (
+              {percent(portfolio.total_pnl_pct)})
             </span>
           </div>
         </div>
@@ -111,8 +108,8 @@ export function InvestmentSummaryWidget() {
                   <div className="col-span-2 text-right text-xs text-secondary tabular-nums">
                     {weight.toFixed(1)}%
                   </div>
-                  <div className="col-span-3 text-right font-medium tabular-nums" data-privacy>
-                    {formatCurrency(val)}
+                  <div className="col-span-3 text-right font-medium tabular-nums">
+                    {money(val)}
                   </div>
                   <div
                     className={cn(
@@ -120,7 +117,7 @@ export function InvestmentSummaryWidget() {
                       pnlPct >= 0 ? "text-success" : "text-destructive"
                     )}
                   >
-                    {formatPercent(pnlPct)}
+                    {percent(pnlPct)}
                   </div>
                 </div>
               );

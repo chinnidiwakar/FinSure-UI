@@ -350,16 +350,26 @@ export function TransactionsPage() {
 
   // A fresh filter deep-link (e.g. from dashboard/sidebar) should widen the window
   // so the linked rows are actually visible, unless the URL explicitly pins a period.
+  // Remember when we widened it ourselves so removing the deep link restores the default
+  // without clobbering a period the user picked manually.
+  const autoWidenedPeriodRef = useRef(false);
   useEffect(() => {
     const explicit = searchParams.get("period") as PeriodId | null;
     if (explicit) {
+      autoWidenedPeriodRef.current = false;
       setPeriod(explicit);
       return;
     }
     const hasFilter = ["txn_id", "category", "search", "account_id", "needs_review"].some(
       (k) => searchParams.get(k)
     );
-    if (hasFilter) setPeriod("all");
+    if (hasFilter) {
+      autoWidenedPeriodRef.current = true;
+      setPeriod("all");
+    } else if (autoWidenedPeriodRef.current) {
+      autoWidenedPeriodRef.current = false;
+      setPeriod(DEFAULT_PERIOD);
+    }
   }, [searchParams.get("txn_id"), searchParams.get("category"), searchParams.get("search"), searchParams.get("account_id"), searchParams.get("needs_review"), searchParams.get("period")]);
 
   useEffect(() => {
@@ -601,6 +611,7 @@ export function TransactionsPage() {
               key={p.id}
               type="button"
               onClick={() => {
+                autoWidenedPeriodRef.current = false;
                 setPeriod(p.id);
                 setPage(1);
               }}

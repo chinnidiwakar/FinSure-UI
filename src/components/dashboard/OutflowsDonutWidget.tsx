@@ -7,7 +7,8 @@ import { CollapsibleCard, SureWellTable } from "@/components/ds/Card";
 import { CategoryIcon } from "@/components/ds/CategoryIcon";
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { useDashboardWidgetChrome } from "@/components/dashboard/DashboardWidgetContext";
-import { formatCurrency, formatMonthKey, toNumber } from "@/lib/format";
+import { useMoney } from "@/context/AppContext";
+import { formatMonthKey, toNumber } from "@/lib/format";
 import { categoryColor } from "@/lib/categories";
 import { cn } from "@/lib/cn";
 
@@ -15,6 +16,7 @@ export function OutflowsDonutWidget({ month }: { month: string }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const navigate = useNavigate();
   const chrome = useDashboardWidgetChrome();
+  const { money, percent } = useMoney();
 
   const { data: summary, isLoading } = useQuery({
     queryKey: ["spend", "summary", month],
@@ -106,11 +108,8 @@ export function OutflowsDonutWidget({ month }: { month: string }) {
                 <span className="text-xs text-secondary truncate max-w-[140px]">
                   {activeItem ? activeItem.name : "Total Outflows"}
                 </span>
-                <span
-                  className="text-2xl font-semibold tracking-tight tabular-nums mt-0.5"
-                  data-privacy
-                >
-                  {formatCurrency(activeItem ? activeItem.amount : total)}
+                <span className="text-2xl font-semibold tracking-tight tabular-nums mt-0.5">
+                  {money(activeItem ? activeItem.amount : total)}
                 </span>
               </div>
             </div>
@@ -142,11 +141,11 @@ export function OutflowsDonutWidget({ month }: { month: string }) {
                         <CategoryIcon category={item.name} size="md" />
                         <span className="truncate font-medium text-primary">{item.name}</span>
                       </div>
-                      <span className="col-span-3 text-right font-medium tabular-nums" data-privacy>
-                        {formatCurrency(item.amount)}
+                      <span className="col-span-3 text-right font-medium tabular-nums">
+                        {money(item.amount)}
                       </span>
                       <span className="col-span-2 text-right text-secondary tabular-nums text-xs">
-                        {pct.toFixed(1)}%
+                        {percent(pct, false)}
                       </span>
                     </Link>
                   );
@@ -163,13 +162,14 @@ export function OutflowsDonutWidget({ month }: { month: string }) {
                 key: "amount",
                 label: "Amount",
                 align: "right",
-                render: (row) => <span data-privacy>{formatCurrency(row.amount)}</span>,
+                render: (row) => <span>{money(row.amount)}</span>,
               },
               {
                 key: "weight",
                 label: "Weight",
                 align: "right",
-                render: (row) => `${(row.pct ?? (total > 0 ? (row.amount / total) * 100 : 0)).toFixed(1)}%`,
+                render: (row) =>
+                  percent(row.pct ?? (total > 0 ? (row.amount / total) * 100 : 0), false),
               },
             ]}
           />

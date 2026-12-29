@@ -31,10 +31,9 @@ import { MfaCard } from "./settings/MfaCard";
 import { WebPushCard } from "./settings/WebPushCard";
 import { SmsWebhookCard, StatementUploadCard } from "./settings/IngestCards";
 import { formatDate } from "@/lib/format";
+import { resolveSettingsTab, type SettingsTab } from "@/lib/urlTabs";
 
-type TabId = "general" | "connections" | "categories" | "ingest" | "access";
-
-const TABS: { id: TabId; label: string }[] = [
+const TABS: { id: SettingsTab; label: string }[] = [
   { id: "general", label: "General" },
   { id: "connections", label: "Connections" },
   { id: "categories", label: "Categories" },
@@ -42,25 +41,12 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "access", label: "Access" },
 ];
 
-function isTabId(value: string | null): value is TabId {
-  return !!value && TABS.some((t) => t.id === value);
-}
-
 export function SettingsPage() {
   const { user, theme, toggleTheme, privacyMode, togglePrivacyMode } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [section, setSection] = useState<TabId>(
-    isTabId(searchParams.get("tab")) ? (searchParams.get("tab") as TabId) : "general"
-  );
+  const section = resolveSettingsTab(searchParams.get("tab"));
 
-  // Keep the tab in the URL so /settings?tab=ingest deep-links work.
-  useEffect(() => {
-    const urlTab = searchParams.get("tab");
-    if (isTabId(urlTab) && urlTab !== section) setSection(urlTab);
-  }, [searchParams]);
-
-  const changeTab = (next: TabId) => {
-    setSection(next);
+  const changeTab = (next: SettingsTab) => {
     const params = new URLSearchParams(searchParams);
     params.set("tab", next);
     setSearchParams(params, { replace: true });

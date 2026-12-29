@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import type { CategorySpend } from "@/api/types";
 import { Card } from "@/components/ds/Card";
-import { formatCurrency, toNumber } from "@/lib/format";
+import { useMoney } from "@/context/AppContext";
+import { toNumber } from "@/lib/format";
 
 interface FlowNode {
   id: string;
@@ -39,6 +40,7 @@ export function SankeyCashflow({
   totalSpend: number;
 }) {
   const [hoverId, setHoverId] = useState<string | null>(null);
+  const { money } = useMoney();
 
   const layout = useMemo(() => {
     const H = 260;
@@ -146,7 +148,7 @@ export function SankeyCashflow({
               const hit =
                 layout.leftNodes.find((n) => n.id === hoverId) ||
                 layout.rightNodes.find((n) => n.id === hoverId);
-              return hit ? `${hit.label}: ${formatCurrency(hit.value)}` : "";
+              return hit ? `${hit.label}: ${money(hit.value)}` : "";
             })()}
           </span>
         )}
@@ -214,6 +216,7 @@ export function SankeyCashflow({
               onMouseEnter={() => setHoverId(n.id)}
               onMouseLeave={() => setHoverId(null)}
             >
+              <title>{`${n.label}: ${money(n.value)}`}</title>
               <rect x={layout.leftX} y={n.y} width={layout.barW} height={n.h} rx={4} fill={n.color} />
               <text
                 x={layout.leftX - 8}
@@ -253,6 +256,7 @@ export function SankeyCashflow({
               onMouseEnter={() => setHoverId(n.id)}
               onMouseLeave={() => setHoverId(null)}
             >
+              <title>{`${n.label}: ${money(n.value)}`}</title>
               <rect x={layout.rightX} y={n.y} width={layout.barW} height={n.h} rx={4} fill={n.color} />
               <text
                 x={layout.rightX + layout.barW + 8}
@@ -261,7 +265,7 @@ export function SankeyCashflow({
                 dominantBaseline="middle"
                 className="fill-current text-[11px]"
               >
-                {n.label} · {formatCurrency(n.value)}
+                {n.label} · {money(n.value)}
               </text>
             </g>
           ))}

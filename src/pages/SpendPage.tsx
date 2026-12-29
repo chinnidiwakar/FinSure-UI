@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
-import { useApp } from "@/context/AppContext";
+import { useApp, useMoney } from "@/context/AppContext";
 import { Card } from "@/components/ds/Card";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { PageHeader } from "@/components/ds/PageHeader";
@@ -17,6 +17,7 @@ import { formatCurrency, currentMonthKey, toNumber } from "@/lib/format";
 
 export function SpendPage() {
   const { selectedMonth, setSelectedMonth } = useApp();
+  const { money } = useMoney();
   const [tab, setTab] = useState<"expenses" | "income">("expenses");
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -146,11 +147,11 @@ export function SpendPage() {
                   items={[
                     {
                       id: "expenses",
-                      label: `Expenses (${formatCurrency(toNumber(summary.total_spend), "INR", { compact: true })})`,
+                      label: `Expenses (${money(toNumber(summary.total_spend), "INR", { compact: true })})`,
                     },
                     {
                       id: "income",
-                      label: `Income (${formatCurrency(toNumber(summary.total_income), "INR", { compact: true })})`,
+                      label: `Income (${money(toNumber(summary.total_income), "INR", { compact: true })})`,
                     },
                   ]}
                 />

@@ -726,16 +726,16 @@ export function InsuranceDetailPage() {
                         {hasConflict ? (
                           <div className="flex flex-wrap items-center gap-2 text-mini">
                             <span className="text-destructive line-through font-mono">
-                              Manual: {displayVal(field, manualEv?.proposed_value)}
+                              Manual: <span data-privacy>{displayVal(field, manualEv?.proposed_value)}</span>
                             </span>
                             <span className="text-subdued">→</span>
                             <span className="text-success font-mono font-medium">
-                              Document: {displayVal(field, docEv?.proposed_value)}
+                              Document: <span data-privacy>{displayVal(field, docEv?.proposed_value)}</span>
                             </span>
                           </div>
                         ) : (
                           <div className="text-sm font-semibold text-primary tabular-nums">
-                            {displayVal(field, primaryVal)}
+                            <span data-privacy>{displayVal(field, primaryVal)}</span>
                           </div>
                         )}
                       </div>
@@ -773,7 +773,7 @@ export function InsuranceDetailPage() {
                   {policy.verification_events.map((ev) => (
                     <div key={ev.id} className="py-2 flex items-center justify-between gap-2 text-mini">
                       <span className="text-secondary">
-                        {labelFor(ev.field_name)}: <span className="font-mono text-primary">{ev.proposed_value ?? "—"}</span>
+                        {labelFor(ev.field_name)}: <span className="font-mono text-primary" data-privacy>{ev.proposed_value ?? "—"}</span>
                       </span>
                       <span className="text-subdued">
                         {ev.source_type} · {ev.verification_status}

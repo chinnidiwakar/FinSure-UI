@@ -1,0 +1,40 @@
+export type SettingsTab = "general" | "connections" | "categories" | "ingest" | "access";
+export const SETTINGS_TABS: readonly SettingsTab[] = [
+  "general",
+  "connections",
+  "categories",
+  "ingest",
+  "access",
+];
+export function resolveSettingsTab(value: string | null): SettingsTab {
+  return value && (SETTINGS_TABS as readonly string[]).includes(value)
+    ? (value as SettingsTab)
+    : "general";
+}
+
+export type ReportTab = "cashflow" | "networth" | "retirement" | "reconciliation" | "counterparties";
+export const REPORT_TABS: readonly ReportTab[] = [
+  "cashflow",
+  "networth",
+  "retirement",
+  "reconciliation",
+  "counterparties",
+];
+export function resolveReportTab(value: string | null): ReportTab {
+  return value && (REPORT_TABS as readonly string[]).includes(value)
+    ? (value as ReportTab)
+    : "cashflow";
+}
+
+export type PortfolioSection = "all" | "ppf" | "nps" | "gold";
+export const PORTFOLIO_SECTIONS: readonly PortfolioSection[] = ["all", "ppf", "nps", "gold"];
+export function resolvePortfolioSection(value: string | null): PortfolioSection {
+  return value && (PORTFOLIO_SECTIONS as readonly string[]).includes(value)
+    ? (value as PortfolioSection)
+    : "all";
+}
+
+export type BillsTab = "bills" | "recurring";
+export function resolveBillsTab(value: string | null): BillsTab {
+  return value === "recurring" ? "recurring" : "bills";
+}
