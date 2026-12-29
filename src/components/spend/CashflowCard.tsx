@@ -98,7 +98,7 @@ export function CashflowCard({
         <div>
           <h2 className="text-sm font-medium">Where did the money go?</h2>
           <p className="text-xs text-secondary mt-0.5">
-            All outflows · Income {formatCurrency(totalIn)}
+            All outflows · Income <span data-privacy>{formatCurrency(totalIn)}</span>
           </p>
         </div>
         <span className="text-lg font-semibold tabular-nums shrink-0" data-privacy>

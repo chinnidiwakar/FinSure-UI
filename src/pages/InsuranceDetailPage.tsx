@@ -9,7 +9,7 @@ import { SegmentedTabs } from "@/components/ds/Tabs";
 import { Badge } from "@/components/ds/Badge";
 import { Input, Label, Select } from "@/components/ds/Field";
 import { useToast } from "@/components/ds/Toast";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatCurrency, formatDate, localDateISO } from "@/lib/format";
 
 export function InsuranceDetailPage() {
   const { id = "" } = useParams();
@@ -90,7 +90,7 @@ export function InsuranceDetailPage() {
     mutationFn: (premiumId: string) =>
       finosApi.updatePolicyPremium(premiumId, {
         payment_status: "paid",
-        paid_date: new Date().toISOString().slice(0, 10),
+        paid_date: localDateISO(),
       }),
     onSuccess: () => {
       invalidate();

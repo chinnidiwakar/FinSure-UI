@@ -59,6 +59,11 @@ export function formatPercent(val: number | null | undefined, showSign = true): 
   return `${sign}${num.toFixed(1)}%`;
 }
 
+export function localDateISO(d: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export function formatDate(iso: string | null | undefined, style: "short" | "medium" | "month" = "medium"): string {
   if (!iso) return "—";
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);

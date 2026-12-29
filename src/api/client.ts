@@ -360,6 +360,7 @@ export const finosApi = {
     from_date?: string;
     to_date?: string;
     search?: string;
+    categories?: string[];
     needs_review?: boolean;
   }) => `${getApiBase()}/transactions/export${qs(params)}`,
   updateTransactionCategory: (txnId: string, user_category: string) =>

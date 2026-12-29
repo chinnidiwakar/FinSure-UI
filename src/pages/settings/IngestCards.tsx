@@ -207,7 +207,7 @@ export function StatementUploadCard() {
             <option value="">Select an account…</option>
             {(
               [
-                { label: "Bank Accounts", types: ["savings", "current", "checking", "bank"] },
+                { label: "Bank Accounts", types: ["savings_account", "current_account"] },
                 { label: "Credit Cards", types: ["credit_card"] },
                 { label: "Wallets", types: ["wallet"] },
                 {
@@ -219,7 +219,7 @@ export function StatementUploadCard() {
               const items = holdings.filter((h) =>
                 grp.types.length > 0
                   ? (grp.types as readonly string[]).includes(h.holding_type)
-                  : !["savings", "current", "checking", "bank", "credit_card", "wallet"].includes(
+                  : !["savings_account", "current_account", "credit_card", "wallet"].includes(
                       h.holding_type
                     )
               );

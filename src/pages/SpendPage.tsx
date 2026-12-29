@@ -22,7 +22,12 @@ export function SpendPage() {
 
   const isCurrentMonth = selectedMonth === currentMonthKey();
 
-  const { data: summary, isLoading } = useQuery({
+  const {
+    data: summary,
+    isLoading,
+    isError: summaryError,
+    refetch: refetchSummary,
+  } = useQuery({
     queryKey: ["spend", "summary", selectedMonth],
     queryFn: () => finosApi.spendSummary(selectedMonth),
   });
@@ -64,7 +69,23 @@ export function SpendPage() {
         }
       />
 
-      {isLoading || !summary ? (
+      {summaryError ? (
+        <Card className="p-6 flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium">Couldn&apos;t load spend analysis</p>
+            <p className="text-xs text-secondary mt-0.5">
+              Check your connection or server, then try again.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => refetchSummary()}
+            className="shrink-0 rounded-lg bg-container border border-border-secondary px-3 py-1.5 text-xs font-medium text-primary hover:bg-container-hover"
+          >
+            Try again
+          </button>
+        </Card>
+      ) : isLoading || !summary ? (
         <div className="space-y-4">
           <div className="h-24 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
           <div className="h-48 rounded-2xl bg-container shadow-border-xs finos-skeleton" />

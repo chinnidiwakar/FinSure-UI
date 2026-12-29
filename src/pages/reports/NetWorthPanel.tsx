@@ -71,7 +71,7 @@ function AccountRow({
               </p>
             )}
             {lastPaid && (
-              <p className="text-micro text-success">
+              <p className="text-micro text-success" data-privacy>
                 Paid {formatCurrency(lastPaid.amount)} · {formatDate(lastPaid.paid_at, "short")}
               </p>
             )}
@@ -87,7 +87,11 @@ function AccountRow({
 }
 
 export function NetWorthPanel() {
-  const { data: summary } = useQuery({
+  const {
+    data: summary,
+    isError: summaryError,
+    refetch: refetchSummary,
+  } = useQuery({
     queryKey: ["dashboard", "summary"],
     queryFn: finosApi.dashboardSummary,
   });
@@ -95,6 +99,24 @@ export function NetWorthPanel() {
     queryKey: ["bills"],
     queryFn: () => finosApi.bills(),
   });
+
+  if (summaryError) {
+    return (
+      <Card className="p-8 text-center space-y-3">
+        <p className="text-sm font-medium">Couldn&apos;t load net worth</p>
+        <p className="text-xs text-secondary">
+          Check your connection or server, then try again.
+        </p>
+        <button
+          type="button"
+          onClick={() => refetchSummary()}
+          className="rounded-lg bg-container border border-border-secondary px-3 py-1.5 text-xs font-medium text-primary hover:bg-container-hover"
+        >
+          Try again
+        </button>
+      </Card>
+    );
+  }
 
   if (!summary) {
     return (
@@ -175,7 +197,9 @@ export function NetWorthPanel() {
               c.link ? (
                 <Link key={c.label} to={c.link}>
                   <p className="text-mini text-secondary">{c.label}</p>
-                  <p className="text-sm font-semibold text-success">{formatCurrency(c.value)}</p>
+                  <p className="text-sm font-semibold text-success" data-privacy>
+                    {formatCurrency(c.value)}
+                  </p>
                 </Link>
               ) : (
                 <div key={c.label}>

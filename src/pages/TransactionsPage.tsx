@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Search, X, ChevronLeft, ChevronRight, Filter, Plus, Tag, Trash2 } from "lucide-react";
@@ -29,7 +29,7 @@ import {
   toggleSelection,
   type TransactionDensity,
 } from "@/lib/transactionList";
-import { formatCurrency, formatDate, toNumber } from "@/lib/format";
+import { formatCurrency, formatDate, localDateISO, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 type PeriodId = "this_month" | "last_month" | "3m" | "6m" | "this_year" | "all";
@@ -60,15 +60,17 @@ function periodToDates(period: PeriodId): { from_date?: string; to_date?: string
     const last = new Date(now.getFullYear(), now.getMonth(), 0);
     return { from_date: fmt(first), to_date: fmt(last) };
   }
+  const shiftMonths = (months: number) => {
+    const target = new Date(now.getFullYear(), now.getMonth() - months, 1);
+    const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    target.setDate(Math.min(now.getDate(), lastDay));
+    return target;
+  };
   if (period === "3m") {
-    const d = new Date(now);
-    d.setMonth(d.getMonth() - 3);
-    return { from_date: fmt(d), to_date: today };
+    return { from_date: fmt(shiftMonths(3)), to_date: today };
   }
   if (period === "6m") {
-    const d = new Date(now);
-    d.setMonth(d.getMonth() - 6);
-    return { from_date: fmt(d), to_date: today };
+    return { from_date: fmt(shiftMonths(6)), to_date: today };
   }
   return { from_date: `${now.getFullYear()}-01-01`, to_date: today };
 }
@@ -168,7 +170,7 @@ export function TransactionsPage() {
   const [addMode, setAddMode] = useState<"debit" | "credit" | "transfer">("debit");
   const [addAccountId, setAddAccountId] = useState("");
   const [addCounterAccountId, setAddCounterAccountId] = useState("");
-  const [addDate, setAddDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [addDate, setAddDate] = useState(() => localDateISO());
   const [addAmount, setAddAmount] = useState("");
   const [addDescription, setAddDescription] = useState("");
   const [addCategory, setAddCategory] = useState("Other");
@@ -304,18 +306,46 @@ export function TransactionsPage() {
     },
   });
 
+  const urlFiltersRef = useRef({
+    txn_id: searchParams.get("txn_id") ?? "",
+    category: searchParams.get("category") ?? "",
+    search: searchParams.get("search") ?? "",
+    account_id: searchParams.get("account_id") ?? "",
+    needs_review: searchParams.get("needs_review") === "true",
+  });
+
   useEffect(() => {
-    const nextTxnId = searchParams.get("txn_id") ?? "";
-    const nextCategory = searchParams.get("category") ?? "";
-    const nextSearch = searchParams.get("search") ?? "";
-    const nextAccount = searchParams.get("account_id") ?? "";
-    const nextNeedsReview = searchParams.get("needs_review") === "true";
-    if (nextTxnId !== txnIdFilter) setTxnIdFilter(nextTxnId);
-    if (nextCategory !== categoryFilter) setCategoryFilter(nextCategory);
-    if (nextSearch !== search) setSearch(nextSearch);
-    if (nextAccount !== accountFilter) setAccountFilter(nextAccount);
-    if (nextNeedsReview !== needsReview) setNeedsReview(nextNeedsReview);
-    if (nextTxnId || nextCategory || nextSearch || nextAccount || nextNeedsReview) setPage(1);
+    const next = {
+      txn_id: searchParams.get("txn_id") ?? "",
+      category: searchParams.get("category") ?? "",
+      search: searchParams.get("search") ?? "",
+      account_id: searchParams.get("account_id") ?? "",
+      needs_review: searchParams.get("needs_review") === "true",
+    };
+    const prev = urlFiltersRef.current;
+    let changed = false;
+    if (next.txn_id !== prev.txn_id) {
+      setTxnIdFilter(next.txn_id);
+      changed = true;
+    }
+    if (next.category !== prev.category) {
+      setCategoryFilter(next.category);
+      changed = true;
+    }
+    if (next.search !== prev.search) {
+      setSearch(next.search);
+      changed = true;
+    }
+    if (next.account_id !== prev.account_id) {
+      setAccountFilter(next.account_id);
+      changed = true;
+    }
+    if (next.needs_review !== prev.needs_review) {
+      setNeedsReview(next.needs_review);
+      changed = true;
+    }
+    if (changed && Object.values(next).some(Boolean)) setPage(1);
+    urlFiltersRef.current = next;
   }, [searchParams]);
 
   // A fresh filter deep-link (e.g. from dashboard/sidebar) should widen the window
@@ -433,6 +463,7 @@ export function TransactionsPage() {
             <a
               href={finosApi.transactionsExportUrl({
                 search: search || undefined,
+                categories: categoryFilter ? [categoryFilter] : undefined,
                 account_id: accountFilter || undefined,
                 needs_review: needsReview || undefined,
                 ...periodToDates(period),

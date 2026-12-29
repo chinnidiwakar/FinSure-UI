@@ -318,7 +318,7 @@ export function AccountSidebar({
             </span>
             {policy.sum_assured && (
               <span className="money text-caption font-medium text-primary shrink-0" data-privacy>
-                {formatCurrency(toNumber(policy.sum_assured), policy.currency, { compact: true })}
+                <span data-privacy>{formatCurrency(toNumber(policy.sum_assured), policy.currency, { compact: true })}</span>
               </span>
             )}
           </Link>
@@ -436,7 +436,7 @@ export function AccountSidebar({
                 </div>
                 <div className="flex items-center justify-between gap-2 text-mini text-subdued mt-0.5">
                   <span className="truncate">{ev.bank || ev.sender || "—"}</span>
-                  <span className="shrink-0">{ev.amount ? formatCurrency(ev.amount) : formatDate(ev.received_at || ev.processed_at, "short")}</span>
+                  <span className="shrink-0" data-privacy>{ev.amount ? formatCurrency(ev.amount) : formatDate(ev.received_at || ev.processed_at, "short")}</span>
                 </div>
               </Link>
             );
@@ -454,7 +454,7 @@ export function AccountSidebar({
                 </div>
                 <div className="flex items-center justify-between gap-2 text-mini text-subdued mt-0.5">
                   <span className="truncate">{ev.sender || "—"}</span>
-                  <span className="shrink-0">{ev.amount ? formatCurrency(ev.amount) : formatDate(ev.received_at || ev.processed_at, "short")}</span>
+                  <span className="shrink-0" data-privacy>{ev.amount ? formatCurrency(ev.amount) : formatDate(ev.received_at || ev.processed_at, "short")}</span>
                 </div>
               </Link>
             );

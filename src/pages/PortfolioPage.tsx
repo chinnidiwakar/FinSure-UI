@@ -72,7 +72,12 @@ export function PortfolioPage() {
   const [buyDate, setBuyDate] = useState("");
   const [bulkRefreshingGold, setBulkRefreshingGold] = useState(false);
 
-  const { data: portfolio, isLoading } = useQuery({
+  const {
+    data: portfolio,
+    isLoading,
+    isError: portfolioError,
+    refetch: refetchPortfolio,
+  } = useQuery({
     queryKey: ["investments", "portfolio"],
     queryFn: finosApi.portfolio,
   });
@@ -192,6 +197,24 @@ export function PortfolioPage() {
         <div className="h-36 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
         <div className="h-72 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
       </div>
+    );
+  }
+
+  if (portfolioError) {
+    return (
+      <Card className="p-8 text-center space-y-3">
+        <p className="text-sm font-medium">Couldn&apos;t load portfolio</p>
+        <p className="text-xs text-secondary">
+          Check your connection or server, then try again.
+        </p>
+        <button
+          type="button"
+          onClick={() => refetchPortfolio()}
+          className="rounded-lg bg-container border border-border-secondary px-3 py-1.5 text-xs font-medium text-primary hover:bg-container-hover"
+        >
+          Try again
+        </button>
+      </Card>
     );
   }
 
@@ -389,7 +412,7 @@ export function PortfolioPage() {
                   </div>
                 )}
                 {activeSummary && typeFilter !== "all" && (
-                  <p className="text-xs text-secondary">
+                  <p className="text-xs text-secondary" data-privacy>
                     Showing <span className="font-medium text-primary">{activeSummary.label}</span>
                     {" · "}Current {formatCurrency(activeSummary.current)}
                     {activeSummary.tracks_returns ? (
@@ -787,7 +810,12 @@ export function PortfolioPage() {
                       <div className="font-medium text-primary truncate">{h.nickname}</div>
                       <div className="text-mini text-subdued">
                         {h.metadata?.scheme_code ? `Code: ${String(h.metadata.scheme_code)}` : "NPS"}
-                        {nav > 0 ? ` · NAV ₹${nav.toFixed(2)}` : ""}
+                        {nav > 0 ? (
+                          <>
+                            {" · "}
+                            <span data-privacy>NAV ₹{nav.toFixed(2)}</span>
+                          </>
+                        ) : null}
                         {h.balance_as_of ? ` · ${formatDate(h.balance_as_of, "short")}` : ""}
                       </div>
                     </div>

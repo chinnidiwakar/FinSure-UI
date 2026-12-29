@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Upload } from "lucide-react";
@@ -24,6 +24,11 @@ export function AccountDetailPage() {
 
   const [valAmount, setValAmount] = useState("");
   const [uploadMsg, setUploadMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    setValAmount("");
+    setUploadMsg(null);
+  }, [id]);
 
   const { data: account, isLoading } = useQuery({
     queryKey: ["holdings", id],
@@ -190,7 +195,10 @@ export function AccountDetailPage() {
             if (m.due_days_after_statement)
               rows.push({ label: "Payment due", value: `${m.due_days_after_statement} days after statement` });
             if (m.principal_amount)
-              rows.push({ label: "Principal", value: formatCurrency(String(m.principal_amount)) });
+              rows.push({
+                label: "Principal",
+                value: <span data-privacy>{formatCurrency(String(m.principal_amount))}</span>,
+              });
             if (m.interest_rate)
               rows.push({ label: "Interest rate", value: `${m.interest_rate}% p.a.` });
             if (m.maturity_date)
@@ -213,7 +221,7 @@ export function AccountDetailPage() {
                   <div className="space-y-1">
                     <div className="flex justify-between text-mini text-secondary">
                       <span>{util.pct.toFixed(1)}% utilized</span>
-                      <span>Limit {formatCurrency(util.limit)}</span>
+                      <span data-privacy>Limit {formatCurrency(util.limit)}</span>
                     </div>
                     <Progress value={util.pct} tone="auto" />
                   </div>

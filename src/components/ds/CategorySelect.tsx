@@ -71,6 +71,8 @@ export function CategorySelect({
     };
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        e.stopPropagation();
+        e.preventDefault();
         setOpen(false);
         setQuery("");
       }

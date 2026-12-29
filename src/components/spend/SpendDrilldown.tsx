@@ -176,7 +176,9 @@ export function SpendDrilldown({
                     className="inline-flex items-center gap-1 text-mini bg-container border border-border-subdued rounded-md px-2 py-0.5"
                   >
                     <span className="font-medium">{s.label}</span>
-                    <span className="text-secondary">{formatCurrency(s.total)}</span>
+                    <span className="text-secondary" data-privacy>
+                      {formatCurrency(s.total)}
+                    </span>
                   </span>
                 ))}
               </div>

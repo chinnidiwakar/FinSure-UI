@@ -40,7 +40,7 @@ function Row({ account }: { account: UnknownAccount }) {
             <p className="text-mini text-secondary truncate">
               {kindLabel} · {account.count} missed txn{account.count > 1 ? "s" : ""}
               {account.sample_amount && (
-                <span className="ml-1">
+                <span className="ml-1" data-privacy>
                   (latest: {account.sample_direction === "debit" ? "−" : "+"}
                   {formatCurrency(account.sample_amount)})
                 </span>

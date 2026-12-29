@@ -108,7 +108,7 @@ function HoldingCard({ h, sparkline }: { h: HoldingRead; sparkline?: SparklinePo
         <div className="space-y-0.5">
           <div className="flex justify-between text-mini text-secondary">
             <span>{util.pct.toFixed(1)}% utilized</span>
-            <span>Limit {formatCurrency(util.limit)}</span>
+            <span data-privacy>Limit {formatCurrency(util.limit)}</span>
           </div>
           <Progress value={util.pct} tone="auto" />
         </div>
@@ -127,7 +127,7 @@ function HoldingCard({ h, sparkline }: { h: HoldingRead; sparkline?: SparklinePo
       {isFD && (principal || rate || maturity) && (
         <div className="text-mini text-secondary space-y-0.5">
           {(principal || rate) && (
-            <p>
+            <p data-privacy>
               {principal ? formatCurrency(principal) : ""}
               {principal && rate ? " · " : ""}
               {rate ? `${rate}% p.a.` : ""}

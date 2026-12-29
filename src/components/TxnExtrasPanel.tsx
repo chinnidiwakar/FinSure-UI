@@ -161,7 +161,25 @@ export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
             )}
             <button
               type="button"
-              onClick={() => setEditingSplits((v) => !v)}
+              onClick={() => {
+                if (!editingSplits) {
+                  setSplitRows(
+                    existingSplits.length > 0
+                      ? existingSplits.map((s) => ({
+                          amount: String(s.amount),
+                          category: s.category,
+                        }))
+                      : [
+                          {
+                            amount: (totalAmt / 2).toFixed(2),
+                            category: txn.user_category || txn.category || "Shopping",
+                          },
+                          { amount: (totalAmt / 2).toFixed(2), category: "Groceries" },
+                        ]
+                  );
+                }
+                setEditingSplits((v) => !v);
+              }}
               className="text-micro text-primary hover:underline"
             >
               {editingSplits ? "Cancel" : existingSplits.length > 0 ? "Edit" : "Split"}
@@ -213,7 +231,7 @@ export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
                 + Add row
               </button>
               <Button size="sm" disabled={saveSplitsMut.isPending} onClick={() => saveSplitsMut.mutate()}>
-                Save split (₹{totalAmt.toFixed(2)})
+                Save split (<span data-privacy>₹{totalAmt.toFixed(2)}</span>)
               </Button>
             </div>
           </div>

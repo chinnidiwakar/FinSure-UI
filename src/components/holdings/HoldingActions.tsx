@@ -7,7 +7,7 @@ import { Modal } from "@/components/ds/Modal";
 import { Input, Label } from "@/components/ds/Field";
 import { useToast } from "@/components/ds/Toast";
 import { HoldingForm } from "./HoldingForm";
-import type { HoldingPayload } from "./holdingModel";
+import { INSTITUTION_TYPES, type HoldingPayload } from "./holdingModel";
 
 function useInvalidateHoldings() {
   const qc = useQueryClient();
@@ -108,8 +108,12 @@ export function EditHoldingButton({
     mutationFn: (payload: HoldingPayload) =>
       finosApi.updateHolding(holding.id, {
         nickname: payload.nickname,
-        institution: payload.institution,
-        metadata: payload.metadata,
+        institution: INSTITUTION_TYPES.has(payload.holding_type)
+          ? payload.institution
+          : (holding.institution ?? null),
+        // Preserve metadata fields the edit form doesn't surface (gold purchase
+        // lots, NPS nav/asset_class, broker data, etc.).
+        metadata: { ...(holding.metadata ?? {}), ...payload.metadata },
       }),
     onSuccess: () => {
       invalidate();

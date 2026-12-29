@@ -15,7 +15,7 @@ export const ACCOUNT_TYPES = [
 
 const BANK_TYPES = new Set(["savings_account", "current_account"]);
 const RETIREMENT_TYPES = new Set(["ppf", "nps"]);
-const INSTITUTION_TYPES = new Set([
+export const INSTITUTION_TYPES = new Set([
   "savings_account",
   "current_account",
   "fd",

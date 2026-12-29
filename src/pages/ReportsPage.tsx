@@ -267,8 +267,9 @@ export function ReportsPage() {
                     <div className="text-xs">
                       <div className="font-medium text-success">Fully reconciled</div>
                       <p className="text-secondary mt-0.5">
-                        Residual is {formatCurrency(Math.abs(residualNum))} — within rounding
-                        tolerance.
+                        Residual is{" "}
+                        <span data-privacy>{formatCurrency(Math.abs(residualNum))}</span> — within
+                        rounding tolerance.
                       </p>
                     </div>
                   </>
@@ -278,9 +279,11 @@ export function ReportsPage() {
                     <div className="text-xs">
                       <div className="font-medium text-warning">
                         Residual:{" "}
-                        {residualNum !== null
-                          ? formatCurrency(residualNum, "INR", { showSign: true })
-                          : "—"}
+                        <span data-privacy>
+                          {residualNum !== null
+                            ? formatCurrency(residualNum, "INR", { showSign: true })
+                            : "—"}
+                        </span>
                       </div>
                       <p className="text-secondary mt-0.5">
                         Check suspicious transfers below or uncategorized transactions for this

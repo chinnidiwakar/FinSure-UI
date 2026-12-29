@@ -8,7 +8,7 @@ import { Badge } from "@/components/ds/Badge";
 import { Input, Label, Progress, Select } from "@/components/ds/Field";
 import { Modal } from "@/components/ds/Modal";
 import { useToast } from "@/components/ds/Toast";
-import { formatCurrency, formatDate, toNumber } from "@/lib/format";
+import { formatCurrency, formatDate, localDateISO, toNumber } from "@/lib/format";
 
 const LOAN_TYPES = [
   { value: "home", label: "Home Loan" },
@@ -33,7 +33,7 @@ export function LoansCard() {
   const [outstanding, setOutstanding] = useState("");
   const [rate, setRate] = useState("8.75");
   const [tenure, setTenure] = useState("240");
-  const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState(() => localDateISO());
   const [emiDay, setEmiDay] = useState("5");
 
   const { data } = useQuery({
