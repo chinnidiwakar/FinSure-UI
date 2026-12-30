@@ -189,7 +189,7 @@ export function GoalsCard() {
         </div>
         <Button size="sm" variant="secondary" onClick={() => setAdding((v) => !v)}>
           <Plus className="w-3.5 h-3.5 mr-1" />
-          {adding ? "Cancel" : "New goal"}
+          {adding ? "Cancel" : "Add goal"}
         </Button>
       </div>
 
@@ -257,7 +257,7 @@ export function GoalsCard() {
                 <button
                   type="button"
                   onClick={() => setPledgingGoalId(pledgingGoalId === g.id ? null : g.id)}
-                  className="text-primary hover:underline"
+                  className="text-primary finos-link"
                 >
                   {pledgingGoalId === g.id ? "Close" : "+ Link account"}
                 </button>

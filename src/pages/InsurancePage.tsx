@@ -181,7 +181,7 @@ export function InsurancePage() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90"
             >
               <Plus className="w-3.5 h-3.5" />
-              New policy
+              Add policy
             </button>
           </div>
         }

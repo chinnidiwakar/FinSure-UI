@@ -48,7 +48,7 @@ export function OutflowsDonutWidget({ month }: { month: string }) {
       action={
         <Link
           to="/transactions"
-          className="text-xs font-medium text-secondary hover:text-primary transition-colors"
+          className="text-xs font-medium text-secondary hover:text-primary transition-colors finos-link"
         >
           {formatMonthKey(month)}
         </Link>

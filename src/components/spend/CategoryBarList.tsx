@@ -121,7 +121,7 @@ export function ReviewChip({
       type="button"
       onClick={onClick}
       className={cn(
-        "shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+        "shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
         active
           ? "border-transparent bg-warning text-inverse"
           : "border-warning/40 text-warning hover:bg-warning/10"

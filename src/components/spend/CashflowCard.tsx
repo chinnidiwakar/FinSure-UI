@@ -22,7 +22,7 @@ import { cn } from "@/lib/cn";
 
 const ALLOCATION_META: Record<string, { color: string; icon: LucideIcon }> = {
   expense: { color: "var(--color-destructive)", icon: Receipt },
-  investment: { color: "#6366f1", icon: TrendingUp },
+  investment: { color: "#0e9384", icon: TrendingUp },
   transfer: { color: "#0ea5e9", icon: ArrowLeftRight },
   cc_payment: { color: "#94a3b8", icon: CreditCard },
 };

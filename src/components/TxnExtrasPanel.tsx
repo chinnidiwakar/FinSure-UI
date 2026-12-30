@@ -154,7 +154,7 @@ export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
               <button
                 type="button"
                 onClick={() => clearSplitsMut.mutate()}
-                className="text-micro text-destructive hover:underline"
+                className="text-micro text-destructive finos-link"
               >
                 Clear
               </button>
@@ -180,7 +180,7 @@ export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
                 }
                 setEditingSplits((v) => !v);
               }}
-              className="text-micro text-primary hover:underline"
+              className="text-micro text-primary finos-link"
             >
               {editingSplits ? "Cancel" : existingSplits.length > 0 ? "Edit" : "Split"}
             </button>
@@ -249,7 +249,7 @@ export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={uploadMut.isPending}
-            className="inline-flex items-center gap-1 text-micro text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-micro text-primary finos-link"
           >
             <Upload className="w-3 h-3" />
             {uploadMut.isPending ? "Uploading…" : "Attach file"}
@@ -274,7 +274,7 @@ export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
                   href={finosApi.attachmentDownloadUrl(txn.id, a.id)}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1.5 truncate hover:underline"
+                  className="flex items-center gap-1.5 truncate finos-link"
                 >
                   <Download className="w-3 h-3 shrink-0" />
                   <span className="truncate">{a.filename}</span>

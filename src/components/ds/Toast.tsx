@@ -106,7 +106,7 @@ function ToastCard({
             item.action?.onClick();
             onDismiss(item.id);
           }}
-          className="text-xs font-semibold text-info hover:underline shrink-0 px-1.5 py-0.5 rounded finos-press"
+          className="text-xs font-semibold text-info finos-link shrink-0 px-1.5 py-0.5 rounded finos-press"
         >
           {item.action.label}
         </button>

@@ -31,7 +31,10 @@ function Row({ account }: { account: UnknownAccount }) {
     <div className="rounded-lg border border-border-subdued bg-container overflow-hidden">
       <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <BankBadge institution={account.institution} />
+          <BankBadge
+            institution={account.institution}
+            holdingType={account.account_kind === "credit_card" ? "credit_card" : "savings_account"}
+          />
           <div className="min-w-0">
             <p className="text-sm font-medium truncate">
               {account.institution}

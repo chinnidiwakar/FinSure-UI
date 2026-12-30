@@ -2,11 +2,27 @@ import React, { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { bankLogoSrc, resolveBank, resolveBrandLogo } from "@/lib/banks";
+import {
+  holdingMarkKind,
+  institutionKind,
+  isCashEntityLabel,
+  isMfCentralLabel,
+  isPluxeeLabel,
+  isScapiaLabel,
+  isUpiEntityLabel,
+} from "@/lib/entityMarks";
+import {
+  CashMark,
+  HoldingMark,
+  InstitutionMark,
+  MerchantMark,
+  UpiMark,
+} from "@/components/ds/EntityMark";
 
 /**
  * Surface card. A single container tone + hairline ring carries the edge; no
- * border + shadow stacking. Hover lift is opt-in via `interactive`, and subtle
- * cursor spotlight (Light & Dark) is opt-in via `spotlight`.
+ * border + shadow stacking. Hover lift is opt-in via `interactive`: linked or
+ * selectable cards rise 2px with a darker hairline and a soft shadow.
  */
 export function Card({
   children,
@@ -46,9 +62,9 @@ export function CollapsibleCard({
   action,
   controls,
   defaultOpen = true,
+  spotlight = false,
   open: controlledOpen,
   onOpenChange,
-  spotlight = false,
   children,
   className,
 }: {
@@ -56,9 +72,9 @@ export function CollapsibleCard({
   action?: React.ReactNode;
   controls?: React.ReactNode;
   defaultOpen?: boolean;
+  spotlight?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  spotlight?: boolean;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -136,9 +152,8 @@ export function InsetCard({
 }
 
 /**
- * Sure's signature Inset Well Table:
- * Soft inset outer well with a small uppercase header bar + unified inner sheet
- * with hairline dividers.
+ * One-box table: a single bordered sheet with a quiet header strip and hairline
+ * dividers. No nested well-inside-a-card ring.
  */
 export function SureWellTable({
   header,
@@ -152,82 +167,73 @@ export function SureWellTable({
   return (
     <div
       className={cn(
-        "bg-container-inset rounded-xl p-1.5 border border-border-subdued",
+        "bg-container rounded-xl border border-border-subdued overflow-hidden",
         className
       )}
     >
       {header && (
-        <div className="px-3.5 py-2 text-micro font-semibold uppercase tracking-[0.08em] text-subdued">
+        <div className="border-b border-divider bg-container-inset/40 px-4 py-2.5 text-mini font-medium text-secondary">
           {header}
         </div>
       )}
-      <div className="bg-container rounded-xl border border-border-subdued divide-y divide-divider overflow-hidden">
-        {children}
-      </div>
+      <div className="divide-y divide-divider overflow-x-auto">{children}</div>
     </div>
   );
 }
-
-// Curated, vivid but harmonious — derived from the same chart ramp so avatars,
-// donuts and category bars stay one color language.
-const AVATAR_PALETTE = [
-  "#6172f3", // indigo
-  "#12b76a", // green
-  "#2e90fa", // blue
-  "#f79009", // amber
-  "#f23e94", // pink
-  "#875bf7", // violet
-  "#06aed4", // cyan
-];
 
 export function PastelAvatar({
   label,
   size = "md",
   className,
+  holdingType,
+  metal,
+  category,
 }: {
   label: string;
   size?: "sm" | "md";
   className?: string;
+  holdingType?: string | null;
+  metal?: string | null;
+  category?: string | null;
 }) {
-  const clean = (label || "?").trim();
-  let hash = 0;
-  for (let i = 0; i < clean.length; i++) {
-    hash = (hash * 31 + clean.charCodeAt(i)) | 0;
+  if (holdingType || metal) {
+    return (
+      <HoldingMark
+        kind={holdingMarkKind(holdingType, label, metal)}
+        size={size}
+        className={className}
+      />
+    );
   }
-  const color = AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
-  const initial = clean.charAt(0).toUpperCase() || "?";
-
-  return (
-    <div
-      className={cn(
-        "rounded-full flex items-center justify-center font-semibold shrink-0",
-        size === "sm" ? "w-6 h-6 text-micro" : "w-7 h-7 text-mini",
-        className
-      )}
-      style={{ backgroundColor: `${color}24`, color }}
-    >
-      {initial}
-    </div>
-  );
+  if (isUpiEntityLabel(label)) {
+    return <UpiMark size={size} className={className} />;
+  }
+  return <MerchantMark label={label} category={category} size={size} className={className} />;
 }
 
 /**
  * Renders the real bank/institution logo from /banks/<id>.<ext> when available,
- * a brand-colored badge for known logo-less institutions, or PastelAvatar fallback.
+ * otherwise a type-aware icon (cash, metals, card, wallet, landmark).
  */
 export function InstitutionAvatar({
   institution,
   nickname,
+  holdingType,
+  metal,
   size = "sm",
   className,
 }: {
   institution?: string | null;
   nickname: string;
+  holdingType?: string | null;
+  metal?: string | null;
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
   const [imgError, setImgError] = useState(false);
-  const bank = resolveBank(institution, nickname);
+  const localKind =
+    isMfCentralLabel(institution) || isMfCentralLabel(nickname) ? "mfcentral" : null;
+  const bank = localKind ? null : resolveBank(institution, nickname);
   const logo = bankLogoSrc(bank);
 
   const dims =
@@ -257,26 +263,12 @@ export function InstitutionAvatar({
     );
   }
 
-  if (bank?.color && bank?.abbr) {
-    return (
-      <div
-        className={cn(
-          "rounded-full text-white flex items-center justify-center font-bold tracking-tight shrink-0",
-          size === "lg" ? "w-9 h-9 text-micro" : size === "md" ? "w-7 h-7 text-micro" : "w-6 h-6 text-micro",
-          bank.color,
-          className
-        )}
-        title={bank.name}
-      >
-        {bank.abbr.slice(0, 3)}
-      </div>
-    );
-  }
-
+  const kind = localKind ?? institutionKind(institution, nickname, holdingType);
+  const metalKind = metal === "silver" || metal === "gold" ? metal : null;
   return (
-    <PastelAvatar
-      label={institution || nickname}
-      size={size === "lg" ? "md" : size}
+    <InstitutionMark
+      kind={metalKind ?? kind}
+      size={size}
       className={className}
     />
   );
@@ -284,18 +276,23 @@ export function InstitutionAvatar({
 
 /**
  * Renders a merchant/brand logo from /brands/* (or bank logo fallback) when matched,
- * otherwise falls back cleanly to PastelAvatar.
+ * a UPI rail mark for unmatched UPI labels, otherwise a category or store icon.
  */
 export function BrandAvatar({
   label,
+  category,
   size = "sm",
   className,
 }: {
   label: string;
+  category?: string | null;
   size?: "sm" | "md";
   className?: string;
 }) {
   const [imgError, setImgError] = useState(false);
+  if (isMfCentralLabel(label)) {
+    return <InstitutionMark kind="mfcentral" size={size} className={className} />;
+  }
   const brand = resolveBrandLogo(label);
 
   if (brand && !imgError) {
@@ -318,5 +315,18 @@ export function BrandAvatar({
     );
   }
 
-  return <PastelAvatar label={label} size={size} className={className} />;
+  if (isUpiEntityLabel(label)) {
+    return <UpiMark size={size} className={className} />;
+  }
+  if (isCashEntityLabel(label)) {
+    return <CashMark size={size} className={className} />;
+  }
+  if (isScapiaLabel(label)) {
+    return <InstitutionMark kind="scapia" size={size} className={className} />;
+  }
+  if (isPluxeeLabel(label)) {
+    return <InstitutionMark kind="pluxee" size={size} className={className} />;
+  }
+
+  return <MerchantMark label={label} category={category} size={size} className={className} />;
 }

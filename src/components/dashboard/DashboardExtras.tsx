@@ -141,7 +141,7 @@ export function UpcomingBillsCard() {
         <span className="text-sm font-medium flex items-center gap-2">
           <CalendarClock className="w-4 h-4" /> Upcoming &amp; Overdue
         </span>
-        <Link to="/bills" className="text-mini text-info hover:underline">
+        <Link to="/bills" className="text-mini text-info finos-link">
           View all →
         </Link>
       </div>

@@ -136,7 +136,7 @@ function BillRow({
                 aria-label="Bill category"
                 value={billCategory(bill)}
                 onChange={(e) => onReclassify(bill.id, e.target.value)}
-                className="rounded border border-border-subdued bg-container px-1.5 py-0.5 text-[11px] text-secondary hover:text-primary focus:outline-none"
+                className="rounded border border-border-subdued bg-container px-1.5 py-0.5 text-mini text-secondary hover:text-primary focus:outline-none"
               >
                 {BILL_CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>

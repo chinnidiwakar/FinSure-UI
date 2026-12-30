@@ -45,7 +45,7 @@ export function InvestmentSummaryWidget() {
       action={
         <Link
           to="/portfolio"
-          className="text-xs font-medium text-secondary hover:text-primary transition-colors"
+          className="text-xs font-medium text-secondary hover:text-primary transition-colors finos-link"
         >
           Full portfolio
         </Link>
@@ -97,7 +97,7 @@ export function InvestmentSummaryWidget() {
                   className="grid grid-cols-12 items-center px-3.5 py-2.5 text-bodySm hover:bg-container-hover transition-colors"
                 >
                   <div className="col-span-5 flex items-center gap-2.5 min-w-0">
-                    <PastelAvatar label={label} size="sm" />
+                    <PastelAvatar label={label} holdingType={h.holding_type} size="sm" />
                     <div className="min-w-0">
                       <div className="font-medium text-primary truncate">{label}</div>
                       <div className="text-mini text-subdued truncate">

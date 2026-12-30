@@ -170,13 +170,13 @@ export function RetirementCard() {
               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-divider)" vertical={false} />
               <XAxis
                 dataKey="age"
-                tick={{ fontSize: 11, fill: "var(--color-text-subdued)" }}
+                tick={{ fontSize: 12, fill: "var(--color-text-subdued)" }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 tickFormatter={(v) => money(v, "INR", { compact: true })}
-                tick={{ fontSize: 11, fill: "var(--color-text-subdued)" }}
+                tick={{ fontSize: 12, fill: "var(--color-text-subdued)" }}
                 axisLine={false}
                 tickLine={false}
                 width={68}
@@ -200,7 +200,7 @@ export function RetirementCard() {
                 x={form.retirement_age}
                 stroke="var(--color-text-subdued)"
                 strokeDasharray="4 4"
-                label={{ value: "Retire", position: "top", fill: "var(--color-text-subdued)", fontSize: 10 }}
+                label={{ value: "Retire", position: "top", fill: "var(--color-text-subdued)", fontSize: 12 }}
               />
               <Area
                 type="monotone"
@@ -252,7 +252,7 @@ export function RetirementCard() {
           className="space-y-4 pt-2 border-t border-divider"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-micro uppercase tracking-[0.08em] text-subdued font-semibold">
+            <span className="text-mini font-medium text-subdued">
               Assumptions
             </span>
             {dash?.net_worth !== undefined && (
@@ -264,7 +264,7 @@ export function RetirementCard() {
                     current_corpus: Math.max(0, Math.round(toNumber(dash.net_worth))),
                   }))
                 }
-                className="inline-flex items-center gap-1 text-xs font-medium text-info hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-info finos-link"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 Use current net worth

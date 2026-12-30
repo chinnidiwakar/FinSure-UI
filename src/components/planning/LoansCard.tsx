@@ -170,7 +170,7 @@ export function LoansCard() {
 
               <div className="flex items-end justify-between gap-2">
                 <div>
-                  <span className="block text-micro uppercase tracking-[0.06em] text-subdued">
+                  <span className="block text-mini text-subdued">
                     Balance
                   </span>
                   <span className="text-figure font-semibold tabular-nums text-destructive" data-privacy>
@@ -178,7 +178,7 @@ export function LoansCard() {
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="block text-micro uppercase tracking-[0.06em] text-subdued">
+                  <span className="block text-mini text-subdued">
                     EMI / mo
                   </span>
                   <span className="text-sm font-semibold tabular-nums text-primary" data-privacy>

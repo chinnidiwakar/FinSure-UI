@@ -23,7 +23,7 @@ function Group({
     <div className="space-y-1">
       <div className="flex items-center gap-1.5 px-1">
         <span className="text-secondary">{icon}</span>
-        <p className="text-mini font-semibold uppercase tracking-[0.08em] text-secondary">
+        <p className="text-mini font-medium text-secondary">
           {label}
         </p>
       </div>
@@ -47,7 +47,12 @@ function AccountRow({
   return (
     <div className="flex items-center justify-between gap-3 py-2.5">
       <div className="flex items-center gap-2.5 min-w-0">
-        <BankBadge institution={account.institution} />
+        <BankBadge
+          institution={account.institution}
+          fallbackLabel={account.nickname}
+          holdingType={account.holding_type}
+          metal={typeof account.metadata?.metal === "string" ? account.metadata.metal : null}
+        />
         <div className="min-w-0">
           <p className="text-sm font-medium truncate">{account.nickname}</p>
           {masked && <p className="text-mini text-secondary font-mono">{masked}</p>}
@@ -77,7 +82,7 @@ function AccountRow({
             )}
           </>
         ) : (
-          <Link to="/settings?tab=ingest" className="text-mini text-info hover:underline">
+          <Link to="/settings?tab=ingest" className="text-mini text-info finos-link">
             Upload →
           </Link>
         )}
@@ -180,7 +185,7 @@ export function NetWorthPanel() {
       <Card className="p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-divider">
           <div>
-            <p className="text-mini font-medium uppercase tracking-[0.08em] text-secondary">
+            <p className="text-mini font-medium text-secondary">
               Net Worth
             </p>
             <p className="text-3xl font-semibold tabular-nums mt-0.5" data-privacy>

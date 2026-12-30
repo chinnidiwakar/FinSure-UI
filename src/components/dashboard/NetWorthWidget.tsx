@@ -133,7 +133,7 @@ export function NetWorthWidget({
                 <XAxis
                   dataKey="date"
                   tickFormatter={(v) => formatDate(v, "medium")}
-                  tick={{ fontSize: 11, fill: "var(--color-text-subdued)" }}
+                  tick={{ fontSize: 12, fill: "var(--color-text-subdued)" }}
                   axisLine={false}
                   tickLine={false}
                   minTickGap={60}

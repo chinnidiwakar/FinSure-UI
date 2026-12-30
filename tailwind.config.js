@@ -103,10 +103,10 @@ export default {
         "border-xl": "var(--shadow-border-xl)",
       },
       fontSize: {
-        // Tuned for comfortable long-session reading (~1px larger than ultra-dense
-        // defaults while keeping tables, badges, and sidebars crisp).
-        micro: ["11px", { lineHeight: "15px" }],   // caps labels, badges, pills
-        mini: ["12px", { lineHeight: "17px" }],    // secondary meta text
+        // Floor of 12px for micro labels and badges; 13px for secondary meta.
+        // (Nothing renders below 12px anywhere in the app.)
+        micro: ["12px", { lineHeight: "16px" }],   // badge and pill labels
+        mini: ["13px", { lineHeight: "18px" }],    // secondary meta text
         caption: ["13px", { lineHeight: "18px" }], // dense table cells
         bodySm: ["14px", { lineHeight: "20px" }],  // comfortable body
         figure: ["24px", { lineHeight: "1.15" }],  // KPI money figures

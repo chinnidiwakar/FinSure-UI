@@ -111,14 +111,14 @@ export function DailyBurnChart({
           </defs>
           <XAxis
             dataKey="day"
-            tick={{ fontSize: 10, fill: "var(--color-text-subdued)" }}
+            tick={{ fontSize: 12, fill: "var(--color-text-subdued)" }}
             axisLine={false}
             tickLine={false}
             interval={4}
           />
           <YAxis
             tickFormatter={(v) => (masked ? PRIVACY_MASK : fmtAxis(v))}
-            tick={{ fontSize: 10, fill: "var(--color-text-subdued)" }}
+            tick={{ fontSize: 12, fill: "var(--color-text-subdued)" }}
             axisLine={false}
             tickLine={false}
             width={44}

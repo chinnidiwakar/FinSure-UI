@@ -96,17 +96,20 @@
   --shadow-border-lg: var(--shadow-lg), 0 0 0 1px var(--color-alpha-black-50);
   --shadow-border-xl: var(--shadow-xl), 0 0 0 1px var(--color-alpha-black-50);
 
-  /* Chart / category palette — vivid but harmonious */
+  /* Chart / category palette — vivid but harmonious, no violet or lavender */
   --chart-1: #12b76a;
   --chart-2: #2e90fa;
-  --chart-3: #875bf7;
-  --chart-4: #d444f1;
+  --chart-3: #0e9384;
+  --chart-4: #eaaa08;
   --chart-5: #f23e94;
   --chart-6: #ff692e;
   --chart-7: #f79009;
   --chart-8: #06aed4;
   --chart-9: #f13636;
-  --chart-10: #6172f3;
+  --chart-10: #667085;
+
+  --app-header-h: 56px;
+  --detail-pane-w: 380px;
 
   /* RGB channels for Tailwind alpha variants (bg-container/90, ring-primary/20) */
   --rgb-surface: 247 247 247;
@@ -171,17 +174,17 @@
   --shadow-border-lg: var(--shadow-lg), 0 0 0 1px var(--color-alpha-white-50);
   --shadow-border-xl: var(--shadow-xl), 0 0 0 1px var(--color-alpha-white-50);
 
-  /* Slightly brighter chart steps for legibility on black */
+  /* Slightly brighter chart steps for legibility on black, no violet */
   --chart-1: #34d583;
   --chart-2: #53b1fd;
-  --chart-3: #a48afb;
-  --chart-4: #e478fa;
+  --chart-3: #2ed3b7;
+  --chart-4: #fec84b;
   --chart-5: #f86ba7;
   --chart-6: #ff9c66;
   --chart-7: #fdb022;
   --chart-8: #22ccee;
   --chart-9: #ed4e4e;
-  --chart-10: #8098f9;
+  --chart-10: #98a2b3;
 
   --rgb-surface: 5 5 6;
   --rgb-surface-hover: 36 36 36;
@@ -278,7 +281,10 @@
   --motion-fast: 150ms;
   --motion-base: 220ms;
   --motion-slow: 320ms;
-  --ease-premium: cubic-bezier(0.2, 0.75, 0.25, 1);
+  --ease-premium: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
 }
 
 html {
@@ -356,19 +362,86 @@ textarea {
   }
 }
 
-/* Tactile button press compression (transform-only, runs smoothly on any device). */
-.finos-press {
-  transition: transform 110ms var(--ease-premium),
-    color var(--motion-fast) ease,
-    background-color var(--motion-fast) ease,
-    border-color var(--motion-fast) ease,
-    opacity var(--motion-fast) ease;
+/* Button hover/press layer: every button steps up 1px on hover (fine pointer
+   only), and presses 1px down with a 0.985 scale. Transform and colour only.
+   Tabs and switches keep their own indicator/knob motion. */
+button:not(:disabled):not([role="tab"]):not([role="switch"]) {
+  transition-property: transform, color, background-color, border-color, opacity, box-shadow;
+  transition-duration: var(--m-out);
+  transition-timing-function: var(--ease-premium);
 }
-.finos-press:active:not(:disabled) {
-  transform: scale(0.97);
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):not([role="tab"]):not([role="switch"]):hover {
+    transform: translateY(-1px);
+    transition-duration: var(--m-in);
+  }
 }
-.finos-press-icon:active:not(:disabled) {
-  transform: scale(0.92);
+button:not(:disabled):not([role="tab"]):not([role="switch"]):active {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: var(--m-press);
+}
+
+/* Header chrome stays aligned with Search while the pointer is over it. */
+header button:not(:disabled):not([role="tab"]):not([role="switch"]):hover,
+header button:not(:disabled):not([role="tab"]):not([role="switch"]):active {
+  transform: none;
+}
+
+.finos-header-icon {
+  display: inline-flex;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--color-text-secondary);
+  background: transparent;
+}
+.finos-header-icon:hover {
+  color: var(--color-text-primary);
+}
+.finos-header-icon-logout:hover {
+  color: var(--color-destructive);
+}
+.finos-header-icon-chip {
+  display: inline-flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  transition: background-color var(--m-in) var(--ease-premium), color var(--m-in) var(--ease-premium);
+}
+.finos-header-icon:hover .finos-header-icon-chip {
+  background: var(--color-surface-hover);
+}
+.finos-header-icon[aria-pressed="true"] {
+  color: var(--color-text-primary);
+}
+.finos-header-icon[aria-pressed="true"] .finos-header-icon-chip {
+  background: var(--color-surface-inset);
+}
+
+/* Running-text links: the underline draws left to right on hover/focus. */
+.finos-link {
+  position: relative;
+  transition: color var(--m-in) ease;
+}
+.finos-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--m-in) var(--ease-premium);
+}
+.finos-link:hover::after,
+.finos-link:focus-visible::after {
+  transform: scaleX(1);
 }
 
 /* Smooth CSS accordion (zero JS measurement needed). */
@@ -395,45 +468,6 @@ textarea {
   animation: finsure-slide-right 210ms var(--ease-premium) both;
 }
 
-/* Subtle cursor spotlight on opt-in hero/featured cards — both Light & Dark. */
-@media (hover: hover) and (pointer: fine) {
-  .finos-spotlight {
-    position: relative;
-  }
-  .finos-spotlight::before {
-    content: "";
-    pointer-events: none;
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    opacity: 0;
-    transition: opacity 220ms ease;
-    background: radial-gradient(
-      360px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(11, 11, 11, 0.045),
-      transparent 65%
-    );
-    z-index: 0;
-  }
-  [data-theme="dark"] .finos-spotlight::before {
-    background: radial-gradient(
-      360px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(255, 255, 255, 0.055),
-      transparent 65%
-    );
-  }
-  .finos-spotlight:hover::before {
-    opacity: 1;
-  }
-  html[data-spotlight="off"] .finos-spotlight::before {
-    display: none;
-  }
-  .finos-spotlight > * {
-    position: relative;
-    z-index: 1;
-  }
-}
-
 /* Draining progress bar inside Toast notifications. */
 .finos-toast-bar {
   transform-origin: left center;
@@ -448,24 +482,6 @@ textarea {
 .finos-page-enter {
   animation: finsure-enter 300ms var(--ease-premium) both;
 }
-.finos-stagger > * {
-  animation: finsure-enter 300ms var(--ease-premium) both;
-}
-.finos-stagger > *:nth-child(2) {
-  animation-delay: 30ms;
-}
-.finos-stagger > *:nth-child(3) {
-  animation-delay: 60ms;
-}
-.finos-stagger > *:nth-child(4) {
-  animation-delay: 90ms;
-}
-.finos-stagger > *:nth-child(5) {
-  animation-delay: 120ms;
-}
-.finos-stagger > *:nth-child(6) {
-  animation-delay: 150ms;
-}
 .finos-surface {
   transition: background-color var(--motion-base) var(--ease-premium),
     border-color var(--motion-base) var(--ease-premium),
@@ -474,14 +490,15 @@ textarea {
 }
 .finos-card {
   border: 1px solid var(--color-border-subdued);
-  transition: border-color var(--motion-base) var(--ease-premium),
-    box-shadow var(--motion-base) var(--ease-premium), transform var(--motion-base) var(--ease-premium);
+  transition: border-color var(--m-out) var(--ease-premium),
+    box-shadow var(--m-out) var(--ease-premium), transform var(--m-out) var(--ease-premium);
 }
 @media (hover: hover) and (pointer: fine) {
   .finos-lift:hover {
     border-color: var(--color-border-secondary);
     box-shadow: var(--shadow-border-sm);
-    transform: translateY(-1px);
+    transform: translateY(-2px);
+    transition-duration: 180ms;
   }
   .finos-card-interactive:hover {
     border-color: var(--color-border-secondary);
@@ -540,5 +557,50 @@ textarea {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  /* A press shows as a tone change, not a movement. */
+  button:not(:disabled):not([role="tab"]):not([role="switch"]):hover,
+  button:not(:disabled):not([role="tab"]):not([role="switch"]):active,
+  .finos-lift:hover {
+    transform: none;
+  }
+}
+
+/* Subtle cursor spotlight on opt-in hero/featured cards — both Light & Dark. */
+@media (hover: hover) and (pointer: fine) {
+  .finos-spotlight {
+    position: relative;
+  }
+  .finos-spotlight::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 220ms ease;
+    background: radial-gradient(
+      360px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(11, 11, 11, 0.045),
+      transparent 65%
+    );
+    z-index: 0;
+  }
+  [data-theme="dark"] .finos-spotlight::before {
+    background: radial-gradient(
+      360px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.055),
+      transparent 65%
+    );
+  }
+  .finos-spotlight:hover::before {
+    opacity: 1;
+  }
+  html[data-spotlight="off"] .finos-spotlight::before {
+    display: none;
+  }
+  .finos-spotlight > * {
+    position: relative;
+    z-index: 1;
   }
 }

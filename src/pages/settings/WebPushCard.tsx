@@ -176,7 +176,7 @@ export function WebPushCard() {
 
       {subs.length > 0 && (
         <div className="space-y-1.5 pt-1">
-          <p className="text-micro uppercase tracking-[0.08em] text-subdued">Active browsers</p>
+          <p className="text-mini font-medium text-subdued">Active browsers</p>
           {subs.map((s) => (
             <div
               key={s.id}

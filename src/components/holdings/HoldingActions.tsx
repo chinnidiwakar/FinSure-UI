@@ -450,7 +450,7 @@ export function ReconcileButton({ label = "Reconcile" }: { label?: string } = {}
       </button>
       {result && (
         <div className="flex flex-col items-end gap-0.5 text-right max-w-md">
-          <div className="flex items-center gap-1.5 text-[11px] text-secondary">
+          <div className="flex items-center gap-1.5 text-micro text-secondary">
             <span>
               Recovered {result.recovered} ({result.sms_recovered ?? 0} SMS), still skipped{" "}
               {result.still_skipped}
@@ -468,7 +468,7 @@ export function ReconcileButton({ label = "Reconcile" }: { label?: string } = {}
             </button>
           </div>
           {result.errors > 0 && result.error_details && result.error_details.length > 0 && (
-            <ul className="text-[11px] text-destructive space-y-0.5 max-w-md">
+            <ul className="text-micro text-destructive space-y-0.5 max-w-md">
               {result.error_details.map((d, i) => (
                 <li key={i} className="truncate" title={d}>
                   {d}
@@ -479,7 +479,7 @@ export function ReconcileButton({ label = "Reconcile" }: { label?: string } = {}
         </div>
       )}
       {error && (
-        <div className="flex items-center gap-1.5 text-[11px] text-destructive">
+        <div className="flex items-center gap-1.5 text-micro text-destructive">
           <span>{error}</span>
           <button
             type="button"

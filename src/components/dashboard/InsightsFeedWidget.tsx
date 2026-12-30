@@ -57,7 +57,7 @@ export function InsightsFeedWidget({ month }: { month: string }) {
       action={
         <Link
           to="/bills"
-          className="text-xs font-medium text-secondary hover:text-primary transition-colors"
+          className="text-xs font-medium text-secondary hover:text-primary transition-colors finos-link"
         >
           View all
         </Link>

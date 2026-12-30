@@ -5,7 +5,7 @@ import { RefreshCw, Trash2, Sparkles, Plug, Link2, ShieldCheck, KeyRound, Server
 import { finosApi, getServerUrl, setServerUrl, normalizeServerUrl } from "@/api/client";
 import type { CategoryRuleRead } from "@/api/types";
 import { useApp } from "@/context/AppContext";
-import { Card, InsetWell, InsetCard } from "@/components/ds/Card";
+import { Card, InsetWell, InsetCard, BrandAvatar } from "@/components/ds/Card";
 import { CategorySelect } from "@/components/ds/CategorySelect";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { PageHeader } from "@/components/ds/PageHeader";
@@ -262,7 +262,7 @@ function ServerUrlCard() {
           <button
             type="button"
             onClick={() => void save("")}
-            className="text-xs text-secondary hover:text-primary underline"
+            className="text-xs text-secondary hover:text-primary finos-link"
           >
             Reset to default
           </button>
@@ -583,7 +583,7 @@ function ConnectionsTab() {
             <Link2 className="w-4 h-4 text-secondary" />
             <h2 className="text-sm font-medium">Email &amp; Provider Connections</h2>
           </div>
-          <Link to="/activity?channel=email" className="text-mini text-info hover:underline">
+          <Link to="/activity?channel=email" className="text-mini text-info finos-link">
             Email ingest activity →
           </Link>
         </div>
@@ -709,11 +709,14 @@ function ConnectionsTab() {
           {/* Groww */}
           <InsetCard className="p-4 space-y-3 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="font-medium text-sm">Groww</div>
-                <div className="text-mini text-subdued">
-                  {groww?.holdings_count ? `${groww.holdings_count} holdings` : "Stocks & mutual funds (TOTP API)"}
-                  {groww?.last_synced_at ? ` · Last sync ${formatDate(groww.last_synced_at)}` : ""}
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BrandAvatar label="Groww" size="md" />
+                <div className="min-w-0">
+                  <div className="font-medium text-sm">Groww</div>
+                  <div className="text-mini text-subdued">
+                    {groww?.holdings_count ? `${groww.holdings_count} holdings` : "Stocks & mutual funds (TOTP API)"}
+                    {groww?.last_synced_at ? ` · Last sync ${formatDate(groww.last_synced_at)}` : ""}
+                  </div>
                 </div>
               </div>
               <Badge variant={groww?.configured ? "success" : "neutral"}>
@@ -796,11 +799,14 @@ function ConnectionsTab() {
           {/* MFCentral */}
           <InsetCard className="p-4 space-y-3 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="font-medium text-sm">MFCentral</div>
-                <div className="text-mini text-subdued">
-                  {mfcentral?.pan_masked ? `PAN ${mfcentral.pan_masked}` : "CAS mutual fund sync"}
-                  {mfcentral?.last_synced_at ? ` · Last sync ${formatDate(mfcentral.last_synced_at)}` : ""}
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BrandAvatar label="MFCentral" size="md" />
+                <div className="min-w-0">
+                  <div className="font-medium text-sm">MFCentral</div>
+                  <div className="text-mini text-subdued">
+                    {mfcentral?.pan_masked ? `PAN ${mfcentral.pan_masked}` : "CAS mutual fund sync"}
+                    {mfcentral?.last_synced_at ? ` · Last sync ${formatDate(mfcentral.last_synced_at)}` : ""}
+                  </div>
                 </div>
               </div>
               <Badge variant={mfcentral?.token_connected ? "success" : mfcentral?.configured ? "warning" : "neutral"}>
@@ -887,12 +893,15 @@ function ConnectionsTab() {
           {/* Zerodha */}
           <InsetCard className="p-4 space-y-3 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="font-medium text-sm">Zerodha (Kite Connect)</div>
-                <div className="text-mini text-subdued">
-                  Stocks, ETFs &amp; Coin mutual funds
-                  {zerodha?.holdings_count ? ` · ${zerodha.holdings_count} holdings` : ""}
-                  {zerodha?.last_synced_at ? ` · Last sync ${formatDate(zerodha.last_synced_at)}` : ""}
+              <div className="flex items-center gap-2.5 min-w-0">
+                <BrandAvatar label="Zerodha" size="md" />
+                <div className="min-w-0">
+                  <div className="font-medium text-sm">Zerodha (Kite Connect)</div>
+                  <div className="text-mini text-subdued">
+                    Stocks, ETFs &amp; Coin mutual funds
+                    {zerodha?.holdings_count ? ` · ${zerodha.holdings_count} holdings` : ""}
+                    {zerodha?.last_synced_at ? ` · Last sync ${formatDate(zerodha.last_synced_at)}` : ""}
+                  </div>
                 </div>
               </div>
               <Badge
@@ -942,8 +951,8 @@ function ConnectionsTab() {
                     )}
                   </div>
                 </div>
-                <p className="text-[11px] text-subdued">
-                  Kite redirect URL: <code>{window.location.origin}/api/v1/connectors/zerodha/callback</code>
+                <p className="break-words text-mini text-subdued">
+                  Kite redirect URL: <code className="break-all">{window.location.origin}/api/v1/connectors/zerodha/callback</code>
                 </p>
               </form>
             ) : (
@@ -1502,7 +1511,7 @@ function AccessTab() {
   }
 }`}
         footer={
-          <Link to="/activity" className="text-mini text-info hover:underline">
+          <Link to="/activity" className="text-mini text-info finos-link">
             View activity log →
           </Link>
         }

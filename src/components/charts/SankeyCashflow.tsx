@@ -223,7 +223,7 @@ export function SankeyCashflow({
                 y={n.y + n.h / 2}
                 textAnchor="end"
                 dominantBaseline="middle"
-                className="fill-current text-[11px]"
+                className="fill-current text-[12px]"
               >
                 {n.label}
               </text>
@@ -243,7 +243,7 @@ export function SankeyCashflow({
             x={layout.midX + layout.barW / 2}
             y={Math.max(10, layout.poolY - 6)}
             textAnchor="middle"
-            className="fill-current text-[10px] opacity-70"
+            className="fill-current text-[12px] opacity-70"
           >
             Cash Flow
           </text>
@@ -263,7 +263,7 @@ export function SankeyCashflow({
                 y={n.y + n.h / 2}
                 textAnchor="start"
                 dominantBaseline="middle"
-                className="fill-current text-[11px]"
+                className="fill-current text-[12px]"
               >
                 {n.label} · {money(n.value)}
               </text>

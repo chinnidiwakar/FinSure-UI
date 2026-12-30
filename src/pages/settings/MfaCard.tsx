@@ -121,7 +121,7 @@ export function MfaCard() {
           <button
             type="button"
             onClick={() => setBackupCodes(null)}
-            className="text-mini text-secondary hover:text-primary underline"
+            className="text-mini text-secondary hover:text-primary finos-link"
           >
             I&apos;ve saved these codes
           </button>
@@ -166,7 +166,7 @@ export function MfaCard() {
             </div>
             <a
               href={setup.otpauth_uri}
-              className="inline-block text-mini text-info hover:underline"
+              className="inline-block text-mini text-info finos-link"
             >
               Open directly in authenticator app →
             </a>
@@ -223,7 +223,7 @@ export function MfaCard() {
               <button
                 type="button"
                 onClick={() => setShowDisable(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-destructive finos-link"
               >
                 <ShieldOff className="w-3.5 h-3.5" />
                 Disable MFA

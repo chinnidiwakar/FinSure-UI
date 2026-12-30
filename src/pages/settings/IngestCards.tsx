@@ -107,7 +107,7 @@ export function SmsWebhookCard() {
         )}
       </div>
       <div className="flex items-center justify-between pt-1 text-mini">
-        <Link to="/activity?channel=sms" className="text-info hover:underline">
+        <Link to="/activity?channel=sms" className="text-info finos-link">
           View SMS ingest activity →
         </Link>
         <button
@@ -287,7 +287,7 @@ export function StatementUploadCard() {
             placeholder={mode === "ppf" ? "Usually none for HDFC" : "e.g. NAME01011990"}
             autoComplete="off"
           />
-          <p className="text-[11px] text-subdued">
+          <p className="text-mini text-subdued">
             Leave blank to auto-unlock using your saved Statement DOB and card/account last-4 digits.
           </p>
         </div>

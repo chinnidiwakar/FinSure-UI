@@ -8,11 +8,16 @@ import { Card, InsetWell, InsetCard, PastelAvatar, SureWellTable } from "@/compo
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { EmptyState, ScrollHint } from "@/components/ds/EmptyState";
+import { Drawer } from "@/components/ds/Modal";
 import { AddHoldingButton, EditHoldingButton, DeleteHoldingButton } from "@/components/holdings/HoldingActions";
+import { HoldingDetailBody, HoldingDetailPanel } from "@/components/holdings/HoldingDetailPanel";
+import { MasterDetail } from "@/components/layout/MasterDetail";
 import { buildGoldLedger } from "@/components/holdings/goldLedger";
 import { formatCurrency, formatDate, formatPercent, toNumber } from "@/lib/format";
 import { resolvePortfolioSection, type PortfolioSection } from "@/lib/urlTabs";
+import { useIsWideLayout } from "@/lib/wideLayout";
 import { cn } from "@/lib/cn";
+import type { InvestmentHolding } from "@/api/types";
 
 const ASSET_CLASS_LABEL: Record<string, string> = {
   E: "Equity (E)",
@@ -26,7 +31,7 @@ const MF_SUBTYPE_ORDER = ["Equity", "Liquid / Debt", "Gold", "Hybrid", "Internat
 /** Small uppercase section rule used across the portfolio. */
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-micro font-semibold uppercase tracking-[0.08em] text-subdued px-0.5">
+    <p className="text-mini font-medium text-secondary px-0.5">
       {children}
     </p>
   );
@@ -37,10 +42,13 @@ export function PortfolioPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const section = resolvePortfolioSection(searchParams.get("tab"));
   const [typeFilter, setTypeFilter] = useState<string>("all");
+  const isWide = useIsWideLayout();
+  const [selectedHoldingId, setSelectedHoldingId] = useState<string | null>(null);
 
   const changeSection = (next: PortfolioSection) => {
     setStatusMsg(null);
     setErrorMsg(null);
+    setSelectedHoldingId(null);
     const params = new URLSearchParams(searchParams);
     params.set("tab", next);
     setSearchParams(params, { replace: true });
@@ -212,6 +220,31 @@ export function PortfolioPage() {
   const holdings = portfolio.holdings.filter(
     (h) => typeFilter === "all" || h.holding_type === typeFilter
   );
+
+  const selectedHolding = selectedHoldingId
+    ? portfolio.holdings.find((h) => h.id === selectedHoldingId) ?? null
+    : null;
+  const selectedFullHolding = selectedHolding
+    ? allHoldings.find((h) => h.id === selectedHolding.id) ?? null
+    : null;
+
+  const toggleHolding = (id: string) => {
+    setSelectedHoldingId((current) => (current === id ? null : id));
+  };
+
+  const rowSelectProps = (h: InvestmentHolding) => ({
+    role: "button" as const,
+    tabIndex: 0,
+    "aria-pressed": selectedHoldingId === h.id,
+    "aria-label": `View details for ${h.trading_symbol || h.nickname}`,
+    onClick: () => toggleHolding(h.id),
+    onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      if ((e.target as HTMLElement).closest("button, a, input, select")) return;
+      e.preventDefault();
+      toggleHolding(h.id);
+    },
+  });
 
   const npsHoldings = allHoldings.filter((h) => h.holding_type === "nps" && h.is_active);
   const goldHoldings = allHoldings.filter((h) => h.holding_type === "gold" && h.is_active);
@@ -462,7 +495,21 @@ export function PortfolioPage() {
                 description="Connect a broker or add a holding from Accounts."
               />
             </Card>
-          ) : typeFilter === "mutual_fund" ? (
+          ) : (
+            <MasterDetail
+              hasSelection={isWide && !!selectedHolding}
+              detail={
+                selectedHolding ? (
+                  <HoldingDetailPanel
+                    holding={selectedHolding}
+                    fullHolding={selectedFullHolding}
+                    totalCurrent={portfolio.total_current}
+                    onClose={() => setSelectedHoldingId(null)}
+                  />
+                ) : undefined
+              }
+              master={
+                typeFilter === "mutual_fund" ? (
             <div className="space-y-4">
               {(() => {
                 const groups: Record<string, typeof holdings> = {};
@@ -485,10 +532,14 @@ export function PortfolioPage() {
                         <div
                           key={h.id}
                           id={`holding-${h.id}`}
-                          className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center text-bodySm"
+                          {...rowSelectProps(h)}
+                          className={cn(
+                            "grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center text-bodySm cursor-pointer",
+                            selectedHoldingId === h.id ? "bg-container-hover" : "hover:bg-container-hover"
+                          )}
                         >
                           <div className="md:col-span-4 flex items-center gap-2.5 min-w-0">
-                            <PastelAvatar label={h.trading_symbol || h.nickname} size="sm" />
+                            <PastelAvatar label={h.trading_symbol || h.nickname} holdingType={h.holding_type} size="sm" />
                             <div className="min-w-0">
                               <div className="font-medium truncate">{h.trading_symbol || h.nickname}</div>
                               <div className="text-mini text-subdued truncate">{h.nickname}</div>
@@ -546,10 +597,14 @@ export function PortfolioPage() {
                   <div
                     key={h.id}
                     id={`holding-${h.id}`}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center text-bodySm hover:bg-container-hover transition-colors scroll-mt-24"
+                    {...rowSelectProps(h)}
+                    className={cn(
+                      "grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-3 px-4 py-3 items-center text-bodySm cursor-pointer transition-colors scroll-mt-24",
+                      selectedHoldingId === h.id ? "bg-container-hover" : "hover:bg-container-hover"
+                    )}
                   >
                     <div className="md:col-span-4 flex items-center gap-2.5 min-w-0">
-                      <PastelAvatar label={label} size="sm" />
+                      <PastelAvatar label={label} holdingType={h.holding_type} size="sm" />
                       <div className="min-w-0">
                         <div className="font-medium text-primary truncate">{label}</div>
                         {h.trading_symbol && (
@@ -585,6 +640,31 @@ export function PortfolioPage() {
                 );
               })}
             </SureWellTable>
+                )
+              }
+            />
+          )}
+
+          {section === "all" && !isWide && selectedHolding && (
+            <Drawer
+              open
+              onClose={() => setSelectedHoldingId(null)}
+              title={selectedHolding.trading_symbol || selectedHolding.nickname}
+              subtitle={formatHoldingType(selectedHolding.holding_type)}
+              leading={
+                <PastelAvatar
+                  label={selectedHolding.trading_symbol || selectedHolding.nickname}
+                  holdingType={selectedHolding.holding_type}
+                  size="md"
+                />
+              }
+            >
+              <HoldingDetailBody
+                holding={selectedHolding}
+                fullHolding={selectedFullHolding}
+                totalCurrent={portfolio.total_current}
+              />
+            </Drawer>
           )}
         </>
       )}
@@ -652,7 +732,7 @@ export function PortfolioPage() {
                   className="flex items-center justify-between gap-3 px-4 py-3 text-sm group"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <PastelAvatar label={h.institution || h.nickname} size="sm" />
+                    <PastelAvatar label={h.institution || h.nickname} holdingType="ppf" size="sm" />
                     <div className="min-w-0">
                       <div className="font-medium truncate">{h.nickname}</div>
                       <div className="text-mini text-subdued truncate">
@@ -794,7 +874,9 @@ export function PortfolioPage() {
                     key={h.id}
                     className="grid grid-cols-12 items-center px-4 py-3 text-xs gap-2"
                   >
-                    <div className="col-span-4 min-w-0">
+                    <div className="col-span-4 min-w-0 flex items-center gap-2.5">
+                      <PastelAvatar label={h.nickname} holdingType="nps" size="sm" />
+                      <div className="min-w-0">
                       <div className="font-medium text-primary truncate">{h.nickname}</div>
                       <div className="text-mini text-subdued">
                         {h.metadata?.scheme_code ? `Code: ${String(h.metadata.scheme_code)}` : "NPS"}
@@ -805,6 +887,7 @@ export function PortfolioPage() {
                           </>
                         ) : null}
                         {h.balance_as_of ? ` · ${formatDate(h.balance_as_of, "short")}` : ""}
+                      </div>
                       </div>
                     </div>
                     <div className="col-span-2 text-right tabular-nums text-secondary">
@@ -980,10 +1063,18 @@ export function PortfolioPage() {
                 return (
                   <div key={h.id} id={`holding-${h.id}`} className="px-4 py-3 space-y-2 text-xs scroll-mt-24">
                     <div className="grid grid-cols-12 items-center gap-2">
-                      <div className="col-span-4 min-w-0">
-                        <div className="font-medium text-primary truncate">{h.nickname}</div>
-                        <div className="text-mini text-subdued">
-                          {h.institution || "Precious Metal"}
+                      <div className="col-span-4 min-w-0 flex items-center gap-2.5">
+                        <PastelAvatar
+                          label={h.nickname}
+                          holdingType="gold"
+                          metal={String(h.metadata?.metal ?? "gold")}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-medium text-primary truncate">{h.nickname}</div>
+                          <div className="text-mini text-subdued">
+                            {h.institution || "Precious Metal"}
+                          </div>
                         </div>
                       </div>
                       <div className="col-span-2 text-right tabular-nums text-secondary">

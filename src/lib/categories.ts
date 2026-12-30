@@ -39,17 +39,18 @@ export interface CategoryMeta {
 }
 
 // Curated ramp — vivid but harmonious, legible on light and AMOLED surfaces.
+// No violet or lavender: teal, yellow and slate replace the purple family.
 const RAMP = [
   "#12b76a", // green
   "#2e90fa", // blue
-  "#875bf7", // violet
-  "#d444f1", // fuchsia
+  "#0e9384", // teal
+  "#eaaa08", // yellow
   "#f23e94", // pink
   "#ff692e", // orange
   "#f79009", // amber
   "#06aed4", // cyan
   "#f13636", // red
-  "#6172f3", // indigo
+  "#667085", // slate
   "#9e9e9e", // neutral fallback
 ];
 
@@ -64,18 +65,18 @@ const CATEGORY_META: Record<string, CategoryMeta> = {
   transport: { icon: Bus, color: "#2e90fa" },
   fuel: { icon: Fuel, color: "#f79009" },
   shopping: { icon: ShoppingBag, color: "#f23e94" },
-  entertainment: { icon: Popcorn, color: "#d444f1" },
+  entertainment: { icon: Popcorn, color: "#eaaa08" },
   health: { icon: HeartPulse, color: "#f13636" },
   utilities: { icon: Zap, color: "#06aed4" },
-  rent: { icon: House, color: "#875bf7" },
+  rent: { icon: House, color: "#0e9384" },
   salary: { icon: Banknote, color: "#12b76a" },
   "dividend income": { icon: Coins, color: "#06aed4" },
-  investments: { icon: ChartLine, color: "#6172f3" },
+  investments: { icon: ChartLine, color: "#65a30d" },
   transfer: { icon: ArrowLeftRight, color: "#2e90fa" },
   emi: { icon: CalendarClock, color: "#f79009" },
-  insurance: { icon: ShieldCheck, color: "#875bf7" },
-  education: { icon: GraduationCap, color: "#6172f3" },
-  travel: { icon: Plane, color: "#d444f1" },
+  insurance: { icon: ShieldCheck, color: "#b54708" },
+  education: { icon: GraduationCap, color: "#667085" },
+  travel: { icon: Plane, color: "#0e9384" },
   "banking fees": { icon: Percent, color: "#9e9e9e" },
   "credit card payment": { icon: CreditCard, color: "#9e9e9e" },
   subscription: { icon: RefreshCw, color: "#f23e94" },

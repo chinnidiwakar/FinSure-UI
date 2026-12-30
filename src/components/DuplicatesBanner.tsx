@@ -23,7 +23,7 @@ function TxnSide({
   return (
     <div className="p-3 rounded-xl bg-container-inset border border-divider space-y-2 min-w-0">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-micro uppercase tracking-wide text-secondary">
+        <span className="text-mini text-secondary">
           {txn.source}
           {txn.is_pending ? " · pending" : ""}
         </span>
@@ -123,7 +123,7 @@ export function DuplicatesBanner() {
                     type="button"
                     disabled={busy}
                     onClick={() => dismissMut.mutate({ a: p.keep.id, b: p.drop.id })}
-                    className="text-mini text-secondary hover:text-primary underline-offset-2 hover:underline"
+                    className="text-mini text-secondary hover:text-primary finos-link"
                   >
                     Keep both
                   </button>

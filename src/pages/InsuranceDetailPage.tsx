@@ -204,7 +204,7 @@ export function InsuranceDetailPage() {
     return (
       <Card className="p-8 text-center space-y-2">
         <div className="text-sm font-medium">Policy not found</div>
-        <Link to="/insurance" className="text-xs text-secondary underline">
+        <Link to="/insurance" className="text-xs text-secondary finos-link">
           Back to Insurance Vault
         </Link>
       </Card>

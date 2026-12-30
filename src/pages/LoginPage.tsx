@@ -149,7 +149,7 @@ export function LoginPage() {
                   setMfaCode("");
                   setError(null);
                 }}
-                className="text-xs text-secondary hover:text-primary underline self-center"
+                className="text-xs text-secondary hover:text-primary finos-link self-center"
               >
                 Use a different account
               </button>
@@ -234,7 +234,7 @@ export function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowServer((v) => !v)}
-                className="text-info hover:underline shrink-0 font-medium"
+                className="text-info finos-link shrink-0 font-medium"
               >
                 {showServer ? "Hide" : "Configure"}
               </button>
@@ -248,7 +248,7 @@ export function LoginPage() {
                   placeholder="https://your-finos-server.example.com (blank = default)"
                   className="w-full rounded-md border border-border-secondary bg-container px-2.5 py-1.5 text-xs text-primary placeholder:text-subdued focus:outline-none focus:ring-2 focus:ring-[color:var(--color-focus-halo)]"
                 />
-                <p className="text-[11px] text-subdued">
+                <p className="text-mini text-subdued">
                   Leave blank to use the same-origin proxy (/api/v1). For local Vite dev
                   against another FinOS server, set <code>VITE_FINOS_TARGET</code> (or{" "}
                   <code>FINOS_API_URL</code>) and leave this blank so session cookies stay
@@ -288,7 +288,7 @@ export function LoginPage() {
                 setMode("signup");
                 setError(null);
               }}
-              className="hover:text-primary underline"
+              className="hover:text-primary finos-link"
             >
               Have an invite code? Create an account
             </button>
@@ -299,7 +299,7 @@ export function LoginPage() {
                 setMode("login");
                 setError(null);
               }}
-              className="hover:text-primary underline"
+              className="hover:text-primary finos-link"
             >
               Already have an account? Sign in
             </button>

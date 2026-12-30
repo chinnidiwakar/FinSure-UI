@@ -183,6 +183,8 @@ export function BalanceSheetWidget({ accounts }: { accounts: HoldingRead[] }) {
                             <InstitutionAvatar
                               institution={acc.institution}
                               nickname={acc.nickname}
+                              holdingType={acc.holding_type}
+                              metal={typeof acc.metadata?.metal === "string" ? acc.metadata.metal : null}
                               size="sm"
                             />
                             <span className="truncate text-secondary hover:text-primary">

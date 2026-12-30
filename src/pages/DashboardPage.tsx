@@ -62,7 +62,7 @@ export function DashboardLoadError({ onRetry }: { onRetry: () => void }) {
 }
 
 export function DashboardPage() {
-  const { user, period, setPeriod, selectedMonth, setSelectedMonth } = useApp();
+  const { period, setPeriod, selectedMonth, setSelectedMonth } = useApp();
   const [customize, setCustomize] = useState(false);
   const [widgets, setWidgets] = useState<WidgetConfig[]>(() => loadWidgets());
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -124,8 +124,8 @@ export function DashboardPage() {
     <div className="space-y-6 finos-page-enter">
       {/* Header */}
       <PageHeader
-        title={`Welcome back${user?.name ? `, ${user.name.split(" ")[0]}` : ""}`}
-        description="Here's your money at a glance."
+        title="Overview"
+        description="Net worth, cash flow, budgets, and recent activity."
         actions={
           <>
             <Button
@@ -134,14 +134,14 @@ export function DashboardPage() {
               onClick={() => setCustomize((c) => !c)}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              {customize ? "Done" : "Customize"}
+              {customize ? "Save layout" : "Edit layout"}
             </Button>
             <Link
               to="/accounts?new=1"
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 transition-opacity"
             >
               <Plus className="w-3.5 h-3.5" />
-              New account
+              Add account
             </Link>
           </>
         }

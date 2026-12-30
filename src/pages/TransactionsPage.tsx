@@ -15,10 +15,15 @@ import { Input, Label, Select } from "@/components/ds/Field";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { DuplicatesBanner } from "@/components/DuplicatesBanner";
-import { TxnExtrasPanel } from "@/components/TxnExtrasPanel";
 import { TxnAmount } from "@/components/ds/TxnAmount";
 import { useToast } from "@/components/ds/Toast";
+import { MasterDetail } from "@/components/layout/MasterDetail";
+import {
+  TransactionDetailBody,
+  TransactionDetailPane,
+} from "@/components/transactions/TransactionDetailPane";
 import { usePreviewFeatures } from "@/lib/previewFeatures";
+import { useIsWideLayout } from "@/lib/wideLayout";
 import {
   allSelected as allIdsSelected,
   groupTransactionsByDate,
@@ -105,6 +110,7 @@ export function TransactionsPage() {
     return hasFilter ? "all" : DEFAULT_PERIOD;
   });
   const [page, setPage] = useState(1);
+  const isWide = useIsWideLayout();
   const [selectedTxn, setSelectedTxn] = useState<TransactionRead | null>(null);
   const [notesDraft, setNotesDraft] = useState("");
   const preview = usePreviewFeatures();
@@ -424,9 +430,40 @@ export function TransactionsPage() {
     accounts.find((a) => a.id === id)?.nickname ?? "Account";
 
   const openDrawer = (txn: TransactionRead) => {
+    if (selectedTxn?.id === txn.id) {
+      setSelectedTxn(null);
+      return;
+    }
     setSelectedTxn(txn);
     setNotesDraft(txn.notes ?? "");
   };
+
+  const detailBodyProps = selectedTxn
+    ? {
+        txn: selectedTxn,
+        categories,
+        counterparties,
+        accountName: accountName(selectedTxn.account_id),
+        notesDraft,
+        onNotesDraftChange: setNotesDraft,
+        onCategoryChange: (category: string) =>
+          updateCatMut.mutate({ id: selectedTxn.id, category }),
+        onNatureChange: (payload: { nature: string | null; counterparty_id: string | null }) =>
+          updateNatureMut.mutate({ id: selectedTxn.id, ...payload }),
+        onSaveNotes: () =>
+          updateNotesMut.mutate({
+            id: selectedTxn.id,
+            notes: notesDraft.trim() || null,
+          }),
+        notesPending: updateNotesMut.isPending,
+        onDelete: () => {
+          if (window.confirm("Delete this manual transaction? Paired transfer legs will also be removed.")) {
+            deleteTxnMut.mutate(selectedTxn.id);
+          }
+        },
+        deletePending: deleteTxnMut.isPending,
+      }
+    : null;
 
   const renderRowCheckbox = (txn: TransactionRead) => (
     <input
@@ -677,6 +714,18 @@ export function TransactionsPage() {
 
       <DuplicatesBanner />
 
+      <MasterDetail
+        hasSelection={isWide && !!selectedTxn}
+        detail={
+          selectedTxn && detailBodyProps && isWide ? (
+            <TransactionDetailPane
+              {...detailBodyProps}
+              onClose={() => setSelectedTxn(null)}
+            />
+          ) : undefined
+        }
+        master={
+          <>
       {/* Date-grouped Sure Inset Well Tables */}
       {isLoading ? (
         <div className="space-y-3">
@@ -761,13 +810,14 @@ export function TransactionsPage() {
                         onClick={() => openDrawer(txn)}
                         className={cn(
                           "group/row grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 px-3.5 py-2 hover:bg-container-hover cursor-pointer transition-colors text-bodySm",
-                          selectedIds.has(txn.id) && "bg-container-inset"
+                          selectedIds.has(txn.id) && "bg-container-inset",
+                          selectedTxn?.id === txn.id && "bg-container-hover"
                         )}
                       >
                         {renderRowCheckbox(txn)}
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="hidden sm:inline-flex shrink-0">
-                            <BrandAvatar label={merchant} size="sm" />
+                            <BrandAvatar label={merchant} category={cat} size="sm" />
                           </span>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 min-w-0">
@@ -831,11 +881,12 @@ export function TransactionsPage() {
                       onClick={() => openDrawer(txn)}
                       className={cn(
                         "group/row flex items-center gap-3 px-4 py-3 hover:bg-container-hover cursor-pointer transition-colors text-bodySm",
-                        selectedIds.has(txn.id) && "bg-container-inset"
+                        selectedIds.has(txn.id) && "bg-container-inset",
+                        selectedTxn?.id === txn.id && "bg-container-hover"
                       )}
                     >
                       {renderRowCheckbox(txn)}
-                      <BrandAvatar label={merchant} size="md" />
+                      <BrandAvatar label={merchant} category={cat} size="md" />
 
                       {/* Merchant + meta + category */}
                       <div className="min-w-0 flex-1">
@@ -937,6 +988,9 @@ export function TransactionsPage() {
           </button>
         </div>
       </div>
+          </>
+        }
+      />
 
       {/* Floating bulk action bar */}
       {selected.size > 0 && (
@@ -1054,162 +1108,21 @@ export function TransactionsPage() {
         </div>
       </Drawer>
 
-      {/* Transaction Detail Slide-over Drawer */}
-      {selectedTxn && (
+      {selectedTxn && detailBodyProps && !isWide && (
         <Drawer
           open
           onClose={() => setSelectedTxn(null)}
           title={displayMerchant(selectedTxn)}
           subtitle={formatDate(selectedTxn.txn_date)}
-          leading={<BrandAvatar label={displayMerchant(selectedTxn)} size="md" />}
+          leading={
+            <BrandAvatar
+              label={displayMerchant(selectedTxn)}
+              category={effectiveCategory(selectedTxn)}
+              size="md"
+            />
+          }
         >
-          <div className="p-4 rounded-xl bg-container-inset border border-border-subdued flex items-center justify-between">
-            <span className="text-xs text-secondary">Amount</span>
-            <span
-              className={cn(
-                "text-2xl font-semibold tabular-nums",
-                toNumber(selectedTxn.amount) > 0 ? "text-success" : "text-destructive"
-              )}
-              data-privacy
-            >
-              <TxnAmount
-                amount={selectedTxn.amount}
-                fxCurrency={selectedTxn.fx_currency}
-                fxAmount={selectedTxn.fx_amount}
-                fxInrAmount={selectedTxn.fx_inr_amount}
-                showSign={toNumber(selectedTxn.amount) > 0}
-                className="text-2xl font-semibold tabular-nums"
-              />
-            </span>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-secondary">Category</label>
-            <CategorySelect
-              variant="field"
-              value={effectiveCategory(selectedTxn)}
-              options={categories}
-              onChange={(nextCat) =>
-                updateCatMut.mutate({
-                  id: selectedTxn.id,
-                  category: nextCat,
-                })
-              }
-              className="w-full"
-            />
-          </div>
-
-          <div className="space-y-2 p-3 rounded-xl bg-container-inset border border-border-subdued">
-            <label className="text-xs font-medium text-secondary block">
-              Money Nature (&ldquo;Not my money&rdquo;)
-            </label>
-            <select
-              value={selectedTxn.nature ?? ""}
-              onChange={(e) => {
-                const nextNature = e.target.value || null;
-                updateNatureMut.mutate({
-                  id: selectedTxn.id,
-                  nature: nextNature,
-                  counterparty_id: nextNature ? selectedTxn.counterparty_id ?? null : null,
-                });
-              }}
-              className="w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-xs font-medium"
-            >
-              <option value="">Standard (My money)</option>
-              <option value="lending">Lending (They owe me)</option>
-              <option value="reimbursement">Reimbursement</option>
-              <option value="custody">Custody (Held for someone)</option>
-              <option value="borrowing">Borrowing (I owe them)</option>
-              <option value="pass_through">Pass-through</option>
-            </select>
-            {selectedTxn.nature && (
-              <select
-                value={selectedTxn.counterparty_id ?? ""}
-                onChange={(e) => {
-                  const cid = e.target.value || null;
-                  updateNatureMut.mutate({
-                    id: selectedTxn.id,
-                    nature: selectedTxn.nature ?? null,
-                    counterparty_id: cid,
-                  });
-                }}
-                className="w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-xs"
-              >
-                <option value="">Select counterparty (optional)</option>
-                {counterparties.map((cp) => (
-                  <option key={cp.id} value={cp.id}>
-                    {cp.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-secondary">Notes</label>
-            <textarea
-              rows={3}
-              value={notesDraft}
-              onChange={(e) => setNotesDraft(e.target.value)}
-              placeholder="Add a note..."
-              className="w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-sm"
-            />
-            <button
-              type="button"
-              disabled={updateNotesMut.isPending}
-              onClick={() =>
-                updateNotesMut.mutate({
-                  id: selectedTxn.id,
-                  notes: notesDraft.trim() || null,
-                })
-              }
-              className="px-2.5 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90 disabled:opacity-50"
-            >
-              {updateNotesMut.isPending ? "Saving..." : "Save note"}
-            </button>
-          </div>
-
-          <div className="space-y-2 pt-3 border-t border-divider text-xs">
-            <div className="flex justify-between">
-              <span className="text-secondary">Account</span>
-              <span className="font-medium">{accountName(selectedTxn.account_id)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-secondary">Type</span>
-              <span className="font-medium">{selectedTxn.txn_type}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-secondary">Source</span>
-              <span className="font-medium">{selectedTxn.source}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-secondary">Confidence</span>
-              <span className="font-medium">{selectedTxn.confidence}</span>
-            </div>
-            <div className="space-y-1">
-              <span className="text-secondary">Raw Description</span>
-              <div className="p-2.5 rounded-lg bg-container-inset font-mono text-mini break-all">
-                {selectedTxn.description_raw}
-              </div>
-            </div>
-            {selectedTxn.source === "manual" && (
-              <div className="pt-3 border-t border-divider">
-                <button
-                  type="button"
-                  disabled={deleteTxnMut.isPending}
-                  onClick={() => {
-                    if (window.confirm("Delete this manual transaction? Paired transfer legs will also be removed.")) {
-                      deleteTxnMut.mutate(selectedTxn.id);
-                    }
-                  }}
-                  className="w-full px-3 py-2 rounded-lg border border-destructive/30 text-destructive text-xs font-medium hover:bg-destructive/10 disabled:opacity-50 transition-colors"
-                >
-                  {deleteTxnMut.isPending ? "Deleting..." : "Delete manual transaction"}
-                </button>
-              </div>
-            )}
-            <TxnExtrasPanel key={selectedTxn.id} txn={selectedTxn} />
-          </div>
+          <TransactionDetailBody {...detailBodyProps} />
         </Drawer>
       )}
 

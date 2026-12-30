@@ -359,7 +359,7 @@ export function ReportsPage() {
                       <div className="col-span-4 min-w-0">
                         <Link
                           to={`/accounts/${acc.holding_id}`}
-                          className="font-medium text-primary hover:underline truncate block"
+                          className="font-medium text-primary finos-link truncate block"
                         >
                           {acc.nickname}
                         </Link>
@@ -372,7 +372,7 @@ export function ReportsPage() {
                           {acc.opening_balance ? formatCurrency(acc.opening_balance) : "—"}
                         </div>
                         {acc.opening_as_of && (
-                          <div className="text-[10px] text-subdued">{formatDate(acc.opening_as_of)}</div>
+                          <div className="text-micro text-subdued">{formatDate(acc.opening_as_of)}</div>
                         )}
                         <QualityBadge quality={acc.opening_quality} />
                       </div>
@@ -381,7 +381,7 @@ export function ReportsPage() {
                           {acc.closing_balance ? formatCurrency(acc.closing_balance) : "—"}
                         </div>
                         {acc.closing_as_of && (
-                          <div className="text-[10px] text-subdued">{formatDate(acc.closing_as_of)}</div>
+                          <div className="text-micro text-subdued">{formatDate(acc.closing_as_of)}</div>
                         )}
                         <QualityBadge quality={acc.closing_quality} />
                       </div>
@@ -408,8 +408,8 @@ export function ReportsPage() {
                     <div className="px-4 py-6 text-center text-xs text-secondary space-y-2">
                       <p>No accounts with snapshots yet.</p>
                       <div className="flex items-center justify-center gap-3">
-                        <Link to="/accounts" className="text-info hover:underline">Add account →</Link>
-                        <Link to="/settings?tab=ingest" className="text-info hover:underline">Upload statement →</Link>
+                        <Link to="/accounts" className="text-info finos-link">Add account →</Link>
+                        <Link to="/settings?tab=ingest" className="text-info finos-link">Upload statement →</Link>
                       </div>
                     </div>
                   )}

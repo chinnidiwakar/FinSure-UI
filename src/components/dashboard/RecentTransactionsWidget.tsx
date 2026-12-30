@@ -23,7 +23,7 @@ export function RecentTransactionsWidget({
       action={
         <Link
           to="/transactions"
-          className="text-xs font-medium text-secondary hover:text-primary transition-colors"
+          className="text-xs font-medium text-secondary hover:text-primary transition-colors finos-link"
         >
           View all
         </Link>
@@ -55,7 +55,7 @@ export function RecentTransactionsWidget({
                 className="grid grid-cols-12 items-center px-3.5 py-2.5 text-bodySm hover:bg-container-hover transition-colors"
               >
                 <div className="col-span-6 flex items-center gap-2.5 min-w-0">
-                  <BrandAvatar label={merchant} size="sm" />
+                  <BrandAvatar label={merchant} category={cat} size="sm" />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="font-medium text-primary truncate">{merchant}</span>

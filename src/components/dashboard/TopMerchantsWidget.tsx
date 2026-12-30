@@ -34,7 +34,7 @@ export function TopMerchantsWidget({ month }: { month: string }) {
       action={
         <Link
           to="/reports"
-          className="text-xs font-medium text-secondary hover:text-primary transition-colors"
+          className="text-xs font-medium text-secondary hover:text-primary transition-colors finos-link"
         >
           {formatMonthKey(month)}
         </Link>

@@ -214,10 +214,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   setAccountSidebarOpen((o) => !o);
                 }
               }}
-              className="min-h-11 min-w-11 p-1.5 rounded-lg text-secondary hover:text-primary hover:bg-surface-hover transition-colors"
+              className="finos-header-icon"
               title="Toggle accounts sidebar"
             >
-              <PanelLeft className="w-4 h-4" />
+              <span className="finos-header-icon-chip">
+                <PanelLeft className="w-4 h-4" />
+              </span>
             </button>
             <div className="flex items-center gap-2 text-bodySm min-w-0">
               <Link to="/" className="lg:hidden shrink-0" aria-label="FinSure home">
@@ -251,29 +253,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={togglePrivacyMode}
               title={privacyMode ? "Show balances" : "Hide balances (Privacy mode)"}
-              className={cn(
-                "min-h-11 min-w-11 p-2 rounded-lg text-secondary hover:text-primary hover:bg-surface-hover transition-colors",
-                privacyMode && "bg-surface-inset text-primary"
-              )}
+              aria-label={privacyMode ? "Show balances" : "Hide balances (Privacy mode)"}
+              aria-pressed={privacyMode}
+              className="finos-header-icon"
             >
-              {privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              <span className="finos-header-icon-chip">
+                {privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </span>
             </button>
             <button
               type="button"
               onClick={toggleTheme}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="min-h-11 min-w-11 p-2 rounded-lg text-secondary hover:text-primary hover:bg-surface-hover transition-colors"
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="finos-header-icon"
             >
-              {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              <span className="finos-header-icon-chip">
+                {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </span>
             </button>
             <button
               type="button"
               onClick={handleLogout}
               title={user?.name ? `Sign out (${user.name})` : "Sign out"}
               aria-label="Sign out"
-              className="min-h-11 min-w-11 p-2 rounded-lg text-secondary hover:text-destructive hover:bg-surface-hover transition-colors ml-0.5"
+              className="finos-header-icon finos-header-icon-logout ml-0.5"
             >
-              <LogOut className="w-4 h-4" />
+              <span className="finos-header-icon-chip">
+                <LogOut className="w-4 h-4" />
+              </span>
             </button>
           </div>
         </header>

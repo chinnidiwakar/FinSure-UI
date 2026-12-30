@@ -75,7 +75,7 @@ export function MoneyFlowWidget({
               <BarChart data={chartData} barGap={6} accessibilityLayer>
                 <XAxis
                   dataKey="label"
-                  tick={{ fontSize: 11, fill: "var(--color-text-subdued)" }}
+                  tick={{ fontSize: 12, fill: "var(--color-text-subdued)" }}
                   axisLine={false}
                   tickLine={false}
                 />

@@ -72,7 +72,7 @@ function UnsupportedCard({ items }: { items: UnsupportedSender[] }) {
       <div className="overflow-x-auto">
         <table className="w-full text-left">
           <thead>
-            <tr className="text-micro uppercase tracking-[0.08em] text-secondary border-b border-divider">
+            <tr className="text-mini text-secondary border-b border-divider">
               <th className="pb-1.5 pr-3 font-medium">Channel</th>
               <th className="pb-1.5 pr-3 font-medium">Sender</th>
               <th className="pb-1.5 pr-3 font-medium text-right">Txn signal</th>
@@ -173,7 +173,7 @@ function ActivityRow({ event }: { event: IngestEvent }) {
             {event.txn_id && (
               <Link
                 to={`/transactions?txn_id=${encodeURIComponent(event.txn_id)}`}
-                className="text-xs text-info hover:underline mr-3"
+                className="text-xs text-info finos-link mr-3"
               >
                 View linked transaction →
               </Link>
@@ -282,7 +282,7 @@ export function ActivityPage() {
               type="button"
               onClick={f.apply}
               className={cn(
-                "px-2.5 py-1 rounded-full text-xs font-medium transition-colors",
+                "px-2.5 py-1 rounded-lg text-xs font-medium transition-colors",
                 f.active
                   ? "bg-primary text-inverse"
                   : "bg-container-inset text-secondary hover:text-primary"
@@ -309,7 +309,7 @@ export function ActivityPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
-                  <tr className="text-micro uppercase tracking-[0.08em] text-secondary border-b border-divider">
+                  <tr className="text-mini text-secondary border-b border-divider">
                     <th className="pb-1.5 pr-3 font-medium">Received</th>
                     <th className="pb-1.5 pr-3 font-medium">Channel</th>
                     <th className="pb-1.5 pr-3 font-medium">Sender</th>

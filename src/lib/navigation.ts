@@ -27,9 +27,9 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/transactions", label: "Transactions", icon: CreditCard, hue: "#2e90fa" },
   { to: "/spend", label: "Spend", icon: Receipt, hue: "#ff692e" },
   { to: "/bills", label: "Bills", icon: CalendarClock, hue: "#f79009" },
-  { to: "/reports", label: "Reports", icon: BarChart3, hue: "#875bf7" },
+  { to: "/reports", label: "Reports", icon: BarChart3, hue: "#f23e94" },
   { to: "/portfolio", label: "Portfolio", icon: TrendingUp, hue: "#06aed4" },
-  { to: "/accounts", label: "Accounts", icon: Landmark, hue: "#6172f3" },
+  { to: "/accounts", label: "Accounts", icon: Landmark, hue: "#0e9384" },
   { to: "/insurance", label: "Insurance", icon: ShieldCheck, hue: "#10b981" },
   { to: "/settings", label: "Settings", icon: Settings, hue: "#737373" },
 ];

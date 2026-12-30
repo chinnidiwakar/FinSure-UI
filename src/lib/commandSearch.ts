@@ -22,9 +22,9 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   {
     id: "settings-appearance",
     title: "Appearance & Privacy",
-    subtitle: "Theme, privacy blur, cursor spotlight",
+    subtitle: "Theme and privacy blur",
     tab: "general",
-    keywords: ["theme", "dark", "light", "privacy", "blur", "spotlight"],
+    keywords: ["theme", "dark", "light", "privacy", "blur"],
   },
   {
     id: "settings-preview",

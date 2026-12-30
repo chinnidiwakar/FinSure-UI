@@ -12,7 +12,7 @@ export const chartTooltipStyle: CSSProperties = {
 
 export const chartTooltipLabelStyle: CSSProperties = {
   color: "var(--color-text-secondary)",
-  fontSize: 11,
+  fontSize: 12,
   marginBottom: 4,
 };
 

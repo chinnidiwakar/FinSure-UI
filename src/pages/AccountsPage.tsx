@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Building2 } from "lucide-react";
@@ -9,6 +10,10 @@ import { BankBadge } from "@/components/ds/BankBadge";
 import { Progress } from "@/components/ds/Field";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { Drawer } from "@/components/ds/Modal";
+import { AccountDetailContent } from "@/components/accounts/AccountDetailContent";
+import { MasterDetail } from "@/components/layout/MasterDetail";
+import { useIsWideLayout } from "@/lib/wideLayout";
 import {
   AddHoldingButton,
   EditHoldingButton,
@@ -37,7 +42,17 @@ const GROUPS: { label: string; types: string[] }[] = [
   { label: "Other", types: ["other"] },
 ];
 
-function HoldingCard({ h, sparkline }: { h: HoldingRead; sparkline?: SparklinePoint[] }) {
+function HoldingCard({
+  h,
+  sparkline,
+  selected = false,
+  onSelect,
+}: {
+  h: HoldingRead;
+  sparkline?: SparklinePoint[];
+  selected?: boolean;
+  onSelect?: (id: string) => void;
+}) {
   const m = (h.metadata ?? {}) as Record<string, unknown>;
   const balance = h.current_balance;
   const isCC = h.holding_type === "credit_card";
@@ -53,19 +68,42 @@ function HoldingCard({ h, sparkline }: { h: HoldingRead; sparkline?: SparklinePo
   const rate = m.interest_rate as number | undefined;
   const maturity = m.maturity_date as string | undefined;
 
+  const selectable = typeof onSelect === "function";
+
   return (
-    <Card className="group relative p-4 space-y-3">
+    <Card
+      className={cn(
+        "group relative p-4",
+        selectable && "finos-card finos-card-interactive finos-lift",
+        selected && "ring-2 ring-primary/40"
+      )}
+    >
+      {selectable && (
+        <button
+          type="button"
+          onClick={() => onSelect!(h.id)}
+          aria-pressed={selected}
+          aria-label={selected ? `Deselect ${h.nickname}` : `Select ${h.nickname}`}
+          className="absolute inset-0 z-0 cursor-pointer rounded-xl"
+        />
+      )}
+      <div className="pointer-events-none relative z-10 space-y-3">
       <div className="flex items-start gap-2.5">
-        <BankBadge institution={h.institution} />
+        <BankBadge
+          institution={h.institution}
+          fallbackLabel={h.nickname}
+          holdingType={h.holding_type}
+          metal={typeof h.metadata?.metal === "string" ? h.metadata.metal : null}
+        />
         <div className="min-w-0 flex-1">
-          <span className="block text-micro uppercase tracking-[0.08em] text-subdued">
+          <span className="block text-mini text-subdued">
             {formatHoldingType(h.holding_type)}
           </span>
           <p className="text-bodySm font-semibold text-primary truncate mt-0.5">
             {h.nickname}
           </p>
         </div>
-        <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+        <div className="pointer-events-auto flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
           {MANUALLY_VALUED_TYPES.has(h.holding_type) && <UpdateBalanceButton holding={h} alwaysVisible />}
           <EditHoldingButton holding={h} alwaysVisible />
           <DeleteHoldingButton holding={h} alwaysVisible />
@@ -150,6 +188,7 @@ function HoldingCard({ h, sparkline }: { h: HoldingRead; sparkline?: SparklinePo
           {h.is_asset ? "Asset" : "Liability"}
         </span>
       </div>
+      </div>
     </Card>
   );
 }
@@ -157,6 +196,8 @@ function HoldingCard({ h, sparkline }: { h: HoldingRead; sparkline?: SparklinePo
 export function AccountsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const wantsNew = searchParams.get("new") === "1";
+  const isWide = useIsWideLayout();
+  const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
 
   const { data: holdings = [], isLoading } = useQuery({
     queryKey: ["holdings", "accounts"],
@@ -173,6 +214,56 @@ export function AccountsPage() {
 
   const accountsOnly = holdings.length > 0 ? holdings : allHoldings.filter(
     (h) => !["stock", "etf", "mutual_fund", "us_stock", "nps", "gold", "ppf", "epf"].includes(h.holding_type)
+  );
+
+  const effectiveSelectedId =
+    selectedAccountId && accountsOnly.some((a) => a.id === selectedAccountId)
+      ? selectedAccountId
+      : null;
+
+  const toggleAccount = (id: string) => {
+    setSelectedAccountId((current) => (current === id ? null : id));
+  };
+
+  const groupedList = (
+        <div className="space-y-6">
+          {GROUPS.map(({ label, types }) => {
+            const items = accountsOnly.filter((h) => types.includes(h.holding_type));
+            if (items.length === 0) return null;
+            const isLiability = items.every((h) => !h.is_asset);
+            const total = items.reduce((s, h) => s + toNumber(h.current_balance), 0);
+            return (
+              <div key={label} className="space-y-2.5">
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-sm font-medium">{label}</h2>
+                    <Badge variant="neutral">{items.length}</Badge>
+                  </div>
+                  <span
+                    className={cn(
+                      "text-sm font-medium tabular-nums",
+                      isLiability && "text-destructive"
+                    )}
+                    data-privacy
+                  >
+                    {formatCurrency(total)}
+                  </span>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {items.map((h) => (
+                    <HoldingCard
+                      key={h.id}
+                      h={h}
+                      sparkline={sparklines[h.id]}
+                      selected={effectiveSelectedId === h.id}
+                      onSelect={toggleAccount}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
   );
 
   return (
@@ -213,39 +304,38 @@ export function AccountsPage() {
             description="Add your first bank account, credit card, or wallet to get started."
           />
         </Card>
+      ) : isWide ? (
+        <MasterDetail
+          hasSelection={!!effectiveSelectedId}
+          detail={
+            effectiveSelectedId ? (
+              <AccountDetailContent
+                key={effectiveSelectedId}
+                id={effectiveSelectedId}
+                embedded
+                onClose={() => setSelectedAccountId(null)}
+              />
+            ) : undefined
+          }
+          master={groupedList}
+        />
       ) : (
-        <div className="space-y-6">
-          {GROUPS.map(({ label, types }) => {
-            const items = accountsOnly.filter((h) => types.includes(h.holding_type));
-            if (items.length === 0) return null;
-            const isLiability = items.every((h) => !h.is_asset);
-            const total = items.reduce((s, h) => s + toNumber(h.current_balance), 0);
-            return (
-              <div key={label} className="space-y-2.5">
-                <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-medium">{label}</h2>
-                    <Badge variant="neutral">{items.length}</Badge>
-                  </div>
-                  <span
-                    className={cn(
-                      "text-sm font-medium tabular-nums",
-                      isLiability && "text-destructive"
-                    )}
-                    data-privacy
-                  >
-                    {formatCurrency(total)}
-                  </span>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.map((h) => (
-                    <HoldingCard key={h.id} h={h} sparkline={sparklines[h.id]} />
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        groupedList
+      )}
+
+      {!isWide && effectiveSelectedId && (
+        <Drawer
+          open
+          onClose={() => setSelectedAccountId(null)}
+          title="Account details"
+        >
+          <AccountDetailContent
+            key={effectiveSelectedId}
+            id={effectiveSelectedId}
+            embedded
+            onClose={() => setSelectedAccountId(null)}
+          />
+        </Drawer>
       )}
 
       <LoansCard />
@@ -253,7 +343,7 @@ export function AccountsPage() {
       <div className="text-center">
         <Link
           to="/portfolio"
-          className="text-xs text-secondary hover:text-primary underline"
+          className="text-xs text-secondary hover:text-primary finos-link"
         >
           Looking for investments? Open Portfolio →
         </Link>

@@ -53,7 +53,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
       <div className="min-h-screen bg-surface flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <BrandMark size={40} />
-          <span className="text-xs text-secondary">Loading your accounts…</span>
+          <span className="text-xs text-secondary">Loading accounts and balances…</span>
         </div>
       </div>
     );
