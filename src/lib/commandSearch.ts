@@ -83,6 +83,13 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     keywords: ["invite", "codes", "signup", "registration"],
   },
   {
+    id: "settings-theme-switching",
+    title: "Theme switching",
+    subtitle: "Admin master control for light and dark mode",
+    tab: "general",
+    keywords: ["theme", "dark", "light", "admin", "appearance", "switching"],
+  },
+  {
     id: "settings-backup",
     title: "Backup & Restore",
     subtitle: "Export or import a full ZIP backup",

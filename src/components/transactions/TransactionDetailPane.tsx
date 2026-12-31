@@ -5,6 +5,7 @@ import { BrandAvatar, Card } from "@/components/ds/Card";
 import { CategorySelect } from "@/components/ds/CategorySelect";
 import { TxnAmount } from "@/components/ds/TxnAmount";
 import { TxnExtrasPanel } from "@/components/TxnExtrasPanel";
+import { Button } from "@/components/ds/Button";
 import { formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
@@ -124,14 +125,9 @@ export function TransactionDetailBody({
           placeholder="Add a note..."
           className="w-full rounded-lg bg-surface border border-border-secondary px-3 py-2 text-sm"
         />
-        <button
-          type="button"
-          disabled={notesPending}
-          onClick={onSaveNotes}
-          className="px-2.5 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90 disabled:opacity-50"
-        >
+        <Button disabled={notesPending} onClick={onSaveNotes}>
           {notesPending ? "Saving..." : "Save note"}
-        </button>
+        </Button>
       </div>
 
       <div className="space-y-2 pt-3 border-t border-divider text-xs">

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import type { HoldingRead, ReconcileResult } from "@/api/types";
 import { Modal } from "@/components/ds/Modal";
+import { Button } from "@/components/ds/Button";
 import { Input, Label } from "@/components/ds/Field";
 import { useToast } from "@/components/ds/Toast";
 import { HoldingForm } from "./HoldingForm";
@@ -60,18 +61,14 @@ export function AddHoldingButton({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpenState(true)}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90"
-      >
+      <Button onClick={() => setOpenState(true)}>
         <Plus className="w-3.5 h-3.5" />
         {label}
-      </button>
+      </Button>
       <Modal
         open={open}
         onClose={() => setOpenState(false)}
-        title={lockedType ? `Add ${label}` : "New Account"}
+        title={lockedType ? (label.startsWith("Add ") ? label : `Add ${label}`) : "New Account"}
         subtitle="Track balances, metadata, and live valuations"
       >
         <HoldingForm
@@ -189,21 +186,16 @@ export function DeleteHoldingButton({
           can&apos;t be undone.
         </p>
         <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium text-secondary hover:text-primary"
-          >
+          <Button variant="ghost" onClick={() => setOpen(false)}>
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="destructive"
             disabled={deleteMut.isPending}
             onClick={() => deleteMut.mutate()}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-destructive text-inverse hover:opacity-90 disabled:opacity-50"
           >
             {deleteMut.isPending ? "Deleting..." : "Delete"}
-          </button>
+          </Button>
         </div>
       </Modal>
     </>
@@ -266,21 +258,15 @@ export function UpdateBalanceButton({
           </div>
         </div>
         <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium text-secondary hover:text-primary"
-          >
+          <Button variant="ghost" onClick={() => setOpen(false)}>
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             disabled={!value || mut.isPending}
             onClick={() => mut.mutate()}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
           >
             {mut.isPending ? "Saving..." : "Save balance"}
-          </button>
+          </Button>
         </div>
       </Modal>
     </>
@@ -433,12 +419,7 @@ export function ReconcileButton({ label = "Reconcile" }: { label?: string } = {}
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <button
-        type="button"
-        disabled={running}
-        onClick={handleClick}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-container shadow-border-xs text-primary hover:bg-container-hover disabled:opacity-50"
-      >
+      <Button variant="outline" disabled={running} onClick={handleClick}>
         <RefreshCw className={`w-3.5 h-3.5 ${running ? "animate-spin" : ""}`} />
         {running
           ? `Reconciling…${
@@ -447,7 +428,7 @@ export function ReconcileButton({ label = "Reconcile" }: { label?: string } = {}
                 : ""
             }`
           : label}
-      </button>
+      </Button>
       {result && (
         <div className="flex flex-col items-end gap-0.5 text-right max-w-md">
           <div className="flex items-center gap-1.5 text-micro text-secondary">

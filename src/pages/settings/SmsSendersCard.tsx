@@ -5,6 +5,7 @@ import { finosApi } from "@/api/client";
 import { Card } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
 import { Input, Label, Select, Switch } from "@/components/ds/Field";
+import { Button } from "@/components/ds/Button";
 import { useToast } from "@/components/ds/Toast";
 
 export function SmsSendersCard() {
@@ -91,13 +92,9 @@ export function SmsSendersCard() {
             <option value="wallet">Wallet</option>
           </Select>
         </div>
-        <button
-          type="submit"
-          disabled={createMut.isPending || !pattern.trim()}
-          className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-primary text-inverse text-xs font-medium disabled:opacity-50"
-        >
+        <Button type="submit" disabled={createMut.isPending || !pattern.trim()}>
           <Plus className="w-3.5 h-3.5" /> Add
-        </button>
+        </Button>
       </form>
 
       {rules.length === 0 ? (

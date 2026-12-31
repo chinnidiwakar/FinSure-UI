@@ -1,9 +1,12 @@
 import { useState } from "react";
 import type { HoldingRead } from "@/api/types";
 import { Label, Input, Select } from "@/components/ds/Field";
+import { Button } from "@/components/ds/Button";
 import { BankSelect } from "@/components/ds/BankSelect";
 import {
   ACCOUNT_TYPES,
+  CURRENCY_OPTIONS,
+  LIABILITY_TYPES,
   GOLD_FORMS,
   GOLD_PLATFORMS,
   GOLD_PURITIES,
@@ -58,6 +61,7 @@ export function HoldingForm({
   const isFD = type === "fd";
   const isNps = type === "nps";
   const isPPF = type === "ppf";
+  const isLiveManual = ["stock", "etf", "mutual_fund", "crypto"].includes(type);
   const showInstitution = INSTITUTION_TYPES.has(type);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -89,7 +93,7 @@ export function HoldingForm({
               setForm((f) => ({
                 ...f,
                 holding_type: next,
-                is_asset: next !== "credit_card",
+                is_asset: !LIABILITY_TYPES.has(next),
               }));
             }}
           >
@@ -116,6 +120,15 @@ export function HoldingForm({
                 : "e.g. HDFC Salary Account"
           }
         />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label>Currency</Label>
+        <Select value={form.currency} onChange={(e) => set("currency")(e.target.value)}>
+          {CURRENCY_OPTIONS.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </Select>
       </div>
 
       {showInstitution && (
@@ -259,6 +272,43 @@ export function HoldingForm({
         </div>
       )}
 
+      {isLiveManual && (
+        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-divider">
+          {type === "mutual_fund" ? (
+            <div className="space-y-1.5 col-span-2">
+              <Label>Scheme code</Label>
+              <Input
+                value={form.scheme_code}
+                onChange={(e) => set("scheme_code")(e.target.value)}
+                placeholder="e.g. 120503"
+              />
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label>{type === "crypto" ? "Symbol" : "Trading symbol"}</Label>
+              <Input
+                value={form.trading_symbol}
+                onChange={(e) => set("trading_symbol")(e.target.value)}
+                placeholder={type === "crypto" ? "e.g. BTC" : "e.g. RELIANCE"}
+              />
+            </div>
+          )}
+          <div className="space-y-1.5">
+            <Label>Quantity</Label>
+            <Input
+              type="number"
+              step="any"
+              value={form.quantity}
+              onChange={(e) => set("quantity")(e.target.value)}
+              placeholder="e.g. 10"
+            />
+          </div>
+          <p className="col-span-2 text-xs text-secondary">
+            Manual rows with quantity are live-priced unless a connector already owns them.
+          </p>
+        </div>
+      )}
+
       {type === "wallet" && (
         <div className="space-y-1.5 pt-2 border-t border-divider">
           <Label>Card last 4 digits (optional)</Label>
@@ -398,22 +448,14 @@ export function HoldingForm({
       {error && <p className="text-xs text-destructive">{error}</p>}
 
       <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-3 py-1.5 rounded-lg text-xs font-medium text-secondary hover:text-primary"
-        >
+        <Button variant="ghost" onClick={onCancel}>
           Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={loading}
-          className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
-        >
+        </Button>
+        <Button type="submit" disabled={loading}>
           {loading
             ? "Saving..."
             : submitLabel ?? (editMode ? "Save changes" : "Add account")}
-        </button>
+        </Button>
       </div>
     </form>
   );

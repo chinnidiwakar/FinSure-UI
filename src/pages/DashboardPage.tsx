@@ -15,7 +15,7 @@ import { finosApi } from "@/api/client";
 import { useApp, type PeriodOption } from "@/context/AppContext";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { Card } from "@/components/ds/Card";
-import { Button } from "@/components/ds/Button";
+import { Button, buttonClassName } from "@/components/ds/Button";
 import { Badge } from "@/components/ds/Badge";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { PageHeader } from "@/components/ds/PageHeader";
@@ -130,16 +130,12 @@ export function DashboardPage() {
           <>
             <Button
               variant={customize ? "primary" : "outline"}
-              size="sm"
               onClick={() => setCustomize((c) => !c)}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
               {customize ? "Save layout" : "Edit layout"}
             </Button>
-            <Link
-              to="/accounts?new=1"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 transition-opacity"
-            >
+            <Link to="/accounts?new=1" className={buttonClassName()}>
               <Plus className="w-3.5 h-3.5" />
               Add account
             </Link>

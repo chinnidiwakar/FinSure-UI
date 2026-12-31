@@ -13,6 +13,7 @@ interface AppContextValue {
   refetchAuth: () => Promise<PersonInfo | null>;
   logout: () => Promise<void>;
   theme: "light" | "dark";
+  themeSwitchingEnabled: boolean;
   toggleTheme: () => void;
   privacyMode: boolean;
   togglePrivacyMode: () => void;
@@ -28,14 +29,16 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+function readSavedTheme(): "light" | "dark" {
+  const saved = localStorage.getItem("finsure_theme");
+  if (saved === "dark" || saved === "light") return saved;
+  return "dark";
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
 
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    const saved = localStorage.getItem("finsure_theme");
-    if (saved === "dark" || saved === "light") return saved;
-    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  });
+  const [themePreference, setThemePreference] = useState<"light" | "dark">(readSavedTheme);
 
   const [privacyMode, setPrivacyMode] = useState<boolean>(() => {
     return localStorage.getItem("finsure_privacy") === "true";
@@ -50,10 +53,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [period, setPeriod] = useState<PeriodOption>("6M");
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthKey());
 
+  const { data: appearance } = useQuery({
+    queryKey: ["appearance"],
+    queryFn: finosApi.appearanceSettings,
+    retry: false,
+    staleTime: 15_000,
+  });
+
+  // Fail closed until the server policy loads: stay dark and hide the toggle.
+  const themeSwitchingEnabled = appearance?.theme_switching_enabled === true;
+  const theme: "light" | "dark" = themeSwitchingEnabled ? themePreference : "dark";
+
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("finsure_theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem("finsure_theme", themePreference);
+  }, [themePreference]);
 
   useEffect(() => {
     localStorage.setItem("finsure_privacy", String(privacyMode));
@@ -86,7 +103,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const toggleTheme = () => setTheme((t) => (t === "light" ? "dark" : "light"));
+  const toggleTheme = () => {
+    if (!themeSwitchingEnabled) return;
+    setThemePreference((t) => (t === "light" ? "dark" : "light"));
+  };
   const togglePrivacyMode = () => setPrivacyMode((p) => !p);
 
   return (
@@ -97,6 +117,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         refetchAuth,
         logout,
         theme,
+        themeSwitchingEnabled,
         toggleTheme,
         privacyMode,
         togglePrivacyMode,

@@ -5,6 +5,7 @@ import { finosApi } from "@/api/client";
 import { Card, InsetCard, InsetWell } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
 import { Switch } from "@/components/ds/Field";
+import { Button } from "@/components/ds/Button";
 import { useToast } from "@/components/ds/Toast";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
@@ -152,25 +153,22 @@ export function WebPushCard() {
       </InsetWell>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
+        <Button
           onClick={() => void enableBrowserPush()}
           disabled={busy || !supported}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
         >
           <Bell className="w-3.5 h-3.5" />
           {busy ? "Subscribing…" : "Enable on this browser"}
-        </button>
+        </Button>
         {subs.length > 0 && (
-          <button
-            type="button"
+          <Button
+            variant="outline"
             onClick={() => testMut.mutate()}
             disabled={testMut.isPending}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-border-subdued bg-container hover:bg-container-hover text-primary"
           >
             <Send className="w-3.5 h-3.5" />
             Send test
-          </button>
+          </Button>
         )}
       </div>
 

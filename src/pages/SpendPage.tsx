@@ -5,6 +5,7 @@ import { useApp, useMoney } from "@/context/AppContext";
 import { Card } from "@/components/ds/Card";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { Button } from "@/components/ds/Button";
 import { MonthStepper } from "@/components/ds/MonthStepper";
 import { SpendKpis } from "@/components/spend/SpendKpis";
 import { DailyBurnChart } from "@/components/spend/DailyBurnChart";
@@ -78,13 +79,9 @@ export function SpendPage() {
               Check your connection or server, then try again.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => refetchSummary()}
-            className="shrink-0 rounded-lg bg-container border border-border-secondary px-3 py-1.5 text-xs font-medium text-primary hover:bg-container-hover"
-          >
+          <Button variant="outline" className="shrink-0" onClick={() => refetchSummary()}>
             Try again
-          </button>
+          </Button>
         </Card>
       ) : isLoading || !summary ? (
         <div className="space-y-4">

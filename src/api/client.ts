@@ -21,6 +21,7 @@ import type {
   HoldingSecretStatus,
   ImportBackupResult,
   IngestEvent,
+  InsightRead,
   InsuranceDashboard,
   InsurancePolicy,
   InsurancePolicyCreate,
@@ -61,6 +62,7 @@ import type {
   RetirementProjection,
   RulePreviewResult,
   SignupSettings,
+  AppearanceSettings,
   SMSStatus,
   SmsSenderRule,
   SparklinePoint,
@@ -823,6 +825,13 @@ export const finosApi = {
       body: JSON.stringify({ txn_a_id: txnAId, txn_b_id: txnBId }),
     }),
 
+  appearanceSettings: () => request<AppearanceSettings>("/appearance"),
+  updateAppearanceSettings: (theme_switching_enabled: boolean) =>
+    request<AppearanceSettings>("/appearance", {
+      method: "PATCH",
+      body: JSON.stringify({ theme_switching_enabled }),
+    }),
+
   // #9 Invite Codes & Global Signup Toggle (Admin)
   signupSettings: () => request<SignupSettings>("/invites/settings"),
   updateSignupSettings: (signups_enabled: boolean) =>
@@ -955,6 +964,10 @@ export const finosApi = {
   // #7 Account Sparklines
   holdingSparklines: (days = 90) =>
     request<Record<string, SparklinePoint[]>>(`/holdings/sparklines${qs({ days })}`),
+
+  insights: () => request<InsightRead[]>("/insights"),
+  ackInsight: (id: string) =>
+    request<InsightRead>(`/insights/${id}/ack`, { method: "POST" }),
 
   // #12 TOTP MFA
   mfaStatus: () => request<MfaStatus>("/auth/mfa/status"),

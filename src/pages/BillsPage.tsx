@@ -17,6 +17,7 @@ import { Card, InsetWell, InsetCard } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { Button } from "@/components/ds/Button";
 import { Modal } from "@/components/ds/Modal";
 import { Input, Label, Select } from "@/components/ds/Field";
 import { EmptyState } from "@/components/ds/EmptyState";
@@ -434,24 +435,19 @@ export function BillsPage() {
               ]}
             />
             {tab === "bills" ? (
-              <button
-                type="button"
-                onClick={() => setShowNew(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 whitespace-nowrap"
-              >
+              <Button onClick={() => setShowNew(true)}>
                 <Plus className="w-3.5 h-3.5" />
                 Add bill
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 disabled={syncRecurringMut.isPending}
                 onClick={() => syncRecurringMut.mutate()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-container border border-border-subdued text-primary hover:bg-container-hover disabled:opacity-50 whitespace-nowrap"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncRecurringMut.isPending ? "animate-spin" : ""}`} />
                 Detect recurring
-              </button>
+              </Button>
             )}
           </>
         }
@@ -625,20 +621,19 @@ export function BillsPage() {
                           <span className="text-sm font-semibold tabular-nums text-destructive" data-privacy>
                             {formatCurrency(r.typical_amount)}
                           </span>
-                          <button
-                            type="button"
+                          <Button
+                            size="sm"
                             onClick={() => recurringMut.mutate({ id: r.id, status: "confirmed" })}
-                            className="px-2.5 py-1 rounded-md bg-primary text-inverse text-mini font-medium"
                           >
                             Confirm
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
                             onClick={() => recurringMut.mutate({ id: r.id, status: "rejected" })}
-                            className="px-2 py-1 rounded-md text-secondary hover:text-destructive text-mini"
                           >
                             Dismiss
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     ))}
@@ -766,20 +761,12 @@ export function BillsPage() {
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setShowNew(false)}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium text-secondary hover:text-primary"
-            >
+            <Button variant="ghost" onClick={() => setShowNew(false)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={createBillMut.isPending}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={createBillMut.isPending}>
               {createBillMut.isPending ? "Saving..." : "Save bill"}
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

@@ -1,7 +1,14 @@
 import type { HoldingRead } from "@/api/types";
 
 /** Types whose balance can only come from a manual valuation. */
-export const MANUALLY_VALUED_TYPES = new Set(["ppf", "nps", "gold", "fd", "other"]);
+export const MANUALLY_VALUED_TYPES = new Set([
+  "ppf", "nps", "gold", "fd", "other",
+  "property", "vehicle", "crypto", "other_asset", "other_liability",
+]);
+
+export const CURRENCY_OPTIONS = ["INR", "USD", "EUR", "GBP", "AED", "SGD"];
+
+export const LIABILITY_TYPES = new Set(["credit_card", "other_liability"]);
 
 /** Types offered in the generic Accounts "New account" picker. */
 export const ACCOUNT_TYPES = [
@@ -10,6 +17,11 @@ export const ACCOUNT_TYPES = [
   { value: "credit_card", label: "Credit Card" },
   { value: "wallet", label: "Wallet" },
   { value: "fd", label: "Fixed Deposit" },
+  { value: "property", label: "Property" },
+  { value: "vehicle", label: "Vehicle" },
+  { value: "crypto", label: "Crypto" },
+  { value: "other_asset", label: "Other Asset" },
+  { value: "other_liability", label: "Other Debt" },
   { value: "other", label: "Other" },
 ];
 
@@ -64,6 +76,8 @@ export interface HoldingFormData {
   start_date: string;
   maturity_date: string;
   opening_date: string;
+  trading_symbol: string;
+  quantity: string;
 }
 
 export function emptyFormData(holdingType = "savings_account"): HoldingFormData {
@@ -72,7 +86,7 @@ export function emptyFormData(holdingType = "savings_account"): HoldingFormData 
     nickname: "",
     institution: "",
     currency: "INR",
-    is_asset: holdingType !== "credit_card",
+    is_asset: !LIABILITY_TYPES.has(holdingType),
     account_number: "",
     ifsc_code: "",
     last4: "",
@@ -94,6 +108,8 @@ export function emptyFormData(holdingType = "savings_account"): HoldingFormData 
     start_date: "",
     maturity_date: "",
     opening_date: "",
+    trading_symbol: "",
+    quantity: "",
   };
 }
 
@@ -127,6 +143,8 @@ export function holdingToFormData(h: HoldingRead): HoldingFormData {
     start_date: str(m.start_date),
     maturity_date: str(m.maturity_date),
     opening_date: str(m.opening_date),
+    trading_symbol: str(m.trading_symbol ?? m.symbol),
+    quantity: str(m.quantity ?? m.units),
   };
 }
 
@@ -207,12 +225,26 @@ export function formDataToHolding(f: HoldingFormData): HoldingPayload {
     if (f.maturity_date) metadata.maturity_date = f.maturity_date;
   }
 
+  if (["stock", "etf", "crypto", "mutual_fund"].includes(f.holding_type)) {
+    if (f.trading_symbol) {
+      metadata.trading_symbol = f.trading_symbol.trim().toUpperCase();
+      metadata.symbol = f.trading_symbol.trim().toUpperCase();
+    }
+    if (f.scheme_code) metadata.scheme_code = f.scheme_code.trim();
+    if (f.quantity) {
+      const q = parseFloat(f.quantity);
+      metadata.quantity = q;
+      metadata.units = q;
+    }
+    if (f.invested_value) metadata.invested_value = parseFloat(f.invested_value);
+  }
+
   return {
     holding_type: f.holding_type,
     nickname: f.nickname.trim(),
     institution: INSTITUTION_TYPES.has(f.holding_type) ? f.institution || null : null,
     currency: f.currency,
-    is_asset: f.holding_type !== "credit_card",
+    is_asset: !LIABILITY_TYPES.has(f.holding_type),
     metadata,
   };
 }

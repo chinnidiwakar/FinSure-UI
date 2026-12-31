@@ -16,3 +16,14 @@ describe("mobile app header controls", () => {
     expect(indexCss).toMatch(/header button:not\(:disabled\):not\(\[role="tab"\]\):not\(\[role="switch"\]\):hover/);
   });
 });
+
+describe("mobile bottom navigation", () => {
+  it("gives every tab the same equal-width hit target", () => {
+    expect(appShell).toMatch(/finos-bottom-nav/);
+    expect(appShell).toMatch(/finos-bottom-nav-item/);
+    expect(appShell).not.toMatch(/justify-around py-1\.5 px-2/);
+    expect(indexCss).toMatch(/\.finos-bottom-nav \{[\s\S]*?grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);/);
+    expect(indexCss).toMatch(/\.finos-bottom-nav-item \{[\s\S]*?min-height: 2\.75rem;/);
+    expect(indexCss).toMatch(/\.finos-bottom-nav button\.finos-bottom-nav-item:hover/);
+  });
+});

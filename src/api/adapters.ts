@@ -28,6 +28,11 @@ const HOLDING_GROUP_META: Record<string, { label: string; order: number }> = {
   epf: { label: "EPF", order: 11 },
   ppf: { label: "PPF", order: 12 },
   gold: { label: "Gold", order: 13 },
+  property: { label: "Property", order: 14 },
+  vehicle: { label: "Vehicles", order: 15 },
+  crypto: { label: "Crypto", order: 16 },
+  other_asset: { label: "Other Assets", order: 17 },
+  other_liability: { label: "Other Debts", order: 18 },
   other: { label: "Other", order: 99 },
 };
 
@@ -59,7 +64,7 @@ export function groupHoldings(
   for (const h of filtered) {
     const key = h.holding_type;
     const existing = map.get(key);
-    const bal = toNumber(h.current_balance);
+    const bal = toNumber(h.current_balance_inr ?? h.current_balance);
     if (existing) {
       existing.accounts.push(h);
       existing.total += bal;

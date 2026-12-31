@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import { Card } from "@/components/ds/Card";
 import { Input, Label } from "@/components/ds/Field";
+import { Button } from "@/components/ds/Button";
 import { useToast } from "@/components/ds/Toast";
 
 function Flag({ on, label }: { on: boolean; label: string }) {
@@ -84,13 +85,9 @@ export function StatementUnlockCard() {
             onChange={(e) => setDob(e.target.value)}
             className="w-44"
           />
-          <button
-            type="submit"
-            disabled={!dob || saveDobMut.isPending}
-            className="px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium disabled:opacity-50"
-          >
+          <Button type="submit" disabled={!dob || saveDobMut.isPending}>
             Save
-          </button>
+          </Button>
           {status?.dob_set && (
             <button
               type="button"
@@ -233,13 +230,9 @@ function OverrideRow({
             </div>
           </div>
           <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={saveMut.isPending || (!nameOnCard && !password)}
-              className="px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium disabled:opacity-50"
-            >
+            <Button type="submit" disabled={saveMut.isPending || (!nameOnCard && !password)}>
               Save
-            </button>
+            </Button>
             {hasAny && (
               <button
                 type="button"

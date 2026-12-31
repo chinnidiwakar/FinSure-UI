@@ -1,6 +1,7 @@
 import React from "react";
 import { AlertTriangle } from "lucide-react";
 import { Card } from "@/components/ds/Card";
+import { Button } from "@/components/ds/Button";
 
 interface State {
   error: Error | null;
@@ -34,20 +35,12 @@ export class ErrorBoundary extends React.Component<
             This screen hit an unexpected error. Your data is safe — try reloading.
           </p>
           <div className="flex items-center justify-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={this.reset}
-              className="px-2.5 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover text-xs font-medium"
-            >
+            <Button variant="secondary" onClick={this.reset}>
               Try again
-            </button>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="px-2.5 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90"
-            >
+            </Button>
+            <Button onClick={() => window.location.reload()}>
               Reload
-            </button>
+            </Button>
           </div>
         </Card>
       </div>

@@ -6,6 +6,7 @@ import { finosApi } from "@/api/client";
 import { Card } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
 import { Input, Label, Select } from "@/components/ds/Field";
+import { Button } from "@/components/ds/Button";
 import { ScrollHint } from "@/components/ds/EmptyState";
 import { useToast } from "@/components/ds/Toast";
 import { formatHoldingType } from "@/api/adapters";
@@ -293,18 +294,17 @@ export function StatementUploadCard() {
         </div>
       )}
 
-      <button
-        type="button"
+      <Button
+        className="w-full"
         disabled={!file || (mode === "statement" && !holdingId) || uploadMut.isPending}
         onClick={() => uploadMut.mutate()}
-        className="w-full py-2 rounded-lg bg-primary text-inverse text-xs font-medium disabled:opacity-50"
       >
         {uploadMut.isPending
           ? "Uploading…"
           : mode === "ppf"
             ? "Sync PPF Balance"
             : "Import Transactions"}
-      </button>
+      </Button>
 
       <div className="pt-2 border-t border-divider space-y-1.5">
         <p className="text-xs font-medium">Supported formats</p>

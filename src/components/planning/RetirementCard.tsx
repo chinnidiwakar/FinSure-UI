@@ -16,6 +16,7 @@ import type { RetirementPlanInput } from "@/api/types";
 import { Card, InsetCard, InsetWell } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
 import { Input, Label } from "@/components/ds/Field";
+import { Button } from "@/components/ds/Button";
 import { useToast } from "@/components/ds/Toast";
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
 import { useMoney } from "@/context/AppContext";
@@ -310,13 +311,9 @@ export function RetirementCard() {
               <Input type="number" step="0.25" min={1} max={15} value={form.safe_withdrawal_pct} onChange={(e) => setNum("safe_withdrawal_pct", e.target.value)} />
             </div>
             <div className="flex items-end">
-              <button
-                type="submit"
-                disabled={saveMut.isPending}
-                className="w-full px-4 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
-              >
+              <Button type="submit" className="w-full" disabled={saveMut.isPending}>
                 {saveMut.isPending ? "Saving…" : "Recalculate"}
-              </button>
+              </Button>
             </div>
           </div>
         </form>

@@ -7,6 +7,7 @@ import { Card, InsetCard, InsetWell } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
 import { Input, Label, Progress, Select } from "@/components/ds/Field";
 import { Modal } from "@/components/ds/Modal";
+import { Button } from "@/components/ds/Button";
 import { useToast } from "@/components/ds/Toast";
 import { formatCurrency, formatDate, localDateISO, toNumber } from "@/lib/format";
 
@@ -99,14 +100,10 @@ export function LoansCard() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowAdd(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 shrink-0"
-        >
+        <Button className="shrink-0" onClick={() => setShowAdd(true)}>
           <Plus className="w-3.5 h-3.5" />
           Add loan
-        </button>
+        </Button>
       </div>
 
       {loans.length > 0 && (
@@ -262,20 +259,12 @@ export function LoansCard() {
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setShowAdd(false)}
-              className="px-3 py-2 rounded-lg text-xs border border-border-subdued text-secondary"
-            >
+            <Button variant="outline" onClick={() => setShowAdd(false)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={createMut.isPending}
-              className="px-4 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={createMut.isPending}>
               {createMut.isPending ? "Saving…" : "Save loan"}
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

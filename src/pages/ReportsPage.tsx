@@ -11,6 +11,7 @@ import { Card, InsetWell, InsetCard, SureWellTable } from "@/components/ds/Card"
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { Badge } from "@/components/ds/Badge";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { Button } from "@/components/ds/Button";
 import { MonthStepper } from "@/components/ds/MonthStepper";
 import { NetWorthPanel } from "./reports/NetWorthPanel";
 import { RetirementCard } from "@/components/planning/RetirementCard";
@@ -550,13 +551,9 @@ function CounterpartiesPanel() {
             placeholder="Relationship (optional)"
             className="sm:w-48 rounded-lg bg-surface border border-border-secondary px-3 py-2 text-xs"
           />
-          <button
-            type="submit"
-            disabled={createMut.isPending}
-            className="px-4 py-2 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90 disabled:opacity-50"
-          >
+          <Button type="submit" disabled={createMut.isPending}>
             {createMut.isPending ? "Adding…" : "Add"}
-          </button>
+          </Button>
         </form>
       </Card>
 
@@ -599,8 +596,8 @@ function CounterpartiesPanel() {
                         className="rounded-md bg-surface border border-border-secondary px-2 py-1 text-xs"
                         placeholder="Relationship"
                       />
-                      <button
-                        type="button"
+                      <Button
+                        size="sm"
                         onClick={() =>
                           editName.trim() &&
                           updateMut.mutate({
@@ -609,17 +606,12 @@ function CounterpartiesPanel() {
                             relationship: editRel.trim() || null,
                           })
                         }
-                        className="px-2 py-1 rounded-md bg-primary text-inverse text-micro font-medium"
                       >
                         Save
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingId(null)}
-                        className="px-2 py-1 rounded-md bg-container-inset text-secondary text-micro"
-                      >
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
                         Cancel
-                      </button>
+                      </Button>
                     </div>
                   ) : (
                     <>
