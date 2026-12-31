@@ -81,7 +81,7 @@ export function SpendKpis({
           <DeltaBadge current={spend} prev={toNumber(summary.prev_total_spend)} />
           {(summary.provisional_count ?? 0) > 0 && (
             <span className="text-micro text-warning">
-              {summary.provisional_count} provisional
+              {summary.provisional_count} partial
             </span>
           )}
         </div>

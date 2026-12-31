@@ -35,6 +35,7 @@ import { formatDate } from "@/lib/format";
 import { resolveSettingsTab, type SettingsTab } from "@/lib/urlTabs";
 
 const TABS: { id: SettingsTab; label: string }[] = [
+  { id: "account", label: "You" },
   { id: "general", label: "General" },
   { id: "connections", label: "Connections" },
   { id: "categories", label: "Categories" },
@@ -56,12 +57,21 @@ export function SettingsPage() {
   return (
     <div className="space-y-6 finos-page-enter">
       <PageHeader
-        title="Settings"
-        description="Preferences, connections, ingest, and agent access."
-        actions={<SegmentedTabs value={section} onChange={changeTab} items={TABS} />}
+        title={section === "account" ? "You" : "Settings"}
+        description={
+          section === "account"
+            ? "Password, two-factor authentication, and other settings for this account."
+            : "Connections, ingest, household controls, and agent access."
+        }
+        actions={
+          <div className="max-w-full overflow-x-auto">
+            <SegmentedTabs value={section} onChange={changeTab} items={TABS} />
+          </div>
+        }
       />
 
-      {section === "general" && <GeneralTab {...{ user, theme, themeSwitchingEnabled, toggleTheme, privacyMode, togglePrivacyMode }} />}
+      {section === "account" && <AccountTab {...{ user, theme, themeSwitchingEnabled, toggleTheme, privacyMode, togglePrivacyMode }} />}
+      {section === "general" && <GeneralTab />}
       {section === "connections" && <ConnectionsTab />}
       {section === "categories" && <CategoriesTab />}
       {section === "ingest" && <IngestTab />}
@@ -70,7 +80,7 @@ export function SettingsPage() {
   );
 }
 
-function GeneralTab({
+function AccountTab({
   user,
   theme,
   themeSwitchingEnabled,
@@ -167,6 +177,17 @@ function GeneralTab({
         </InsetWell>
       </Card>
 
+      <ChangePasswordCard />
+      <MfaCard />
+      <WebPushCard />
+      <StatementUnlockCard />
+    </div>
+  );
+}
+
+function GeneralTab() {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <PreviewFeaturesCard />
 
       <Card className="p-5 space-y-3">
@@ -192,9 +213,6 @@ function GeneralTab({
       </Card>
 
       <ServerUrlCard />
-      <ChangePasswordCard />
-      <MfaCard />
-      <WebPushCard />
       <UsersCard />
       <ThemeSwitchingCard />
       <InviteCodesCard />
@@ -636,8 +654,6 @@ function ConnectionsTab() {
           {OAUTH_ERRORS[errorParam] ?? `Connection failed: ${errorParam}`}
         </Card>
       )}
-      <StatementUnlockCard />
-
       <Card className="p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">

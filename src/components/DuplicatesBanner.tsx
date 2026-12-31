@@ -25,7 +25,7 @@ function TxnSide({
       <div className="flex items-center justify-between gap-2">
         <span className="text-mini text-secondary">
           {txn.source}
-          {txn.is_pending ? " · pending" : ""}
+          {txn.is_pending ? " · partial" : ""}
         </span>
         {suggested && (
           <Badge variant="success" className="text-micro py-0">

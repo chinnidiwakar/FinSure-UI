@@ -22,7 +22,8 @@ describe("mobile bottom navigation", () => {
     expect(appShell).toMatch(/finos-bottom-nav/);
     expect(appShell).toMatch(/finos-bottom-nav-item/);
     expect(appShell).not.toMatch(/justify-around py-1\.5 px-2/);
-    expect(indexCss).toMatch(/\.finos-bottom-nav \{[\s\S]*?grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);/);
+    expect(indexCss).toMatch(/\.finos-bottom-nav \{[\s\S]*?grid-template-columns: repeat\(7, minmax\(0, 1fr\)\);/);
+    expect(appShell).toMatch(/settings\?tab=account/);
     expect(indexCss).toMatch(/\.finos-bottom-nav-item \{[\s\S]*?min-height: 2\.75rem;/);
     expect(indexCss).toMatch(/\.finos-bottom-nav button\.finos-bottom-nav-item:hover/);
   });

@@ -11,6 +11,7 @@ import {
   ChevronRight,
   MoreHorizontal,
   Search,
+  UserRound,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { AccountSidebar } from "./AccountSidebar";
@@ -35,7 +36,9 @@ function getBreadcrumb(pathname: string): string {
   if (pathname.startsWith("/insurance")) return "Insurance Vault";
   if (pathname.startsWith("/activity")) return "Ingest Activity";
   if (pathname.startsWith("/mcp-connect")) return "MCP Connect";
-  if (pathname.startsWith("/settings")) return "Settings";
+  if (pathname.startsWith("/settings")) {
+    return new URLSearchParams(window.location.search).get("tab") === "account" ? "You" : "Settings";
+  }
   return "FinSure";
 }
 
@@ -55,6 +58,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
+  const onAccountSettings =
+    location.pathname.startsWith("/settings") &&
+    new URLSearchParams(location.search).get("tab") === "account";
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
@@ -116,19 +122,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.to}
                   to={item.to}
                   end={item.end}
-                  className={({ isActive }) =>
-                    cn(
+                  className={({ isActive }) => {
+                    const active = item.to === "/settings" ? isActive && !onAccountSettings : isActive;
+                    return cn(
                       "group relative w-full flex flex-col items-center gap-1 py-2 rounded-xl transition-colors duration-200",
-                      isActive ? "text-primary" : "text-subdued hover:text-secondary"
-                    )
-                  }
+                      active ? "text-primary" : "text-subdued hover:text-secondary"
+                    );
+                  }}
                 >
-                  {({ isActive }) => (
+                  {({ isActive }) => {
+                    const active = item.to === "/settings" ? isActive && !onAccountSettings : isActive;
+                    return (
                     <>
                       <div
                         className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-200"
                         style={
-                          isActive
+                          active
                             ? {
                                 backgroundColor: `${item.hue}18`,
                                 color: item.hue,
@@ -140,26 +149,69 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <Icon
                           className={cn(
                             "w-[18px] h-[18px] transition-opacity duration-200",
-                            isActive ? "opacity-100" : "opacity-70 group-hover:opacity-100"
+                            active ? "opacity-100" : "opacity-70 group-hover:opacity-100"
                           )}
-                          strokeWidth={isActive ? 2.2 : 1.8}
+                          strokeWidth={active ? 2.2 : 1.8}
                         />
                       </div>
                       <span
                         className={cn(
                           "text-micro leading-none tracking-[0.01em]",
-                          isActive ? "font-semibold" : "font-medium text-subdued group-hover:text-secondary"
+                          active ? "font-semibold" : "font-medium text-subdued group-hover:text-secondary"
                         )}
-                        style={isActive ? { color: item.hue } : undefined}
+                        style={active ? { color: item.hue } : undefined}
                       >
                         {item.label}
                       </span>
                     </>
-                  )}
+                    );
+                  }}
                 </NavLink>
               );
             })}
           </nav>
+        </div>
+
+        <div className="flex flex-col items-center w-full px-2">
+          <NavLink
+            to="/settings?tab=account"
+            title="You"
+            aria-label="User settings"
+            className={cn(
+              "group relative w-full flex flex-col items-center gap-1 py-2 rounded-xl transition-colors duration-200",
+              onAccountSettings ? "text-primary" : "text-subdued hover:text-secondary"
+            )}
+          >
+            <div
+              className="w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-200"
+              style={
+                onAccountSettings
+                  ? {
+                      backgroundColor: "#73737318",
+                      color: "#737373",
+                      boxShadow: "inset 0 0 0 1px #73737333",
+                    }
+                  : { color: "#737373" }
+              }
+            >
+              <UserRound
+                className={cn(
+                  "w-[18px] h-[18px] transition-opacity duration-200",
+                  onAccountSettings ? "opacity-100" : "opacity-70 group-hover:opacity-100"
+                )}
+                strokeWidth={onAccountSettings ? 2.2 : 1.8}
+              />
+            </div>
+            <span
+              className={cn(
+                "text-micro leading-none tracking-[0.01em]",
+                onAccountSettings ? "font-semibold" : "font-medium text-subdued group-hover:text-secondary"
+              )}
+              style={onAccountSettings ? { color: "#737373" } : undefined}
+            >
+              You
+            </span>
+          </NavLink>
         </div>
       </aside>
 
@@ -231,7 +283,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
               <ChevronRight className="w-3.5 h-3.5 text-subdued hidden sm:inline" />
               <span className="font-medium text-primary truncate">
-                {getBreadcrumb(location.pathname)}
+                {onAccountSettings ? "You" : getBreadcrumb(location.pathname)}
               </span>
             </div >
           </div >
@@ -294,7 +346,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div >
 
-      {/* Mobile Bottom Navigation — 5 primary + More */}
+      {/* Mobile Bottom Navigation — 5 primary + More + You */}
       <nav className="finos-bottom-nav lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-divider">
         {NAV_ITEMS.filter((item) => MOBILE_PRIMARY.has(item.to)).map((item) => {
           const Icon = item.icon;
@@ -339,6 +391,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <MoreHorizontal className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
           <span>More</span>
         </button>
+        <NavLink
+          to="/settings?tab=account"
+          className={cn(
+            "finos-bottom-nav-item",
+            onAccountSettings ? "is-active" : "text-subdued hover:text-secondary"
+          )}
+          aria-label="User settings"
+        >
+          <UserRound
+            className="h-[18px] w-[18px] shrink-0"
+            strokeWidth={onAccountSettings ? 2.2 : 1.8}
+            style={{ color: onAccountSettings ? "#737373" : undefined }}
+          />
+          <span style={onAccountSettings ? { color: "#737373" } : undefined}>You</span>
+        </NavLink>
       </nav>
 
       {/* Mobile "More" sheet — every destination */}
@@ -379,7 +446,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               );
             })}
-            <div className="pt-2 mt-2 border-t border-divider">
+            <div className="pt-2 mt-2 border-t border-divider space-y-1">
+              <Link
+                to="/settings?tab=account"
+                onClick={() => setMobileNavOpen(false)}
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-primary hover:bg-surface-hover transition-colors"
+              >
+                <span
+                  className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: "#73737318", color: "#737373" }}
+                >
+                  <UserRound className="w-4 h-4" strokeWidth={2} />
+                </span>
+                You
+              </Link>
               <Link
                 to="/activity"
                 onClick={() => setMobileNavOpen(false)}

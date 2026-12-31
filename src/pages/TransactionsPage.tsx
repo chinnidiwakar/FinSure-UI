@@ -829,7 +829,7 @@ export function TransactionsPage() {
                               {txn.is_pending && (
                                 <span
                                   className="w-1.5 h-1.5 rounded-full bg-subdued shrink-0"
-                                  title="Pending"
+                                  title="Partial"
                                 />
                               )}
                               {txn.nature && (
@@ -898,7 +898,7 @@ export function TransactionsPage() {
                           )}
                           {txn.is_pending && (
                             <Badge variant="neutral" className="text-micro py-0 px-1.5">
-                              Pending
+                              Partial
                             </Badge>
                           )}
                           {txn.nature && (

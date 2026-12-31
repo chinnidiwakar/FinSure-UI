@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/ds/EmptyState";
 import { displayMerchant } from "@/api/adapters";
 import { categoryColorAt } from "@/lib/categories";
 import { TxnAmount } from "@/components/ds/TxnAmount";
+import { cn } from "@/lib/cn";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 
 const ALLOCATION_META: Record<string, { color: string; icon: LucideIcon }> = {

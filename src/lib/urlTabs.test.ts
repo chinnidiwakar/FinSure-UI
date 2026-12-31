@@ -9,6 +9,7 @@ import {
 describe("URL-derived tab resolvers", () => {
   it("respects valid deep links", () => {
     expect(resolveSettingsTab("ingest")).toBe("ingest");
+    expect(resolveSettingsTab("account")).toBe("account");
     expect(resolveReportTab("networth")).toBe("networth");
     expect(resolvePortfolioSection("gold")).toBe("gold");
     expect(resolveBillsTab("recurring")).toBe("recurring");

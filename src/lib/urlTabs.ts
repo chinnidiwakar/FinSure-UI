@@ -1,5 +1,6 @@
-export type SettingsTab = "general" | "connections" | "categories" | "ingest" | "access";
+export type SettingsTab = "account" | "general" | "connections" | "categories" | "ingest" | "access";
 export const SETTINGS_TABS: readonly SettingsTab[] = [
+  "account",
   "general",
   "connections",
   "categories",

@@ -14,7 +14,7 @@ export interface SettingsSearchEntry {
   id: string;
   title: string;
   subtitle: string;
-  tab: "general" | "connections" | "categories" | "ingest" | "access";
+  tab: "account" | "general" | "connections" | "categories" | "ingest" | "access";
   keywords: string[];
 }
 
@@ -23,7 +23,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     id: "settings-appearance",
     title: "Appearance & Privacy",
     subtitle: "Theme and privacy blur",
-    tab: "general",
+    tab: "account",
     keywords: ["theme", "dark", "light", "privacy", "blur"],
   },
   {
@@ -51,21 +51,21 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     id: "settings-password",
     title: "Change Password",
     subtitle: "Update your account password",
-    tab: "general",
+    tab: "account",
     keywords: ["password", "security", "credentials"],
   },
   {
     id: "settings-mfa",
     title: "Two-Factor Authentication",
     subtitle: "TOTP MFA and recovery codes",
-    tab: "general",
+    tab: "account",
     keywords: ["mfa", "totp", "2fa", "two factor", "authenticator", "security"],
   },
   {
     id: "settings-webpush",
     title: "Web Push Notifications",
     subtitle: "Browser push alerts for statements and bills",
-    tab: "general",
+    tab: "account",
     keywords: ["push", "notifications", "vapid", "alerts"],
   },
   {
@@ -107,7 +107,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
     id: "settings-statement-passwords",
     title: "Statement Passwords (DOB)",
     subtitle: "PDF unlock passwords",
-    tab: "connections",
+    tab: "account",
     keywords: ["statement", "password", "dob", "pdf", "unlock"],
   },
   {
