@@ -22,7 +22,12 @@ export type HoldingType =
   | "nps"
   | "epf"
   | "gold"
-  | "ppf";
+  | "ppf"
+  | "property"
+  | "vehicle"
+  | "crypto"
+  | "other_asset"
+  | "other_liability";
 
 export interface HoldingRead {
   id: string;
@@ -34,6 +39,8 @@ export interface HoldingRead {
   is_active: boolean;
   metadata: Record<string, unknown>;
   current_balance: string | null;
+  current_balance_inr?: string | null;
+  fx_missing?: boolean;
   balance_as_of: string | null;
   reconciled?: number | null;
 }
@@ -97,6 +104,21 @@ export interface DashboardSummary {
   total_investments: string | number;
   net_worth_as_of: string | null;
   net_worth_synced_at: string | null;
+  fx_missing?: boolean;
+  unlinked_loan_liabilities?: string | number;
+}
+
+export interface InsightRead {
+  id: string;
+  insight_type: string;
+  priority: string;
+  status: string;
+  title: string;
+  body: string;
+  dedup_key: string;
+  payload: Record<string, unknown>;
+  created_at: string;
+  acknowledged_at: string | null;
 }
 
 export interface CategorySpend {
@@ -839,6 +861,10 @@ export interface InviteCodeCreated extends InviteCodeRead {
 export interface SignupSettings {
   signups_enabled: boolean;
   env_code_configured: boolean;
+}
+
+export interface AppearanceSettings {
+  theme_switching_enabled: boolean;
 }
 
 export interface ImportBackupResult {

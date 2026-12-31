@@ -6,6 +6,7 @@ import type { MfaSetupResponse } from "@/api/types";
 import { Card, InsetCard, InsetWell } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
 import { Input, Label } from "@/components/ds/Field";
+import { Button } from "@/components/ds/Button";
 import { useToast } from "@/components/ds/Toast";
 
 export function MfaCard() {
@@ -133,15 +134,14 @@ export function MfaCard() {
           <span className="text-xs text-secondary">
             Add an extra layer of security with 6-digit authenticator codes and 8 recovery codes.
           </span>
-          <button
-            type="button"
+          <Button
+            className="shrink-0"
             onClick={() => setupMut.mutate()}
             disabled={setupMut.isPending}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-60 shrink-0"
           >
             <KeyRound className="w-3.5 h-3.5" />
             Set up TOTP
-          </button>
+          </Button>
         </InsetWell>
       )}
 
@@ -191,23 +191,22 @@ export function MfaCard() {
               />
             </div>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 onClick={() => {
                   setSetup(null);
                   setCode("");
                 }}
-                className="px-3 py-2 rounded-lg text-xs font-medium border border-border-subdued text-secondary hover:text-primary"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
+                variant="accent"
                 disabled={code.trim().length < 6 || enableMut.isPending}
-                className="px-4 py-2 rounded-lg text-xs font-medium bg-accent text-inverse hover:opacity-90 disabled:opacity-50"
               >
                 {enableMut.isPending ? "Verifying…" : "Verify & Enable"}
-              </button>
+              </Button>
             </div>
           </form>
         </InsetWell>
@@ -244,23 +243,22 @@ export function MfaCard() {
                 onChange={(e) => setDisableCode(e.target.value)}
                 className="flex-1 font-mono"
               />
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 onClick={() => {
                   setShowDisable(false);
                   setDisableCode("");
                 }}
-                className="px-3 py-2 rounded-lg text-xs border border-border-subdued text-secondary"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
+                variant="destructive"
                 disabled={disableCode.trim().length < 6 || disableMut.isPending}
-                className="px-3.5 py-2 rounded-lg text-xs font-medium bg-destructive text-inverse hover:opacity-90 disabled:opacity-50"
               >
                 Confirm disable
-              </button>
+              </Button>
             </form>
           )}
         </InsetWell>

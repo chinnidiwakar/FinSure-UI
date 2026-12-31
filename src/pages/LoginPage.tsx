@@ -4,6 +4,7 @@ import { ShieldCheck, Loader2, Server, Eye, EyeOff } from "lucide-react";
 import { finosApi, getServerUrl, setServerUrl, normalizeServerUrl } from "@/api/client";
 import { useApp } from "@/context/AppContext";
 import { BrandMark } from "@/components/ds/BrandMark";
+import { Button } from "@/components/ds/Button";
 import { SESSION_NOT_SAVED_MESSAGE, loginErrorMessage } from "@/lib/loginErrors";
 
 export function LoginPage() {
@@ -260,11 +261,7 @@ export function LoginPage() {
             </>
           )}
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg bg-accent text-inverse py-2.5 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[color:var(--color-focus-ring)]"
-          >
+          <Button type="submit" variant="accent" className="mt-1 w-full py-2.5" disabled={loading}>
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             {loading
               ? mfaChallenge
@@ -277,7 +274,7 @@ export function LoginPage() {
                 : mode === "signup"
                   ? "Create account"
                   : "Sign in"}
-          </button>
+          </Button>
         </form>
 
         <div className="text-center text-xs text-secondary">

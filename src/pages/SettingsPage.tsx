@@ -13,6 +13,7 @@ import { Badge } from "@/components/ds/Badge";
 import { Input, Label, Select, Switch } from "@/components/ds/Field";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Modal } from "@/components/ds/Modal";
+import { Button } from "@/components/ds/Button";
 import { SettingRow } from "@/components/ds/SettingRow";
 import { useToast } from "@/components/ds/Toast";
 import {
@@ -42,7 +43,7 @@ const TABS: { id: SettingsTab; label: string }[] = [
 ];
 
 export function SettingsPage() {
-  const { user, theme, toggleTheme, privacyMode, togglePrivacyMode } = useApp();
+  const { user, theme, themeSwitchingEnabled, toggleTheme, privacyMode, togglePrivacyMode } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const section = resolveSettingsTab(searchParams.get("tab"));
 
@@ -60,7 +61,7 @@ export function SettingsPage() {
         actions={<SegmentedTabs value={section} onChange={changeTab} items={TABS} />}
       />
 
-      {section === "general" && <GeneralTab {...{ user, theme, toggleTheme, privacyMode, togglePrivacyMode }} />}
+      {section === "general" && <GeneralTab {...{ user, theme, themeSwitchingEnabled, toggleTheme, privacyMode, togglePrivacyMode }} />}
       {section === "connections" && <ConnectionsTab />}
       {section === "categories" && <CategoriesTab />}
       {section === "ingest" && <IngestTab />}
@@ -72,12 +73,14 @@ export function SettingsPage() {
 function GeneralTab({
   user,
   theme,
+  themeSwitchingEnabled,
   toggleTheme,
   privacyMode,
   togglePrivacyMode,
 }: {
   user: ReturnType<typeof useApp>["user"];
   theme: "light" | "dark";
+  themeSwitchingEnabled: boolean;
   toggleTheme: () => void;
   privacyMode: boolean;
   togglePrivacyMode: () => void;
@@ -129,24 +132,26 @@ function GeneralTab({
           <span className="text-micro text-subdued">Saves automatically</span>
         </div>
         <InsetWell className="space-y-0.5">
-          <SettingRow
-            id="setting-theme"
-            title="Theme"
-            hint={`Currently ${theme} mode`}
-            control={
-              <SegmentedTabs<"light" | "dark">
-                value={theme}
-                size="xs"
-                onChange={(next) => {
-                  if (next !== theme) toggleTheme();
-                }}
-                items={[
-                  { id: "light", label: "Light" },
-                  { id: "dark", label: "Dark" },
-                ]}
-              />
-            }
-          />
+          {themeSwitchingEnabled && (
+            <SettingRow
+              id="setting-theme"
+              title="Theme"
+              hint={`Currently ${theme} mode`}
+              control={
+                <SegmentedTabs<"light" | "dark">
+                  value={theme}
+                  size="xs"
+                  onChange={(next) => {
+                    if (next !== theme) toggleTheme();
+                  }}
+                  items={[
+                    { id: "light", label: "Light" },
+                    { id: "dark", label: "Dark" },
+                  ]}
+                />
+              }
+            />
+          )}
           <SettingRow
             id="setting-privacy"
             title="Privacy Mode"
@@ -191,9 +196,69 @@ function GeneralTab({
       <MfaCard />
       <WebPushCard />
       <UsersCard />
+      <ThemeSwitchingCard />
       <InviteCodesCard />
       <BackupCard />
     </div>
+  );
+}
+
+function ThemeSwitchingCard() {
+  const { user } = useApp();
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const isAdmin = user?.role === "admin";
+
+  const { data: appearance } = useQuery({
+    queryKey: ["appearance"],
+    queryFn: finosApi.appearanceSettings,
+    enabled: isAdmin,
+  });
+
+  const toggleMut = useMutation({
+    mutationFn: (enabled: boolean) => finosApi.updateAppearanceSettings(enabled),
+    onSuccess: (res) => {
+      qc.setQueryData(["appearance"], res);
+      toast(
+        res.theme_switching_enabled
+          ? "Users can switch theme"
+          : "Theme switching turned off — everyone stays on dark",
+        "success",
+      );
+    },
+    onError: (err: Error) => toast(err.message || "Failed to update theme switching", "error"),
+  });
+
+  if (!isAdmin) return null;
+
+  const enabled = appearance?.theme_switching_enabled ?? true;
+
+  return (
+    <Card className="p-5 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-medium">Theme switching</h2>
+        <span className="text-micro text-subdued">Admin</span>
+      </div>
+      <InsetWell className="space-y-0.5">
+        <SettingRow
+          id="setting-theme-switching"
+          title="Allow theme switching"
+          hint={
+            enabled
+              ? "Users can switch between dark and light. Dark stays the default."
+              : "Users have no theme toggle and stay on dark mode."
+          }
+          control={
+            <Switch
+              checked={enabled}
+              disabled={toggleMut.isPending}
+              onChange={(next) => toggleMut.mutate(next)}
+              label="Allow theme switching"
+            />
+          }
+        />
+      </InsetWell>
+    </Card>
   );
 }
 
@@ -285,12 +350,9 @@ function ServerUrlCard() {
           placeholder="https://your-finos-server.example.com"
           className="flex-1"
         />
-        <button
-          type="submit"
-          className="px-4 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 shrink-0"
-        >
+        <Button type="submit" className="shrink-0">
           Save server
-        </button>
+        </Button>
       </form>
     </Card>
   );
@@ -359,13 +421,12 @@ function ChangePasswordCard() {
           <p className="text-mini text-destructive sm:col-span-3">Passwords don&apos;t match.</p>
         )}
         <div className="sm:col-span-3">
-          <button
+          <Button
             type="submit"
             disabled={!current || !next || next !== confirm || mut.isPending}
-            className="px-4 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium disabled:opacity-50"
           >
             {mut.isPending ? "Saving…" : "Update password"}
-          </button>
+          </Button>
         </div>
       </form>
     </Card>
@@ -648,46 +709,44 @@ function ConnectionsTab() {
                             />
                           </span>
                           {!isActive && (
-                            <button
-                              type="button"
+                            <Button
+                              size="sm"
                               disabled={authorizeMut.isPending}
                               onClick={() => authorizeMut.mutate(p.key)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-inverse font-medium hover:opacity-90 disabled:opacity-50"
                             >
                               <Plug className="w-3 h-3" /> Reconnect
-                            </button>
+                            </Button>
                           )}
-                          <button
-                            type="button"
+                          <Button
+                            size="sm"
+                            variant="secondary"
                             disabled={syncConnMut.isPending}
                             onClick={() => syncConnMut.mutate(conn.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-container hover:bg-container-hover font-medium disabled:opacity-50"
                           >
                             <RefreshCw className={`w-3 h-3 ${syncConnMut.isPending ? "animate-spin" : ""}`} /> Sync now
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
                             disabled={disconnectMut.isPending}
                             onClick={() => {
                               if (window.confirm(`Disconnect ${conn.external_account || p.display_name || p.key}?`)) {
                                 disconnectMut.mutate(conn.id);
                               }
                             }}
-                            className="px-2.5 py-1 rounded-md text-destructive hover:bg-destructive/10 disabled:opacity-50"
                           >
                             Disconnect
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     );
                   })}
 
-                  <button
-                    type="button"
+                  <Button
+                    size="sm"
                     disabled={!p.configured || authorizeMut.isPending}
                     onClick={() => authorizeMut.mutate(p.key)}
                     title={!p.configured ? "OAuth credentials not configured on FinOS server" : undefined}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
                   >
                     <Plug className="w-3 h-3" />{" "}
                     {authorizeMut.isPending
@@ -695,7 +754,7 @@ function ConnectionsTab() {
                       : hasAny
                         ? "Connect another account"
                         : `Connect ${p.display_name || p.key}`}
-                  </button>
+                  </Button>
                 </InsetCard>
               );
             })}
@@ -745,41 +804,28 @@ function ConnectionsTab() {
                   placeholder="Groww TOTP Secret"
                 />
                 <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    disabled={saveGrowwMut.isPending}
-                    className="flex-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
-                  >
+                  <Button type="submit" className="flex-1" disabled={saveGrowwMut.isPending}>
                     {saveGrowwMut.isPending ? "Saving…" : "Save"}
-                  </button>
+                  </Button>
                   {editingGroww && (
-                    <button
-                      type="button"
-                      onClick={() => setEditingGroww(false)}
-                      className="px-2.5 py-1.5 rounded-lg bg-container-inset text-secondary"
-                    >
+                    <Button variant="secondary" onClick={() => setEditingGroww(false)}>
                       Cancel
-                    </button>
+                    </Button>
                   )}
                 </div>
               </form>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
+                <Button
+                  size="sm"
                   disabled={syncGrowwMut.isPending}
                   onClick={() => syncGrowwMut.mutate()}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3 h-3 ${syncGrowwMut.isPending ? "animate-spin" : ""}`} /> Sync Groww
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditingGroww(true)}
-                  className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
-                >
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setEditingGroww(true)}>
                   Update credentials
-                </button>
+                </Button>
                 <button
                   type="button"
                   disabled={disconnectGrowwMut.isPending}
@@ -839,41 +885,28 @@ function ConnectionsTab() {
                   placeholder="Security answer"
                 />
                 <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    disabled={saveMfcMut.isPending}
-                    className="flex-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
-                  >
+                  <Button type="submit" className="flex-1" disabled={saveMfcMut.isPending}>
                     {saveMfcMut.isPending ? "Saving…" : "Save"}
-                  </button>
+                  </Button>
                   {editingMfc && (
-                    <button
-                      type="button"
-                      onClick={() => setEditingMfc(false)}
-                      className="px-2.5 py-1.5 rounded-lg bg-container-inset text-secondary"
-                    >
+                    <Button variant="secondary" onClick={() => setEditingMfc(false)}>
                       Cancel
-                    </button>
+                    </Button>
                   )}
                 </div>
               </form>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
+                <Button
+                  size="sm"
                   disabled={syncMfcMut.isPending}
                   onClick={() => syncMfcMut.mutate()}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3 h-3 ${syncMfcMut.isPending ? "animate-spin" : ""}`} /> Sync MFCentral
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditingMfc(true)}
-                  className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
-                >
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setEditingMfc(true)}>
                   Update credentials
-                </button>
+                </Button>
                 <button
                   type="button"
                   disabled={disconnectMfcMut.isPending}
@@ -933,21 +966,13 @@ function ConnectionsTab() {
                     placeholder="Kite API Secret"
                   />
                   <div className="flex gap-2">
-                    <button
-                      type="submit"
-                      disabled={saveZerodhaMut.isPending}
-                      className="flex-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
-                    >
+                    <Button type="submit" className="flex-1" disabled={saveZerodhaMut.isPending}>
                       Save credentials
-                    </button>
+                    </Button>
                     {editingZerodha && (
-                      <button
-                        type="button"
-                        onClick={() => setEditingZerodha(false)}
-                        className="px-2.5 py-1.5 rounded-lg bg-container-inset text-secondary"
-                      >
+                      <Button variant="secondary" onClick={() => setEditingZerodha(false)}>
                         Cancel
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -957,30 +982,21 @@ function ConnectionsTab() {
               </form>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => connectZerodhaMut.mutate()}
-                  className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
-                >
+                <Button size="sm" variant="secondary" onClick={() => connectZerodhaMut.mutate()}>
                   {zerodha.token_connected ? "Reconnect Kite" : "Connect with Zerodha"}
-                </button>
+                </Button>
                 {zerodha.token_connected && (
-                  <button
-                    type="button"
+                  <Button
+                    size="sm"
                     disabled={syncZerodhaMut.isPending}
                     onClick={() => syncZerodhaMut.mutate()}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3 h-3 ${syncZerodhaMut.isPending ? "animate-spin" : ""}`} /> Sync Zerodha
-                  </button>
+                  </Button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setEditingZerodha(true)}
-                  className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover font-medium"
-                >
+                <Button size="sm" variant="secondary" onClick={() => setEditingZerodha(true)}>
                   Update API key
-                </button>
+                </Button>
                 <button
                   type="button"
                   disabled={disconnectZerodhaMut.isPending}
@@ -1124,23 +1140,22 @@ function CategoriesTab() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-medium">New Categorization Rule</h2>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               disabled={applyingMode !== null}
               onClick={() => void runApply(false)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-container shadow-border-xs hover:bg-container-hover disabled:opacity-50"
             >
               {applyingMode === "rules" ? "Applying…" : "Apply rules"}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              size="sm"
               disabled={applyingMode !== null}
               onClick={() => void runApply(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
             >
               <Sparkles className="w-3.5 h-3.5" />
               {applyingMode === "llm" ? "Applying…" : "Apply rules + AI"}
-            </button>
+            </Button>
           </div>
         </div>
         <form
@@ -1219,13 +1234,9 @@ function CategoriesTab() {
             >
               {previewLoading ? "Checking…" : "Preview"}
             </button>
-            <button
-              type="submit"
-              disabled={createMut.isPending}
-              className="flex-1 px-4 py-2 rounded-lg bg-primary text-inverse text-xs font-medium disabled:opacity-50"
-            >
+            <Button type="submit" className="flex-1" disabled={createMut.isPending}>
               Add rule
-            </button>
+            </Button>
           </div>
         </form>
         {previewResult && (
@@ -1411,20 +1422,12 @@ function CategoriesTab() {
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingRule(null)}
-                className="px-3 py-1.5 rounded-lg bg-container-inset text-secondary"
-              >
+              <Button variant="secondary" onClick={() => setEditingRule(null)}>
                 Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={editMut.isPending}
-                className="px-4 py-1.5 rounded-lg bg-primary text-inverse font-medium disabled:opacity-50"
-              >
+              </Button>
+              <Button type="submit" disabled={editMut.isPending}>
                 {editMut.isPending ? "Saving…" : "Save changes"}
-              </button>
+              </Button>
             </div>
           </form>
         )}

@@ -4,6 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import { finosApi } from "@/api/client";
 import { Card } from "@/components/ds/Card";
 import { EmptyState } from "@/components/ds/EmptyState";
+import { Button } from "@/components/ds/Button";
 
 export function McpConnectPage() {
   const [searchParams] = useSearchParams();
@@ -79,22 +80,16 @@ export function McpConnectPage() {
               ))}
             </ul>
             <div className="flex justify-center gap-3 pt-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 disabled={state === "deciding"}
                 onClick={() => decide("deny")}
-                className="px-4 py-2 rounded-lg text-xs font-medium bg-container-inset hover:bg-container-inset-hover disabled:opacity-50"
               >
                 Deny
-              </button>
-              <button
-                type="button"
-                disabled={state === "deciding"}
-                onClick={() => decide("approve")}
-                className="px-4 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 disabled:opacity-50"
-              >
+              </Button>
+              <Button disabled={state === "deciding"} onClick={() => decide("approve")}>
                 {state === "deciding" ? "Connecting…" : "Approve"}
-              </button>
+              </Button>
             </div>
           </>
         )}

@@ -8,6 +8,7 @@ import { Card, InsetWell, InsetCard, SureWellTable } from "@/components/ds/Card"
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { Badge } from "@/components/ds/Badge";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { Button, buttonClassName } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Input, Label, Select } from "@/components/ds/Field";
 import { useToast } from "@/components/ds/Toast";
@@ -164,25 +165,20 @@ export function InsurancePage() {
         description="Track health, life, and asset policies, premiums, members, and documents."
         actions={
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="outline"
               disabled={reconcileMut.isPending}
               onClick={() => reconcileMut.mutate()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-container shadow-border-xs hover:bg-container-hover disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${reconcileMut.isPending ? "animate-spin" : ""}`}
               />
               Reconcile premiums
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowNew(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90"
-            >
+            </Button>
+            <Button onClick={() => setShowNew(true)}>
               <Plus className="w-3.5 h-3.5" />
               Add policy
-            </button>
+            </Button>
           </div>
         }
       />
@@ -322,7 +318,7 @@ export function InsurancePage() {
                   <span className="text-mini text-secondary">
                     Have a policy or receipt PDF (HDFC ERGO, LIC)?
                   </span>
-                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-primary text-inverse font-medium cursor-pointer shrink-0">
+                  <label className={buttonClassName({ size: "sm", className: "cursor-pointer shrink-0" })}>
                     {parsePdfMut.isPending ? "Reading…" : "Auto-fill from PDF"}
                     <input
                       type="file"
@@ -485,20 +481,12 @@ export function InsurancePage() {
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNew(false)}
-                  className="px-3 py-1.5 rounded-lg text-secondary hover:text-primary"
-                >
+                <Button variant="ghost" onClick={() => setShowNew(false)}>
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMut.isPending}
-                  className="px-4 py-1.5 rounded-lg bg-primary text-inverse font-medium hover:opacity-90 disabled:opacity-50"
-                >
+                </Button>
+                <Button type="submit" disabled={createMut.isPending}>
                   {createMut.isPending ? "Saving…" : "Save policy"}
-                </button>
+                </Button>
               </div>
             </form>
           </Card>

@@ -23,7 +23,7 @@ export function CommandPalette({
   onOpenWhatsNew: () => void;
 }) {
   const navigate = useNavigate();
-  const { toggleTheme, togglePrivacyMode } = useApp();
+  const { toggleTheme, togglePrivacyMode, themeSwitchingEnabled } = useApp();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -55,17 +55,18 @@ export function CommandPalette({
         to: "/mcp-connect",
       }
     );
-    return [
-      ...pages,
-      ...settingsEntriesAsCommands(),
-      {
+    const actions: CommandEntry[] = [];
+    if (themeSwitchingEnabled) {
+      actions.push({
         id: "action-theme",
         title: "Toggle theme",
         subtitle: "Switch between light and dark mode",
         group: "Actions",
         keywords: ["theme", "dark", "light", "appearance"],
         actionId: "toggle-theme",
-      },
+      });
+    }
+    actions.push(
       {
         id: "action-privacy",
         title: "Toggle privacy mode",
@@ -82,8 +83,9 @@ export function CommandPalette({
         keywords: ["whats new", "release", "changelog", "updates"],
         actionId: "open-whats-new",
       },
-    ];
-  }, []);
+    );
+    return [...pages, ...settingsEntriesAsCommands(), ...actions];
+  }, [themeSwitchingEnabled]);
 
   const results = useMemo(() => {
     const filtered = filterCommands(entries, query);

@@ -218,11 +218,11 @@ export function DashboardKpis({
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <Card className="p-4">
+      <Card className="finos-kpi-card p-4">
         <p className="text-mini font-medium text-secondary">
           {isCurrent ? "Spent this month" : `Spent in ${monthLabel}`}
         </p>
-        <p className="money text-figure leading-tight font-semibold mt-1 text-destructive" data-privacy>
+        <p className="money finos-kpi-amount leading-tight font-semibold mt-1 text-destructive" data-privacy>
           {spendTotal !== null ? formatCurrency(spendTotal) : "—"}
         </p>
         {change !== null && (
@@ -231,25 +231,25 @@ export function DashboardKpis({
           </p>
         )}
       </Card>
-      <Card className="p-4">
+      <Card className="finos-kpi-card p-4">
         <p className="text-mini font-medium text-secondary">Net worth</p>
-        <p className="money text-figure leading-tight font-semibold mt-1" data-privacy>
+        <p className="money finos-kpi-amount leading-tight font-semibold mt-1" data-privacy>
           {formatCurrency(summary.net_worth)}
         </p>
         <p className="text-micro text-subdued mt-0.5">Assets − liabilities</p>
       </Card>
-      <Card className="p-4">
+      <Card className="finos-kpi-card p-4">
         <p className="text-mini font-medium text-secondary">Accounts</p>
-        <p className="money text-figure leading-tight font-semibold mt-1">
+        <p className="money finos-kpi-amount leading-tight font-semibold mt-1">
           {summary.accounts.length}
         </p>
         <p className="text-micro text-subdued mt-0.5">
           {assets} assets · {liabilities} liabilities
         </p>
       </Card>
-      <Card className="p-4">
+      <Card className="finos-kpi-card p-4">
         <p className="text-mini font-medium text-secondary">Transactions</p>
-        <p className="money text-figure leading-tight font-semibold mt-1">
+        <p className="money finos-kpi-amount leading-tight font-semibold mt-1">
           {summary.total_transactions.toLocaleString("en-IN")}
         </p>
         <p className="text-micro text-subdued mt-0.5">Imported all time</p>

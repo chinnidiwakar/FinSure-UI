@@ -8,6 +8,7 @@ import { Card, InsetWell, InsetCard } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
 import { BankBadge } from "@/components/ds/BankBadge";
 import { Progress } from "@/components/ds/Field";
+import { Button } from "@/components/ds/Button";
 import { EditHoldingButton, DeleteHoldingButton } from "@/components/holdings/HoldingActions";
 import { useToast } from "@/components/ds/Toast";
 import { creditUtilization, maskedAccount } from "@/components/holdings/holdingModel";
@@ -180,22 +181,17 @@ export function AccountDetailContent({
               placeholder="Update balance..."
               className="rounded-lg bg-surface border border-border-secondary px-3 py-1.5 text-xs w-44"
             />
-            <button
-              type="submit"
-              disabled={valuationMut.isPending || !valAmount}
-              className="px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90 disabled:opacity-50"
-            >
+            <Button type="submit" disabled={valuationMut.isPending || !valAmount}>
               {valuationMut.isPending ? "Updating..." : "Update balance"}
-            </button>
+            </Button>
             {(account.holding_type === "gold" || account.holding_type === "nps") && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 disabled={autoValMut.isPending}
                 onClick={() => autoValMut.mutate()}
-                className="px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover text-xs font-medium"
               >
                 {autoValMut.isPending ? "Pricing..." : "Auto-price live"}
-              </button>
+              </Button>
             )}
           </form>
 

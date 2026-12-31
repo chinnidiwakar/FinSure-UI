@@ -44,6 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     user,
     logout,
     theme,
+    themeSwitchingEnabled,
     toggleTheme,
     privacyMode,
     togglePrivacyMode,
@@ -261,17 +262,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </span>
             </button>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="finos-header-icon"
-            >
-              <span className="finos-header-icon-chip">
-                {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </span>
-            </button>
+            {themeSwitchingEnabled && (
+              <button
+                type="button"
+                onClick={toggleTheme}
+                title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+                className="finos-header-icon"
+              >
+                <span className="finos-header-icon-chip">
+                  {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleLogout}
@@ -292,7 +295,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div >
 
       {/* Mobile Bottom Navigation — 5 primary + More */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-divider flex items-center justify-around py-1.5 px-2">
+      <nav className="finos-bottom-nav lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur border-t border-divider">
         {NAV_ITEMS.filter((item) => MOBILE_PRIMARY.has(item.to)).map((item) => {
           const Icon = item.icon;
           return (
@@ -302,15 +305,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center gap-1 px-2.5 py-1 rounded-lg text-micro font-medium transition-colors duration-200",
-                  isActive ? "font-semibold" : "text-subdued hover:text-secondary"
+                  "finos-bottom-nav-item",
+                  isActive ? "is-active" : "text-subdued hover:text-secondary"
                 )
               }
             >
               {({ isActive }) => (
                 <>
                   <Icon
-                    className="w-[18px] h-[18px]"
+                    className="h-[18px] w-[18px] shrink-0"
                     strokeWidth={isActive ? 2.2 : 1.8}
                     style={{ color: isActive ? item.hue : undefined }}
                   />
@@ -324,7 +327,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           type="button"
           onClick={() => setMobileNavOpen(true)}
           className={cn(
-            "flex flex-col items-center gap-1 px-2.5 py-1 rounded-lg text-micro font-medium transition-colors duration-200",
+            "finos-bottom-nav-item",
             NAV_ITEMS.some(
               (item) => !MOBILE_PRIMARY.has(item.to) && location.pathname.startsWith(item.to)
             )
@@ -333,7 +336,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
           aria-label="More navigation"
         >
-          <MoreHorizontal className="w-[18px] h-[18px]" strokeWidth={1.8} />
+          <MoreHorizontal className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />
           <span>More</span>
         </button>
       </nav>

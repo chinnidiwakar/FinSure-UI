@@ -6,6 +6,7 @@ import type { HoldingRead } from "@/api/types";
 import { Card } from "@/components/ds/Card";
 import { BankBadge } from "@/components/ds/BankBadge";
 import { EmptyState } from "@/components/ds/EmptyState";
+import { Button, buttonClassName } from "@/components/ds/Button";
 import { maskedAccount } from "@/components/holdings/holdingModel";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -112,13 +113,9 @@ export function NetWorthPanel() {
         <p className="text-xs text-secondary">
           Check your connection or server, then try again.
         </p>
-        <button
-          type="button"
-          onClick={() => refetchSummary()}
-          className="rounded-lg bg-container border border-border-secondary px-3 py-1.5 text-xs font-medium text-primary hover:bg-container-hover"
-        >
+        <Button variant="outline" onClick={() => refetchSummary()}>
           Try again
-        </button>
+        </Button>
       </Card>
     );
   }
@@ -136,16 +133,25 @@ export function NetWorthPanel() {
     ["savings_account", "current_account"].includes(a.holding_type)
   );
   const fds = accounts.filter((a) => a.holding_type === "fd");
-  const other = accounts.filter((a) => a.holding_type === "other");
+  const property = accounts.filter((a) => a.holding_type === "property");
+  const vehicles = accounts.filter((a) => a.holding_type === "vehicle");
+  const crypto = accounts.filter((a) => a.holding_type === "crypto");
+  const other = accounts.filter((a) =>
+    ["other", "other_asset"].includes(a.holding_type)
+  );
   const cards = accounts.filter((a) => a.holding_type === "credit_card");
+  const otherDebts = accounts.filter((a) => a.holding_type === "other_liability");
 
   const sum = (list: HoldingRead[]) =>
-    list.reduce((s, a) => s + (a.current_balance ? toNumber(a.current_balance) : 0), 0);
+    list.reduce((s, a) => {
+      const inr = a.current_balance_inr ?? a.current_balance;
+      return s + (inr ? toNumber(inr) : 0);
+    }, 0);
 
   const totalBank = sum(bank);
   const totalFD = sum(fds);
-  const totalOther = sum(other);
-  const totalOutstanding = sum(cards);
+  const totalOther = sum(property) + sum(vehicles) + sum(crypto) + sum(other);
+  const totalOutstanding = sum(cards) + sum(otherDebts) + toNumber(summary.unlinked_loan_liabilities ?? 0);
   const totalInvestments = toNumber(summary.total_investments);
   const netWorth = toNumber(summary.net_worth);
 
@@ -174,7 +180,7 @@ export function NetWorthPanel() {
     { label: "Bank Accounts", value: totalBank, show: totalBank > 0 },
     { label: "Fixed Deposits", value: totalFD, show: totalFD > 0 },
     { label: "Investments", value: totalInvestments, show: totalInvestments > 0, link: "/portfolio" },
-    { label: "Other", value: totalOther, show: totalOther > 0 },
+    { label: "Other assets", value: totalOther, show: totalOther > 0 },
     { label: "Outstanding", value: totalOutstanding, show: totalOutstanding > 0, negative: true },
   ].filter((c) => c.show);
 
@@ -194,6 +200,11 @@ export function NetWorthPanel() {
             {summary.net_worth_synced_at && (
               <p className="text-mini text-secondary mt-0.5">
                 Updated {formatDate(summary.net_worth_synced_at, "short")}
+              </p>
+            )}
+            {summary.fx_missing && (
+              <p className="text-mini text-warning mt-0.5">
+                Some holdings could not be converted to INR; native values were kept.
               </p>
             )}
           </div>
@@ -229,10 +240,7 @@ export function NetWorthPanel() {
             title="No accounts yet"
             description="Add bank accounts and investments to compute your net worth."
             action={
-              <Link
-                to="/accounts"
-                className="inline-flex px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium"
-              >
+              <Link to="/accounts" className={buttonClassName()}>
                 Add an account
               </Link>
             }
@@ -265,9 +273,37 @@ export function NetWorthPanel() {
                 ))}
               </Group>
             )}
+            {property.length > 0 && (
+              <Group icon={<Boxes className="w-3.5 h-3.5" />} label="Property">
+                {property.map((a) => (
+                  <AccountRow key={a.id} account={a} owed={false} />
+                ))}
+              </Group>
+            )}
+            {vehicles.length > 0 && (
+              <Group icon={<Boxes className="w-3.5 h-3.5" />} label="Vehicles">
+                {vehicles.map((a) => (
+                  <AccountRow key={a.id} account={a} owed={false} />
+                ))}
+              </Group>
+            )}
+            {crypto.length > 0 && (
+              <Group icon={<Boxes className="w-3.5 h-3.5" />} label="Crypto">
+                {crypto.map((a) => (
+                  <AccountRow key={a.id} account={a} owed={false} />
+                ))}
+              </Group>
+            )}
             {other.length > 0 && (
-              <Group icon={<Boxes className="w-3.5 h-3.5" />} label="Other">
+              <Group icon={<Boxes className="w-3.5 h-3.5" />} label="Other assets">
                 {other.map((a) => (
+                  <AccountRow key={a.id} account={a} owed={false} />
+                ))}
+              </Group>
+            )}
+            {otherDebts.length > 0 && (
+              <Group icon={<CreditCard className="w-3.5 h-3.5" />} label="Other debts">
+                {otherDebts.map((a) => (
                   <AccountRow key={a.id} account={a} owed={false} />
                 ))}
               </Group>

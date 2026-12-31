@@ -39,7 +39,11 @@ const GROUPS: { label: string; types: string[] }[] = [
   { label: "Credit Cards", types: ["credit_card"] },
   { label: "Wallets", types: ["wallet"] },
   { label: "Fixed Deposits", types: ["fd"] },
-  { label: "Other", types: ["other"] },
+  { label: "Property", types: ["property"] },
+  { label: "Vehicles", types: ["vehicle"] },
+  { label: "Crypto", types: ["crypto"] },
+  { label: "Other Assets", types: ["other_asset", "other"] },
+  { label: "Other Debts", types: ["other_liability"] },
 ];
 
 function HoldingCard({
@@ -231,7 +235,7 @@ export function AccountsPage() {
             const items = accountsOnly.filter((h) => types.includes(h.holding_type));
             if (items.length === 0) return null;
             const isLiability = items.every((h) => !h.is_asset);
-            const total = items.reduce((s, h) => s + toNumber(h.current_balance), 0);
+            const total = items.reduce((s, h) => s + toNumber(h.current_balance_inr ?? h.current_balance), 0);
             return (
               <div key={label} className="space-y-2.5">
                 <div className="flex items-center justify-between px-1">

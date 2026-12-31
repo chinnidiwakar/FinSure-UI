@@ -8,6 +8,7 @@ import { Card, InsetWell, InsetCard, SureWellTable } from "@/components/ds/Card"
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { Badge } from "@/components/ds/Badge";
 import { Input, Label, Select } from "@/components/ds/Field";
+import { Button, buttonClassName } from "@/components/ds/Button";
 import { useToast } from "@/components/ds/Toast";
 import { formatCurrency, formatDate, localDateISO } from "@/lib/format";
 
@@ -357,14 +358,10 @@ export function InsuranceDetailPage() {
                   <option value="other">Other</option>
                 </Select>
               </div>
-              <button
-                type="submit"
-                disabled={addMemberMut.isPending}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-inverse font-medium"
-              >
+              <Button type="submit" disabled={addMemberMut.isPending}>
                 <Plus className="w-3.5 h-3.5" />
                 Add member
-              </button>
+              </Button>
             </form>
           </Card>
 
@@ -395,25 +392,22 @@ export function InsuranceDetailPage() {
       {tab === "premiums" && (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="outline"
               disabled={generatePremiumsMut.isPending}
               onClick={() => generatePremiumsMut.mutate()}
-              className="px-3 py-1.5 rounded-lg bg-container shadow-border-xs text-xs font-medium hover:bg-container-hover"
             >
               Generate upcoming
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               disabled={reconcileMut.isPending}
               onClick={() => reconcileMut.mutate()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${reconcileMut.isPending ? "animate-spin" : ""}`}
               />
               Reconcile
-            </button>
+            </Button>
           </div>
 
           <SureWellTable>
@@ -441,13 +435,9 @@ export function InsuranceDetailPage() {
                       {formatCurrency(pr.actual_amount ?? pr.expected_amount, policy.currency)}
                     </span>
                     {pr.payment_status !== "paid" && (
-                      <button
-                        type="button"
-                        onClick={() => markPaidMut.mutate(pr.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-inverse text-mini font-medium"
-                      >
+                      <Button size="sm" onClick={() => markPaidMut.mutate(pr.id)}>
                         <Check className="w-3 h-3" /> Mark paid
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -478,7 +468,7 @@ export function InsuranceDetailPage() {
                 <option value="surrender_document">Surrender Document</option>
                 <option value="other">Other</option>
               </Select>
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-inverse font-medium cursor-pointer">
+              <label className={buttonClassName({ className: "cursor-pointer" })}>
                 <Upload className="w-3.5 h-3.5" />
                 {uploadDocMut.isPending ? "Uploading…" : "Upload file"}
                 <input
@@ -517,24 +507,23 @@ export function InsuranceDetailPage() {
                           aria-label="PDF password for verification"
                           className="w-28 rounded-md bg-container border border-divider px-2 py-1 text-xs text-primary placeholder:text-tertiary focus:outline-none focus:ring-1 focus:ring-primary"
                         />
-                        <button
-                          type="button"
+                        <Button
+                          size="sm"
                           disabled={verifyDocMut.isPending}
                           onClick={() => verifyDocMut.mutate(doc.id)}
-                          className="px-2.5 py-1 rounded-md bg-primary text-inverse font-medium hover:opacity-90 disabled:opacity-50"
                         >
                           {verifyDocMut.isPending ? "Verifying…" : "Parse & Verify"}
-                        </button>
+                        </Button>
                       </>
                     )}
-                    <button
-                      type="button"
+                    <Button
+                      size="sm"
+                      variant="secondary"
                       disabled={attestDocMut.isPending}
                       onClick={() => attestDocMut.mutate(doc.id)}
-                      className="px-2.5 py-1 rounded-md bg-container-inset hover:bg-container-inset-hover font-medium"
                     >
                       Attest
-                    </button>
+                    </Button>
                     <a
                       href={finosApi.policyDocumentDownloadUrl(doc.id)}
                       className="p-1.5 rounded-md bg-container-inset hover:bg-container-inset-hover"
@@ -608,16 +597,15 @@ export function InsuranceDetailPage() {
                     <div className="text-mini font-medium text-warning">
                       Found in PDF, missing on policy ({verifyResult.missing_on_policy.length})
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      size="sm"
                       disabled={applyPdfFieldsMut.isPending}
                       onClick={() => applyPdfFieldsMut.mutate(verifyResult.missing_on_policy)}
-                      className="px-2.5 py-1 rounded-md bg-primary text-inverse text-mini font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
                     >
                       {applyPdfFieldsMut.isPending
                         ? "Applying…"
                         : `Accept all (${verifyResult.missing_on_policy.length})`}
-                    </button>
+                    </Button>
                   </div>
                   {verifyResult.missing_on_policy.map((m) => (
                     <div key={m.field} className="flex items-center justify-between gap-2 text-mini text-secondary">
@@ -742,13 +730,9 @@ export function InsuranceDetailPage() {
 
                       {pendingEv && (
                         <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => confirmEventMut.mutate(pendingEv.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary text-inverse font-medium"
-                          >
+                          <Button size="sm" onClick={() => confirmEventMut.mutate(pendingEv.id)}>
                             <Check className="w-3 h-3" /> Use document
-                          </button>
+                          </Button>
                           <button
                             type="button"
                             onClick={() => rejectEventMut.mutate(pendingEv.id)}

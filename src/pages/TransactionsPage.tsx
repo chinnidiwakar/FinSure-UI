@@ -13,6 +13,7 @@ import { ConfidenceIcon } from "@/components/ds/ConfidenceIcon";
 import { Drawer, Modal } from "@/components/ds/Modal";
 import { Input, Label, Select } from "@/components/ds/Field";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { Button, buttonClassName } from "@/components/ds/Button";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { DuplicatesBanner } from "@/components/DuplicatesBanner";
 import { TxnAmount } from "@/components/ds/TxnAmount";
@@ -496,17 +497,15 @@ export function TransactionsPage() {
         description="Search, filter, and organize every transaction."
         actions={
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 if (!addAccountId && accounts[0]?.id) setAddAccountId(accounts[0].id);
                 setShowAddModal(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-primary text-inverse hover:opacity-90 transition-opacity"
             >
               <Plus className="w-3.5 h-3.5" />
               Add transaction
-            </button>
+            </Button>
             <a
               href={finosApi.transactionsExportUrl({
                 search: search || undefined,
@@ -516,7 +515,7 @@ export function TransactionsPage() {
                 ...periodToDates(period),
                 txn_id: txnIdFilter || undefined,
               })}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-container border border-border-subdued text-primary hover:bg-container-hover transition-colors"
+              className={buttonClassName({ variant: "outline" })}
             >
               <Download className="w-3.5 h-3.5" />
               Export CSV
@@ -1000,14 +999,10 @@ export function TransactionsPage() {
               {selected.size} selected
             </span>
             <div className="ml-auto flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setBulkEditOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-inverse hover:opacity-90"
-              >
+              <Button onClick={() => setBulkEditOpen(true)}>
                 <Tag className="w-3.5 h-3.5" />
                 Set category
-              </button>
+              </Button>
               {allSelectedManual && (
                 <button
                   type="button"
@@ -1243,20 +1238,12 @@ export function TransactionsPage() {
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setShowAddModal(false)}
-              className="px-3 py-1.5 rounded-lg bg-container-inset text-secondary hover:text-primary"
-            >
+            <Button variant="ghost" onClick={() => setShowAddModal(false)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={createTxnMut.isPending}
-              className="px-4 py-1.5 rounded-lg bg-primary text-inverse font-medium hover:opacity-90 disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={createTxnMut.isPending}>
               {createTxnMut.isPending ? "Saving…" : "Add transaction"}
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

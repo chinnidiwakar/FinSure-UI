@@ -7,6 +7,7 @@ import { formatHoldingType } from "@/api/adapters";
 import { Card, InsetWell, InsetCard, PastelAvatar, SureWellTable } from "@/components/ds/Card";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { PageHeader } from "@/components/ds/PageHeader";
+import { Button, buttonClassName } from "@/components/ds/Button";
 import { EmptyState, ScrollHint } from "@/components/ds/EmptyState";
 import { Drawer } from "@/components/ds/Modal";
 import { AddHoldingButton, EditHoldingButton, DeleteHoldingButton } from "@/components/holdings/HoldingActions";
@@ -203,13 +204,9 @@ export function PortfolioPage() {
         <p className="text-xs text-secondary">
           Check your connection or server, then try again.
         </p>
-        <button
-          type="button"
-          onClick={() => refetchPortfolio()}
-          className="rounded-lg bg-container border border-border-secondary px-3 py-1.5 text-xs font-medium text-primary hover:bg-container-hover"
-        >
+        <Button variant="outline" onClick={() => refetchPortfolio()}>
           Try again
-        </button>
+        </Button>
       </Card>
     );
   }
@@ -286,7 +283,7 @@ export function PortfolioPage() {
     <div className="space-y-6">
       <PageHeader
         title="Portfolio"
-        description="Stocks, mutual funds, ETFs, NPS, EPF, PPF, and precious metals."
+        description="Stocks, mutual funds, ETFs, crypto, NPS, EPF, PPF, and precious metals."
         actions={
           <SegmentedTabs
             value={section}
@@ -314,6 +311,11 @@ export function PortfolioPage() {
 
       {section === "all" && (
         <>
+          <div className="flex flex-wrap gap-2">
+            <AddHoldingButton lockedType="stock" label="Add Stock" />
+            <AddHoldingButton lockedType="mutual_fund" label="Add Mutual Fund" />
+            <AddHoldingButton lockedType="crypto" label="Add Crypto" />
+          </div>
           <InsetWell className="grid grid-cols-2 sm:grid-cols-4 gap-1">
             <InsetCard className="p-4">
               <div className="text-xs text-secondary">Invested</div>
@@ -702,7 +704,7 @@ export function PortfolioPage() {
                 placeholder="PDF password (if any)"
                 className="rounded-lg bg-surface border border-border-secondary px-3 py-1.5 text-xs w-40"
               />
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium cursor-pointer hover:opacity-90">
+              <label className={buttonClassName({ className: "cursor-pointer" })}>
                 <Upload className="w-3.5 h-3.5" />
                 {ppfUploadMut.isPending ? "Syncing..." : "Sync PPF Statement"}
                 <input
@@ -824,7 +826,7 @@ export function PortfolioPage() {
                 placeholder="PDF password (optional)"
                 className="rounded-lg bg-surface border border-border-secondary px-3 py-1.5 text-xs w-40"
               />
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover text-xs font-medium cursor-pointer border border-border-secondary">
+              <label className={buttonClassName({ variant: "outline", className: "cursor-pointer" })}>
                 <Upload className="w-3.5 h-3.5" />
                 {npsUploadMut.isPending ? "Uploading..." : "Upload PDF"}
                 <input
@@ -834,17 +836,15 @@ export function PortfolioPage() {
                   className="hidden"
                 />
               </label>
-              <button
-                type="button"
+              <Button
                 disabled={npsRefreshMut.isPending}
                 onClick={() => npsRefreshMut.mutate()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium hover:opacity-90 disabled:opacity-50"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${npsRefreshMut.isPending ? "animate-spin" : ""}`}
                 />
                 Refresh NAVs
-              </button>
+              </Button>
               <AddHoldingButton lockedType="nps" label="Add NPS Scheme" />
             </div>
           </Card>
@@ -985,8 +985,8 @@ export function PortfolioPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 disabled={bulkRefreshingGold || goldHoldings.length === 0}
                 onClick={async () => {
                   setBulkRefreshingGold(true);
@@ -1001,12 +1001,11 @@ export function PortfolioPage() {
                     setBulkRefreshingGold(false);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-container-inset hover:bg-container-inset-hover text-xs font-medium disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${bulkRefreshingGold ? "animate-spin" : ""}`} />
                 Refresh Live Rates
-              </button>
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-inverse text-xs font-medium cursor-pointer hover:opacity-90">
+              </Button>
+              <label className={buttonClassName({ className: "cursor-pointer" })}>
                 <Upload className="w-3.5 h-3.5" />
                 {goldUploadMut.isPending ? "Uploading..." : "Upload MMTC-PAMP PDF(s)"}
                 <input
@@ -1149,13 +1148,9 @@ export function PortfolioPage() {
                           aria-label="Purchase date"
                           className="rounded-lg bg-surface border border-border-secondary px-2.5 py-1 w-36"
                         />
-                        <button
-                          type="submit"
-                          disabled={addPurchaseMut.isPending}
-                          className="px-3 py-1 rounded-lg bg-primary text-inverse font-medium"
-                        >
+                        <Button type="submit" size="sm" disabled={addPurchaseMut.isPending}>
                           Add purchase
-                        </button>
+                        </Button>
                       </form>
                     )}
                   </div>
