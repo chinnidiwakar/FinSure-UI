@@ -8,6 +8,7 @@ import {
   Landmark,
   ShieldCheck,
   Settings,
+  User,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -32,6 +33,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/accounts", label: "Accounts", icon: Landmark, hue: "#0e9384" },
   { to: "/insurance", label: "Insurance", icon: ShieldCheck, hue: "#10b981" },
   { to: "/settings", label: "Settings", icon: Settings, hue: "#737373" },
+  // New user‑specific settings shortcut at the bottom of the nav rail
+  { to: "/settings?tab=user", label: "My Account", icon: User, hue: "#5b21b6" },
 ];
 
 // First five stay in the mobile tab bar; the rest are reachable via "More".
