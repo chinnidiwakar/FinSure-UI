@@ -17,8 +17,8 @@ import { Card, SureWellTable } from "@/components/ds/Card";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { displayMerchant } from "@/api/adapters";
 import { categoryColorAt } from "@/lib/categories";
+import { TxnAmount } from "@/components/ds/TxnAmount";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
-import { cn } from "@/lib/cn";
 
 const ALLOCATION_META: Record<string, { color: string; icon: LucideIcon }> = {
   expense: { color: "var(--color-destructive)", icon: Receipt },
@@ -98,11 +98,11 @@ export function CashflowCard({
         <div>
           <h2 className="text-sm font-medium">Where did the money go?</h2>
           <p className="text-xs text-secondary mt-0.5">
-            All outflows · Income <span data-privacy>{formatCurrency(totalIn)}</span>
+            All outflows · Income <span data-privacy><TxnAmount amount={totalIn} /></span>
           </p>
         </div>
         <span className="text-lg font-semibold tabular-nums shrink-0" data-privacy>
-          {formatCurrency(totalOut)}
+          <TxnAmount amount={totalOut} />
         </span>
       </div>
 
