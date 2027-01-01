@@ -193,7 +193,13 @@ export function CashflowCard({
                               )}
                               data-privacy
                             >
-                              {formatCurrency(amt, "INR", { showSign: amt > 0 })}
+                              <TxnAmount
+                                amount={t.amount}
+                                fxCurrency={t.fx_currency}
+                                fxAmount={t.fx_amount}
+                                fxInrAmount={t.fx_inr_amount}
+                                showSign={amt > 0}
+                              />
                             </span>
                           </div>
                         );
