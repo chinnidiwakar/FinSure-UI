@@ -20,6 +20,7 @@ import {
   DeleteHoldingButton,
   UpdateBalanceButton,
   ReconcileButton,
+  ReconcileStatus,
 } from "@/components/holdings/HoldingActions";
 import { SuggestedAccountsCard } from "@/components/holdings/SuggestedAccountsCard";
 import {
@@ -276,19 +277,22 @@ export function AccountsPage() {
         title="Accounts"
         description="Bank accounts, credit cards, wallets, and deposits."
         actions={
-          <>
-            <ReconcileButton />
-            <AddHoldingButton
-              defaultOpen={wantsNew}
-              onOpenChange={(open) => {
-                if (!open && wantsNew) {
-                  const next = new URLSearchParams(searchParams);
-                  next.delete("new");
-                  setSearchParams(next, { replace: true });
-                }
-              }}
-            />
-          </>
+          <div className="flex flex-col items-end gap-1.5">
+            <div className="flex items-center gap-2">
+              <ReconcileButton showStatus={false} />
+              <AddHoldingButton
+                defaultOpen={wantsNew}
+                onOpenChange={(open) => {
+                  if (!open && wantsNew) {
+                    const next = new URLSearchParams(searchParams);
+                    next.delete("new");
+                    setSearchParams(next, { replace: true });
+                  }
+                }}
+              />
+            </div>
+            <ReconcileStatus />
+          </div>
         }
       />
 

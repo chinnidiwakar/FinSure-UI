@@ -389,10 +389,72 @@ async function runReconcileJob(
   }
 }
 
-export function ReconcileButton({ label = "Reconcile" }: { label?: string } = {}) {
+export function ReconcileStatus({ className }: { className?: string } = {}) {
+  const { result, error } = useSyncExternalStore(
+    subscribeReconcile,
+    getReconcileSnapshot,
+    getReconcileSnapshot
+  );
+
+  if (result) {
+    return (
+      <div className={`flex flex-col items-end gap-0.5 text-right max-w-md ${className ?? ""}`}>
+        <div className="flex items-center gap-1.5 text-micro text-secondary whitespace-nowrap">
+          <span>
+            Recovered {result.recovered} ({result.sms_recovered ?? 0} SMS), still skipped{" "}
+            {result.still_skipped}
+            {result.errors > 0
+              ? `, ${result.errors} error${result.errors === 1 ? "" : "s"}`
+              : ""}
+          </span>
+          <button
+            type="button"
+            onClick={dismissReconcileStatus}
+            className="text-secondary hover:text-primary"
+            aria-label="Dismiss reconcile summary"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+        {result.errors > 0 && result.error_details && result.error_details.length > 0 && (
+          <ul className="text-micro text-destructive space-y-0.5 max-w-md">
+            {result.error_details.map((d, i) => (
+              <li key={i} className="break-words" title={d}>
+                {d}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className={`flex items-center gap-1.5 text-micro text-destructive ${className ?? ""}`}>
+        <span>{error}</span>
+        <button
+          type="button"
+          onClick={dismissReconcileStatus}
+          className="text-destructive/80 hover:text-destructive"
+          aria-label="Dismiss reconcile error"
+        >
+          <X className="w-3 h-3" />
+        </button>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+export function ReconcileButton({
+  label = "Reconcile",
+  showStatus = true,
+}: { label?: string; showStatus?: boolean } = {}) {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const { running, progress, result, error } = useSyncExternalStore(
+  const { running, progress } = useSyncExternalStore(
     subscribeReconcile,
     getReconcileSnapshot,
     getReconcileSnapshot
@@ -417,61 +479,25 @@ export function ReconcileButton({ label = "Reconcile" }: { label?: string } = {}
     );
   }
 
+  const button = (
+    <Button variant="outline" disabled={running} onClick={handleClick}>
+      <RefreshCw className={`w-3.5 h-3.5 ${running ? "animate-spin" : ""}`} />
+      {running
+        ? `Reconciling…${
+            progress
+              ? ` (${progress.recovered} recovered${progress.remaining ? `, ${progress.remaining} left` : ""})`
+              : ""
+          }`
+        : label}
+    </Button>
+  );
+
+  if (!showStatus) return button;
+
   return (
-    <div className="flex flex-col items-end gap-1">
-      <Button variant="outline" disabled={running} onClick={handleClick}>
-        <RefreshCw className={`w-3.5 h-3.5 ${running ? "animate-spin" : ""}`} />
-        {running
-          ? `Reconciling…${
-              progress
-                ? ` (${progress.recovered} recovered${progress.remaining ? `, ${progress.remaining} left` : ""})`
-                : ""
-            }`
-          : label}
-      </Button>
-      {result && (
-        <div className="flex flex-col items-end gap-0.5 text-right max-w-md">
-          <div className="flex items-center gap-1.5 text-micro text-secondary">
-            <span>
-              Recovered {result.recovered} ({result.sms_recovered ?? 0} SMS), still skipped{" "}
-              {result.still_skipped}
-              {result.errors > 0
-                ? `, ${result.errors} error${result.errors === 1 ? "" : "s"}`
-                : ""}
-            </span>
-            <button
-              type="button"
-              onClick={dismissReconcileStatus}
-              className="text-secondary hover:text-primary"
-              aria-label="Dismiss reconcile summary"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          </div>
-          {result.errors > 0 && result.error_details && result.error_details.length > 0 && (
-            <ul className="text-micro text-destructive space-y-0.5 max-w-md">
-              {result.error_details.map((d, i) => (
-                <li key={i} className="truncate" title={d}>
-                  {d}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-      {error && (
-        <div className="flex items-center gap-1.5 text-micro text-destructive">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={dismissReconcileStatus}
-            className="text-destructive/80 hover:text-destructive"
-            aria-label="Dismiss reconcile error"
-          >
-            <X className="w-3 h-3" />
-          </button>
-        </div>
-      )}
+    <div className="flex shrink-0 flex-col items-end gap-1">
+      {button}
+      <ReconcileStatus />
     </div>
   );
 }

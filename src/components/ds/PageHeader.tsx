@@ -35,7 +35,7 @@ export function PageHeader({
         {aside}
       </div>
       {actions && (
-        <div className="flex items-center gap-2 min-w-0 max-w-full self-start overflow-x-auto">{actions}</div>
+        <div className="flex flex-wrap items-start justify-end gap-2 min-w-0 max-w-full self-start">{actions}</div>
       )}
     </div>
   );
