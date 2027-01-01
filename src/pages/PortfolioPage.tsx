@@ -16,6 +16,7 @@ import { MasterDetail } from "@/components/layout/MasterDetail";
 import { buildGoldLedger } from "@/components/holdings/goldLedger";
 import { formatCurrency, formatDate, formatPercent, toNumber } from "@/lib/format";
 import { resolvePortfolioSection, type PortfolioSection } from "@/lib/urlTabs";
+import { PortfolioAnalyticsPanel } from "@/components/holdings/PortfolioAnalyticsPanel";
 import { useIsWideLayout } from "@/lib/wideLayout";
 import { cn } from "@/lib/cn";
 import type { InvestmentHolding } from "@/api/types";
@@ -294,6 +295,7 @@ export function PortfolioPage() {
             onChange={changeSection}
             items={[
               { id: "all", label: "All Holdings" },
+              { id: "analytics", label: "Analytics" },
               { id: "ppf", label: "PPF" },
               { id: "nps", label: "NPS" },
               { id: "gold", label: "Gold & Silver" },
@@ -312,6 +314,8 @@ export function PortfolioPage() {
           {errorMsg}
         </Card>
       )}
+
+      {section === "analytics" && <PortfolioAnalyticsPanel />}
 
       {section === "all" && (
         <>

@@ -86,6 +86,9 @@ import type {
   CalendarEventRead,
   PaycheckRead,
   CalendarFeedRead,
+  PortfolioPerformance,
+  PortfolioXray,
+  PortfolioAllocation,
   WebPushConfig,
   WebPushSubscriptionRead,
   ZerodhaStatus,
@@ -679,6 +682,15 @@ export const finosApi = {
   // Investments & Net Worth
   portfolio: () => request<PortfolioSummary>("/investments/portfolio"),
   netWorthHistory: () => request<NetWorthPoint[]>("/investments/net-worth-history"),
+  portfolioAnalyticsPerformance: (period: string) =>
+    request<PortfolioPerformance>(`/investments/analytics/performance${qs({ period })}`),
+  portfolioXray: () => request<PortfolioXray>("/investments/analytics/xray"),
+  portfolioAllocation: () => request<PortfolioAllocation>("/investments/analytics/allocation"),
+  savePortfolioTargets: (targets: Array<{ bucket: string; target_pct: number | null }>) =>
+    request<PortfolioAllocation>("/investments/analytics/targets", {
+      method: "PUT",
+      body: JSON.stringify({ targets }),
+    }),
 
   // Statements & Connections & Sync
   uploadStatement: (holdingId: string, file: File, password?: string, useAi = false) => {

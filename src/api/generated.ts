@@ -1206,6 +1206,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/investments/analytics/performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portfolio Performance */
+        get: operations["portfolio_performance_v1_investments_analytics_performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/investments/analytics/xray": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portfolio Xray */
+        get: operations["portfolio_xray_v1_investments_analytics_xray_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/investments/analytics/allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Portfolio Allocation */
+        get: operations["portfolio_allocation_v1_investments_analytics_allocation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/investments/analytics/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Portfolio Targets */
+        put: operations["portfolio_targets_v1_investments_analytics_targets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ingest/sms/status": {
         parameters: {
             query?: never;
@@ -3485,6 +3553,23 @@ export interface components {
             /** Delta */
             delta: string | null;
         };
+        /** AllocationBucket */
+        AllocationBucket: {
+            /** Bucket */
+            bucket: string;
+            /** Label */
+            label: string;
+            /** Current Value */
+            current_value: string;
+            /** Current Pct */
+            current_pct: number;
+            /** Target Pct */
+            target_pct?: number | null;
+            /** Drift Pp */
+            drift_pp?: number | null;
+            /** Status */
+            status: string;
+        };
         /** AllocationItem */
         AllocationItem: {
             /** Type */
@@ -3502,6 +3587,26 @@ export interface components {
              * @default false
              */
             excluded_from_total: boolean;
+        };
+        /** AllocationRead */
+        AllocationRead: {
+            /** Total Value */
+            total_value: string;
+            /**
+             * Buckets
+             * @default []
+             */
+            buckets: components["schemas"]["AllocationBucket"][];
+            /**
+             * Rebalance Plan
+             * @default []
+             */
+            rebalance_plan: components["schemas"]["RebalanceAction"][];
+            /**
+             * Targets Set
+             * @default false
+             */
+            targets_set: boolean;
         };
         /** AppearanceSettingsRead */
         AppearanceSettingsRead: {
@@ -4170,6 +4275,23 @@ export interface components {
             /** Relationship */
             relationship?: string | null;
         };
+        /** CoverageInfo */
+        CoverageInfo: {
+            /** Snapshot From */
+            snapshot_from?: string | null;
+            /** Snapshot To */
+            snapshot_to?: string | null;
+            /**
+             * Snapshot Count
+             * @default 0
+             */
+            snapshot_count: number;
+            /**
+             * Notes
+             * @default []
+             */
+            notes: string[];
+        };
         /** CsvProfileCreate */
         CsvProfileCreate: {
             /** Name */
@@ -4710,6 +4832,22 @@ export interface components {
             /** As Of Date */
             as_of_date?: string | null;
         };
+        /** HoldingXirr */
+        HoldingXirr: {
+            /**
+             * Holding Id
+             * Format: uuid
+             */
+            holding_id: string;
+            /** Nickname */
+            nickname: string;
+            /** Xirr Pct */
+            xirr_pct?: number | null;
+            /** Basis */
+            basis?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
         /** ImportBackupResult */
         ImportBackupResult: {
             /**
@@ -4811,6 +4949,18 @@ export interface components {
             }[];
             /** As Of */
             as_of?: string | null;
+        };
+        /** IndexPoint */
+        IndexPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Index */
+            index: number;
+            /** Value */
+            value: string;
         };
         /** IngestEventRead */
         IngestEventRead: {
@@ -5850,6 +6000,40 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** PerformanceRead */
+        PerformanceRead: {
+            /** Period */
+            period: string;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Twr Pct */
+            twr_pct?: number | null;
+            /**
+             * Index Series
+             * @default []
+             */
+            index_series: components["schemas"]["IndexPoint"][];
+            /**
+             * @default {
+             *       "observations": 0
+             *     }
+             */
+            risk: components["schemas"]["RiskMetrics"];
+            /**
+             * Xirr
+             * @default []
+             */
+            xirr: components["schemas"]["HoldingXirr"][];
+            /**
+             * @default {
+             *       "snapshot_count": 0,
+             *       "notes": []
+             *     }
+             */
+            coverage: components["schemas"]["CoverageInfo"];
+        };
         /** PersonInfo */
         PersonInfo: {
             /** Id */
@@ -6327,6 +6511,15 @@ export interface components {
              */
             connections: components["schemas"]["ConnectionRead"][];
         };
+        /** RebalanceAction */
+        RebalanceAction: {
+            /** Bucket */
+            bucket: string;
+            /** Action */
+            action: string;
+            /** Amount Inr */
+            amount_inr: string;
+        };
         /** ReconcileRequest */
         ReconcileRequest: {
             /** Last4 */
@@ -6657,6 +6850,26 @@ export interface components {
             on_track: boolean;
             /** Projection */
             projection: components["schemas"]["ProjectionPoint"][];
+        };
+        /** RiskMetrics */
+        RiskMetrics: {
+            /** Volatility Pct */
+            volatility_pct?: number | null;
+            /** Sharpe */
+            sharpe?: number | null;
+            /** Sortino */
+            sortino?: number | null;
+            /** Max Drawdown Pct */
+            max_drawdown_pct?: number | null;
+            /** Peak Date */
+            peak_date?: string | null;
+            /** Trough Date */
+            trough_date?: string | null;
+            /**
+             * Observations
+             * @default 0
+             */
+            observations: number;
         };
         /** RulePreviewRequest */
         RulePreviewRequest: {
@@ -7027,6 +7240,21 @@ export interface components {
             name?: string | null;
             /** Color */
             color?: string | null;
+        };
+        /** TargetInput */
+        TargetInput: {
+            /** Bucket */
+            bucket: string;
+            /** Target Pct */
+            target_pct?: number | null;
+        };
+        /** TargetsUpdate */
+        TargetsUpdate: {
+            /**
+             * Targets
+             * @default []
+             */
+            targets: components["schemas"]["TargetInput"][];
         };
         /** TransactionCreate */
         TransactionCreate: {
@@ -7415,6 +7643,27 @@ export interface components {
              * Format: date-time
              */
             last_seen_at: string;
+        };
+        /** XrayCheck */
+        XrayCheck: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /** Value */
+            value: string;
+            /** Detail */
+            detail: string;
+        };
+        /** XrayRead */
+        XrayRead: {
+            /**
+             * Checks
+             * @default []
+             */
+            checks: components["schemas"]["XrayCheck"][];
         };
         /** ZerodhaCredentials */
         ZerodhaCredentials: {
@@ -9965,6 +10214,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NetWorthPoint"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portfolio_performance_v1_investments_analytics_performance_get: {
+        parameters: {
+            query?: {
+                period?: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformanceRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portfolio_xray_v1_investments_analytics_xray_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XrayRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portfolio_allocation_v1_investments_analytics_allocation_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    portfolio_targets_v1_investments_analytics_targets_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TargetsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationRead"];
                 };
             };
             /** @description Validation Error */

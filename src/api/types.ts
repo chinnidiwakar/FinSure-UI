@@ -317,6 +317,81 @@ export interface CalendarFeedRead {
   url: string | null;
 }
 
+export interface PortfolioIndexPoint {
+  date: string;
+  index: number;
+  value: string | number;
+}
+
+export interface PortfolioRiskMetrics {
+  volatility_pct: number | null;
+  sharpe: number | null;
+  sortino: number | null;
+  max_drawdown_pct: number | null;
+  peak_date: string | null;
+  trough_date: string | null;
+  observations: number;
+}
+
+export interface HoldingXirr {
+  holding_id: string;
+  nickname: string;
+  xirr_pct: number | null;
+  basis: string | null;
+  reason: string | null;
+}
+
+export interface PortfolioPerformance {
+  period: string;
+  start_date: string | null;
+  end_date: string | null;
+  twr_pct: number | null;
+  index_series: PortfolioIndexPoint[];
+  risk: PortfolioRiskMetrics;
+  xirr: HoldingXirr[];
+  coverage: {
+    snapshot_from: string | null;
+    snapshot_to: string | null;
+    snapshot_count: number;
+    notes: string[];
+  };
+}
+
+export interface PortfolioXrayCheck {
+  id: string;
+  title: string;
+  status: "ok" | "warn" | "risk" | string;
+  value: string;
+  detail: string;
+}
+
+export interface PortfolioXray {
+  checks: PortfolioXrayCheck[];
+}
+
+export interface AllocationBucket {
+  bucket: string;
+  label: string;
+  current_value: string | number;
+  current_pct: number;
+  target_pct: number | null;
+  drift_pp: number | null;
+  status: "on_track" | "over" | "under" | "no_target" | string;
+}
+
+export interface RebalanceAction {
+  bucket: string;
+  action: "buy" | "sell" | "hold" | string;
+  amount_inr: string | number;
+}
+
+export interface PortfolioAllocation {
+  total_value: string | number;
+  buckets: AllocationBucket[];
+  rebalance_plan: RebalanceAction[];
+  targets_set: boolean;
+}
+
 export interface BillsSummary {
   open_count: number;
   overdue_count: number;

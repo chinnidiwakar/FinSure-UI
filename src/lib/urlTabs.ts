@@ -27,8 +27,8 @@ export function resolveReportTab(value: string | null): ReportTab {
     : "cashflow";
 }
 
-export type PortfolioSection = "all" | "ppf" | "nps" | "gold";
-export const PORTFOLIO_SECTIONS: readonly PortfolioSection[] = ["all", "ppf", "nps", "gold"];
+export type PortfolioSection = "all" | "analytics" | "ppf" | "nps" | "gold";
+export const PORTFOLIO_SECTIONS: readonly PortfolioSection[] = ["all", "analytics", "ppf", "nps", "gold"];
 export function resolvePortfolioSection(value: string | null): PortfolioSection {
   return value && (PORTFOLIO_SECTIONS as readonly string[]).includes(value)
     ? (value as PortfolioSection)
