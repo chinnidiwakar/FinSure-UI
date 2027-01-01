@@ -533,7 +533,9 @@ header button:not(:disabled):not([role="tab"]):not([role="switch"]):active {
 }
 
 .finos-page-enter {
-  animation: finsure-enter 300ms var(--ease-premium) both;
+  /* No trailing transform after the entrance animation: a retained transform
+     makes this container the containing block for fixed overlays/drawers. */
+  animation: finsure-enter 300ms var(--ease-premium);
 }
 .finos-surface {
   transition: background-color var(--motion-base) var(--ease-premium),

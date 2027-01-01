@@ -1,5 +1,7 @@
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { usePrivacyMode } from "@/context/AppContext";
 import { Card } from "./Card";
 import { cn } from "@/lib/cn";
 
@@ -44,15 +46,21 @@ export function Modal({
 }) {
   useLockScroll(open);
   useEscape(open, onClose);
+  const privacyMode = usePrivacyMode();
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
   const maxW = size === "sm" ? "max-w-sm" : size === "lg" ? "max-w-2xl" : "max-w-md";
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  return createPortal(
+    <div
+      className={cn(
+        "fixed inset-0 z-[100] flex items-center justify-center p-4",
+        privacyMode && "privacy-blur"
+      )}
+    >
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -61,7 +69,7 @@ export function Modal({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          "relative z-10 w-full p-6 space-y-4 shadow-border-md finos-dropdown max-h-[90vh] overflow-y-auto",
+          "relative z-10 w-full p-6 space-y-4 shadow-border-md finos-dropdown max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain",
           maxW
         )}
       >
@@ -84,7 +92,8 @@ export function Modal({
         {children}
         {footer && <div className="flex justify-end gap-2 pt-1">{footer}</div>}
       </Card>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -109,13 +118,19 @@ export function Drawer({
 }) {
   useLockScroll(open);
   useEscape(open, onClose);
+  const privacyMode = usePrivacyMode();
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+  return createPortal(
+    <div
+      className={cn(
+        "fixed inset-0 z-[100] flex justify-end",
+        privacyMode && "privacy-blur"
+      )}
+    >
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -143,6 +158,7 @@ export function Drawer({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
