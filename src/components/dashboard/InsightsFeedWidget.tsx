@@ -7,7 +7,9 @@ import { CollapsibleCard, SureWellTable } from "@/components/ds/Card";
 import { Badge } from "@/components/ds/Badge";
 import { Button, buttonClassName } from "@/components/ds/Button";
 import { useDashboardWidgetChrome } from "@/components/dashboard/DashboardWidgetContext";
+import { useApp } from "@/context/AppContext";
 import { formatMonthKey } from "@/lib/format";
+import { maskInsightCopy } from "@/lib/privacy";
 
 function insightHref(insight: InsightRead): string {
   if (insight.insight_type === "needs_review") return "/transactions?needs_review=true";
@@ -20,6 +22,7 @@ function insightHref(insight: InsightRead): string {
 export function InsightsFeedWidget({ month }: { month: string }) {
   const queryClient = useQueryClient();
   const chrome = useDashboardWidgetChrome();
+  const { privacyMode } = useApp();
 
   const { data: insights = [] } = useQuery({
     queryKey: ["insights"],
@@ -84,8 +87,12 @@ export function InsightsFeedWidget({ month }: { month: string }) {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-bodySm font-medium text-primary">{insight.title}</div>
-                  <div className="text-xs text-secondary line-clamp-2">{insight.body}</div>
+                  <div className="text-bodySm font-medium text-primary" data-privacy>
+                    {maskInsightCopy(insight.title, privacyMode)}
+                  </div>
+                  <div className="text-xs text-secondary line-clamp-2" data-privacy>
+                    {maskInsightCopy(insight.body, privacyMode)}
+                  </div>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">

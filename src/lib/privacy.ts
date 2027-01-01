@@ -13,6 +13,14 @@ export interface MoneyFormatters {
   percent: (val: number | null | undefined, showSign?: boolean) => string;
 }
 
+const INSIGHT_AMOUNT_RE = /(?:₹|\$)?\d[\d,]*(?:\.\d+)?%?/g;
+
+/** Hide figures inside insight titles and bodies while privacy mode is on. */
+export function maskInsightCopy(text: string, masked: boolean): string {
+  if (!masked || !text) return text;
+  return text.replace(INSIGHT_AMOUNT_RE, PRIVACY_MASK);
+}
+
 export function createMoneyFormatters(masked: boolean): MoneyFormatters {
   if (!masked) {
     return {

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { Suspense, lazy, useEffect } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -13,20 +13,21 @@ import { AppShell } from "@/components/layout/AppShell";
 import { ErrorBoundary } from "@/components/layout/ErrorBoundary";
 import { ToastProvider } from "@/components/ds/Toast";
 import { BrandMark } from "@/components/ds/BrandMark";
-import { LoginPage } from "@/pages/LoginPage";
-import { DashboardPage } from "@/pages/DashboardPage";
-import { TransactionsPage } from "@/pages/TransactionsPage";
-import { AccountsPage } from "@/pages/AccountsPage";
-import { AccountDetailPage } from "@/pages/AccountDetailPage";
-import { BillsPage } from "@/pages/BillsPage";
-import { PortfolioPage } from "@/pages/PortfolioPage";
-import { ReportsPage } from "@/pages/ReportsPage";
-import { SettingsPage } from "@/pages/SettingsPage";
-import { SpendPage } from "@/pages/SpendPage";
-import { ActivityPage } from "@/pages/ActivityPage";
-import { McpConnectPage } from "@/pages/McpConnectPage";
-import { InsurancePage } from "@/pages/InsurancePage";
-import { InsuranceDetailPage } from "@/pages/InsuranceDetailPage";
+
+const LoginPage = lazy(() => import("@/pages/LoginPage").then((m) => ({ default: m.LoginPage })));
+const DashboardPage = lazy(() => import("@/pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const TransactionsPage = lazy(() => import("@/pages/TransactionsPage").then((m) => ({ default: m.TransactionsPage })));
+const AccountsPage = lazy(() => import("@/pages/AccountsPage").then((m) => ({ default: m.AccountsPage })));
+const AccountDetailPage = lazy(() => import("@/pages/AccountDetailPage").then((m) => ({ default: m.AccountDetailPage })));
+const BillsPage = lazy(() => import("@/pages/BillsPage").then((m) => ({ default: m.BillsPage })));
+const PortfolioPage = lazy(() => import("@/pages/PortfolioPage").then((m) => ({ default: m.PortfolioPage })));
+const ReportsPage = lazy(() => import("@/pages/ReportsPage").then((m) => ({ default: m.ReportsPage })));
+const SettingsPage = lazy(() => import("@/pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const SpendPage = lazy(() => import("@/pages/SpendPage").then((m) => ({ default: m.SpendPage })));
+const ActivityPage = lazy(() => import("@/pages/ActivityPage").then((m) => ({ default: m.ActivityPage })));
+const McpConnectPage = lazy(() => import("@/pages/McpConnectPage").then((m) => ({ default: m.McpConnectPage })));
+const InsurancePage = lazy(() => import("@/pages/InsurancePage").then((m) => ({ default: m.InsurancePage })));
+const InsuranceDetailPage = lazy(() => import("@/pages/InsuranceDetailPage").then((m) => ({ default: m.InsuranceDetailPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -36,6 +37,17 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function PageFallback() {
+  return (
+    <div className="min-h-screen bg-surface flex items-center justify-center">
+      <div className="flex flex-col items-center gap-4">
+        <BrandMark size={40} />
+        <span className="text-xs text-secondary">Loading…</span>
+      </div>
+    </div>
+  );
+}
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -95,6 +107,7 @@ export function App() {
         <ToastProvider>
           <BrowserRouter>
             <ScrollToTop />
+            <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/signup" element={<LoginPage />} />
@@ -217,6 +230,7 @@ export function App() {
               <Route path="/recurring" element={<Navigate to="/bills?tab=recurring" replace />} />
               <Route path="/*" element={<Navigate to="/" replace />} />
             </Routes>
+            </Suspense>
           </BrowserRouter>
         </ToastProvider>
       </AppProvider>

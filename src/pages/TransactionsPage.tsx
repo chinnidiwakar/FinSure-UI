@@ -562,7 +562,7 @@ export function TransactionsPage() {
 
 
   return (
-    <div className="space-y-6">
+    <div className={cn("space-y-6", selected.size > 0 && "pb-28 lg:pb-20")}>
       <PageHeader
         title="Transactions"
         description="Search, filter, and organize every transaction."
@@ -649,7 +649,7 @@ export function TransactionsPage() {
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 md:flex md:flex-nowrap">
+        <div className="grid grid-cols-2 gap-2.5 md:flex md:flex-wrap">
           <select
             value={accountFilter}
             onChange={(e) => {
@@ -1152,7 +1152,8 @@ export function TransactionsPage() {
 
       {/* Floating bulk action bar */}
       {selected.size > 0 && (
-        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[min(620px,calc(100vw-2rem))] rounded-xl border border-border-secondary bg-container p-2.5 shadow-border-md finos-dropdown">
+        <div className="fixed inset-x-0 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] lg:bottom-6 z-40 flex justify-center px-4 pointer-events-none">
+        <div className="pointer-events-auto w-[min(620px,100%)] rounded-xl border border-border-secondary bg-container p-2.5 shadow-border-md finos-dropdown">
           <div className="flex items-center gap-2">
             <span className="px-2 text-xs font-medium text-primary">
               {selected.size} selected
@@ -1191,6 +1192,7 @@ export function TransactionsPage() {
               </button>
             </div>
           </div>
+        </div>
         </div>
       )}
 
