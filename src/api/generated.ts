@@ -452,6 +452,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/transactions/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk Update Transactions */
+        post: operations["bulk_update_transactions_v1_transactions_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transactions/bulk-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk Delete Transactions */
+        post: operations["bulk_delete_transactions_v1_transactions_bulk_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transactions/link-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link Transfer */
+        post: operations["link_transfer_v1_transactions_link_transfer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transactions/unlink-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unlink Transfer */
+        post: operations["unlink_transfer_v1_transactions_unlink_transfer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transactions/{txn_id}/transfer-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Transfer Candidates */
+        get: operations["transfer_candidates_v1_transactions__txn_id__transfer_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/transactions/{txn_id}/category": {
         parameters: {
             query?: never;
@@ -656,6 +741,42 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/categories/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Custom Categories */
+        get: operations["list_custom_categories_v1_categories_custom_get"];
+        put?: never;
+        /** Create Custom Category */
+        post: operations["create_custom_category_v1_categories_custom_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/categories/custom/{category_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Custom Category */
+        delete: operations["delete_custom_category_v1_categories_custom__category_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Custom Category */
+        patch: operations["rename_custom_category_v1_categories_custom__category_id__patch"];
         trace?: never;
     };
     "/v1/categories/rules": {
@@ -2498,7 +2619,8 @@ export interface paths {
         delete: operations["delete_tag_v1_tags__tag_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update Tag */
+        patch: operations["update_tag_v1_tags__tag_id__patch"];
         trace?: never;
     };
     "/v1/tags/transactions/{txn_id}": {
@@ -2867,6 +2989,93 @@ export interface paths {
         patch: operations["update_appearance_settings_v1_appearance_patch"];
         trace?: never;
     };
+    "/v1/merchants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Merchants */
+        get: operations["list_merchants_v1_merchants_get"];
+        put?: never;
+        /** Create Merchant */
+        post: operations["create_merchant_v1_merchants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/merchants/{merchant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Merchant */
+        delete: operations["delete_merchant_v1_merchants__merchant_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Merchant */
+        patch: operations["update_merchant_v1_merchants__merchant_id__patch"];
+        trace?: never;
+    };
+    "/v1/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Import */
+        post: operations["preview_import_v1_imports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/imports/parse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Parse Import Rows */
+        post: operations["parse_import_rows_v1_imports_parse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/imports/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Commit Import Rows */
+        post: operations["commit_import_rows_v1_imports_commit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -3098,6 +3307,14 @@ export interface components {
             /** Password */
             password?: string | null;
         };
+        /** Body_preview_import_v1_imports_preview_post */
+        Body_preview_import_v1_imports_preview_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_sync_ppf_pdf_v1_sync_ppf_statement_post */
         Body_sync_ppf_pdf_v1_sync_ppf_statement_post: {
             /**
@@ -3218,6 +3435,24 @@ export interface components {
              */
             alert_threshold_pct: number;
         };
+        /** BulkDeleteRequest */
+        BulkDeleteRequest: {
+            /** Ids */
+            ids: string[];
+        };
+        /** BulkUpdateRequest */
+        BulkUpdateRequest: {
+            /** Ids */
+            ids: string[];
+            /** User Category */
+            user_category?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Merchant */
+            merchant?: string | null;
+            /** Tag Ids */
+            tag_ids?: string[] | null;
+        };
         /** CashflowSummary */
         CashflowSummary: {
             /** Month */
@@ -3233,7 +3468,10 @@ export interface components {
         };
         /** CategoryRuleCreate */
         CategoryRuleCreate: {
-            /** Pattern */
+            /**
+             * Pattern
+             * @default
+             */
             pattern: string;
             /**
              * Pattern Type
@@ -3246,6 +3484,12 @@ export interface components {
             category: string;
             /** Subcategory */
             subcategory?: string | null;
+            /** Amount Min */
+            amount_min?: number | string | null;
+            /** Amount Max */
+            amount_max?: number | string | null;
+            /** Amount Exact */
+            amount_exact?: number | string | null;
             /**
              * Priority
              * @default 0
@@ -3278,6 +3522,12 @@ export interface components {
             category: string;
             /** Subcategory */
             subcategory: string | null;
+            /** Amount Min */
+            amount_min?: string | null;
+            /** Amount Max */
+            amount_max?: string | null;
+            /** Amount Exact */
+            amount_exact?: string | null;
             /** Priority */
             priority: number;
             /** Is Active */
@@ -3304,6 +3554,12 @@ export interface components {
             category?: string | null;
             /** Subcategory */
             subcategory?: string | null;
+            /** Amount Min */
+            amount_min?: number | string | null;
+            /** Amount Max */
+            amount_max?: number | string | null;
+            /** Amount Exact */
+            amount_exact?: number | string | null;
             /** Priority */
             priority?: number | null;
             /** Is Active */
@@ -3338,6 +3594,16 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** CommitImportRequest */
+        CommitImportRequest: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Rows */
+            rows: Record<string, never>[];
         };
         /** ConnectionRead */
         ConnectionRead: {
@@ -3427,6 +3693,31 @@ export interface components {
             name?: string | null;
             /** Relationship */
             relationship?: string | null;
+        };
+        /** CustomCategoryCreate */
+        CustomCategoryCreate: {
+            /** Name */
+            name: string;
+        };
+        /** CustomCategoryRead */
+        CustomCategoryRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CustomCategoryUpdate */
+        CustomCategoryUpdate: {
+            /** Name */
+            name: string;
         };
         /** DailySpend */
         DailySpend: {
@@ -4525,6 +4816,19 @@ export interface components {
              */
             policy_id: string;
         };
+        /** LinkTransferRequest */
+        LinkTransferRequest: {
+            /**
+             * Txn Id
+             * Format: uuid
+             */
+            txn_id: string;
+            /**
+             * Counter Txn Id
+             * Format: uuid
+             */
+            counter_txn_id: string;
+        };
         /** LoanCreate */
         LoanCreate: {
             /** Name */
@@ -4697,6 +5001,57 @@ export interface components {
             /** Mobile */
             mobile: string;
         };
+        /** MerchantCreate */
+        MerchantCreate: {
+            /** Canonical Name */
+            canonical_name: string;
+            /** Default Category */
+            default_category?: string | null;
+            /** Default Subcategory */
+            default_subcategory?: string | null;
+            /** Aliases */
+            aliases?: string[];
+            /** Logo Url */
+            logo_url?: string | null;
+        };
+        /** MerchantRead */
+        MerchantRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Person Id */
+            person_id?: string | null;
+            /** Canonical Name */
+            canonical_name: string;
+            /** Default Category */
+            default_category: string | null;
+            /** Default Subcategory */
+            default_subcategory: string | null;
+            /** Aliases */
+            aliases: string[];
+            /** Logo Url */
+            logo_url: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** MerchantUpdate */
+        MerchantUpdate: {
+            /** Canonical Name */
+            canonical_name?: string | null;
+            /** Default Category */
+            default_category?: string | null;
+            /** Default Subcategory */
+            default_subcategory?: string | null;
+            /** Aliases */
+            aliases?: string[] | null;
+            /** Logo Url */
+            logo_url?: string | null;
+        };
         /** MergeTransactionRequest */
         MergeTransactionRequest: {
             /**
@@ -4824,6 +5179,23 @@ export interface components {
             page: number;
             /** Page Size */
             page_size: number;
+        };
+        /** ParseImportRequest */
+        ParseImportRequest: {
+            /** Csv Text */
+            csv_text: string;
+            /** Mapping */
+            mapping: Record<string, never>;
+            /**
+             * Date Format
+             * @default YYYY-MM-DD
+             */
+            date_format: string;
+            /**
+             * Amount Mode
+             * @default signed
+             */
+            amount_mode: string;
         };
         /** PersonInfo */
         PersonInfo: {
@@ -5591,7 +5963,10 @@ export interface components {
         };
         /** RulePreviewRequest */
         RulePreviewRequest: {
-            /** Pattern */
+            /**
+             * Pattern
+             * @default
+             */
             pattern: string;
             /**
              * Pattern Type
@@ -5600,6 +5975,12 @@ export interface components {
             pattern_type: string;
             /** Merchant Clean */
             merchant_clean?: string | null;
+            /** Amount Min */
+            amount_min?: number | string | null;
+            /** Amount Max */
+            amount_max?: number | string | null;
+            /** Amount Exact */
+            amount_exact?: number | string | null;
             /**
              * Limit
              * @default 10
@@ -5866,6 +6247,13 @@ export interface components {
              */
             created_at: string;
         };
+        /** TagUpdate */
+        TagUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Color */
+            color?: string | null;
+        };
         /** TransactionCreate */
         TransactionCreate: {
             /**
@@ -5928,6 +6316,8 @@ export interface components {
             merchant_clean: string | null;
             /** Txn Ref */
             txn_ref: string | null;
+            /** Transfer Pair Id */
+            transfer_pair_id?: string | null;
             /** Category */
             category: string | null;
             /** User Category */
@@ -6038,6 +6428,14 @@ export interface components {
             sample_sender?: string | null;
             /** Sample Subject */
             sample_subject?: string | null;
+        };
+        /** UnlinkTransferRequest */
+        UnlinkTransferRequest: {
+            /**
+             * Txn Id
+             * Format: uuid
+             */
+            txn_id: string;
         };
         /**
          * UnsupportedSender
@@ -6962,6 +7360,10 @@ export interface operations {
                 categories?: string[] | null;
                 tag_id?: string | null;
                 needs_review?: boolean;
+                txn_type?: string | null;
+                amount_min?: number | string | null;
+                amount_max?: number | string | null;
+                merchant?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -7142,7 +7544,12 @@ export interface operations {
                 to_date?: string | null;
                 search?: string | null;
                 categories?: string[] | null;
+                tag_id?: string | null;
                 needs_review?: boolean;
+                txn_type?: string | null;
+                amount_min?: number | string | null;
+                amount_max?: number | string | null;
+                merchant?: string | null;
             };
             header?: {
                 authorization?: string | null;
@@ -7159,6 +7566,179 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_update_transactions_v1_transactions_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_delete_transactions_v1_transactions_bulk_delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkDeleteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_transfer_v1_transactions_link_transfer_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_transfer_v1_transactions_unlink_transfer_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlinkTransferRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transfer_candidates_v1_transactions__txn_id__transfer_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"][];
                 };
             };
             /** @description Validation Error */
@@ -7606,6 +8186,140 @@ export interface operations {
             };
         };
     };
+    list_custom_categories_v1_categories_custom_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomCategoryRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_custom_category_v1_categories_custom_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomCategoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomCategoryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_custom_category_v1_categories_custom__category_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_custom_category_v1_categories_custom__category_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomCategoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomCategoryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_rules_v1_categories_rules_get: {
         parameters: {
             query?: never;
@@ -7779,6 +8493,8 @@ export interface operations {
         parameters: {
             query?: {
                 use_llm?: boolean;
+                from_date?: string | null;
+                to_date?: string | null;
             };
             header?: {
                 authorization?: string | null;
@@ -11737,6 +12453,43 @@ export interface operations {
             };
         };
     };
+    update_tag_v1_tags__tag_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_transaction_tags_v1_tags_transactions__txn_id__get: {
         parameters: {
             query?: never;
@@ -12683,6 +13436,245 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppearanceSettingsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_merchants_v1_merchants_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_merchant_v1_merchants_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_merchant_v1_merchants__merchant_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_merchant_v1_merchants__merchant_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_import_v1_imports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_import_v1_imports_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    parse_import_rows_v1_imports_parse_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParseImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commit_import_rows_v1_imports_commit_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommitImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

@@ -57,6 +57,7 @@ export interface TransactionRead {
   description_raw: string;
   merchant_clean: string | null;
   txn_ref: string | null;
+  transfer_pair_id?: string | null;
   category: string | null;
   user_category: string | null;
   notes: string | null;
@@ -185,6 +186,9 @@ export interface CategoryRuleRead {
   merchant_clean: string | null;
   category: string;
   subcategory: string | null;
+  amount_min: string | null;
+  amount_max: string | null;
+  amount_exact: string | null;
   priority: number;
   is_active: boolean;
   hit_count: number;

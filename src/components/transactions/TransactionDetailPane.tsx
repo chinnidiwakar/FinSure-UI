@@ -22,6 +22,10 @@ export function TransactionDetailBody({
   notesPending,
   onDelete,
   deletePending,
+  transferCandidates = [],
+  onLinkTransfer,
+  onUnlinkTransfer,
+  linkPending,
 }: {
   txn: TransactionRead;
   categories: string[];
@@ -38,6 +42,10 @@ export function TransactionDetailBody({
   notesPending: boolean;
   onDelete: () => void;
   deletePending: boolean;
+  transferCandidates?: TransactionRead[];
+  onLinkTransfer?: (counterTxnId: string) => void;
+  onUnlinkTransfer?: () => void;
+  linkPending?: boolean;
 }) {
   return (
     <div className="space-y-4">
@@ -128,6 +136,39 @@ export function TransactionDetailBody({
         <Button disabled={notesPending} onClick={onSaveNotes}>
           {notesPending ? "Saving..." : "Save note"}
         </Button>
+      </div>
+
+      <div className="space-y-2 pt-3 border-t border-divider text-xs">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-secondary">Transfer link</span>
+          {txn.transfer_pair_id ? (
+            <button
+              type="button"
+              disabled={linkPending}
+              onClick={onUnlinkTransfer}
+              className="text-mini font-medium text-destructive hover:underline disabled:opacity-50"
+            >
+              Unlink
+            </button>
+          ) : (
+            <span className="text-mini text-subdued">Not linked</span>
+          )}
+        </div>
+        {!txn.transfer_pair_id && transferCandidates.length > 0 && (
+          <div className="space-y-1">
+            {transferCandidates.map((candidate) => (
+              <button
+                key={candidate.id}
+                type="button"
+                disabled={linkPending}
+                onClick={() => onLinkTransfer?.(candidate.id)}
+                className="w-full rounded-lg bg-container-inset px-2.5 py-2 text-left text-mini hover:bg-container-hover disabled:opacity-50"
+              >
+                Link {candidate.txn_date} · {candidate.merchant_clean || candidate.description_raw} · {candidate.amount}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="space-y-2 pt-3 border-t border-divider text-xs">

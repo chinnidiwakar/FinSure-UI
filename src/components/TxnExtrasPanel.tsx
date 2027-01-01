@@ -123,6 +123,27 @@ export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
             );
           })}
         </div>
+        {txnTags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {txnTags.map((t) => (
+              <button
+                key={`rename-${t.id}`}
+                type="button"
+                className="text-micro text-secondary hover:text-primary"
+                onClick={() => {
+                  const next = window.prompt("Rename tag", t.name)?.trim();
+                  if (!next || next === t.name) return;
+                  void finosApi.updateTag(t.id, { name: next }).then(() => {
+                    qc.invalidateQueries({ queryKey: ["tags"] });
+                    qc.invalidateQueries({ queryKey: ["txn-tags", txn.id] });
+                  }).catch((err: Error) => toast(err.message || "Could not rename tag", "error"));
+                }}
+              >
+                Rename #{t.name}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex gap-1.5">
           <input
             value={newTagName}

@@ -337,3 +337,151 @@ export function StatementUploadCard() {
     </Card>
   );
 }
+
+export function CsvImportCard() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [holdingId, setHoldingId] = useState("");
+  const [csvText, setCsvText] = useState("");
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [mapping, setMapping] = useState<Record<string, string | null>>({});
+  const [dateFormat, setDateFormat] = useState("YYYY-MM-DD");
+  const [amountMode, setAmountMode] = useState("signed");
+  const [rows, setRows] = useState<Array<Record<string, string | null>>>([]);
+
+  const { data: holdings = [] } = useQuery({
+    queryKey: ["holdings", "accounts"],
+    queryFn: () => finosApi.holdings(true),
+  });
+
+  const previewMut = useMutation({
+    mutationFn: async (file: File) => {
+      const text = await file.text();
+      const preview = await finosApi.previewCsvImport(file);
+      return { text, preview };
+    },
+    onSuccess: ({ text, preview }) => {
+      setCsvText(text);
+      setHeaders(preview.headers);
+      setMapping(preview.suggested_mapping);
+      setDateFormat(preview.date_format);
+      setAmountMode(preview.amount_mode);
+      setRows([]);
+    },
+    onError: (err: Error) => toast(err.message || "Could not read CSV", "error"),
+  });
+
+  const parseMut = useMutation({
+    mutationFn: () => finosApi.parseCsvImport({
+      csv_text: csvText,
+      mapping,
+      date_format: dateFormat,
+      amount_mode: amountMode,
+    }),
+    onSuccess: (res) => {
+      setRows(res.rows);
+      if (res.errors.length) toast(`${res.errors.length} row(s) could not be parsed`, "error");
+    },
+    onError: (err: Error) => toast(err.message || "Could not parse CSV", "error"),
+  });
+
+  const commitMut = useMutation({
+    mutationFn: () => finosApi.commitCsvImport(holdingId, rows),
+    onSuccess: (res) => {
+      toast(`Imported ${res.inserted} transaction(s), skipped ${res.skipped}`, "success");
+      qc.invalidateQueries({ queryKey: ["transactions"] });
+      setRows([]);
+      setCsvText("");
+      if (fileRef.current) fileRef.current.value = "";
+    },
+    onError: (err: Error) => toast(err.message || "Import failed", "error"),
+  });
+
+  return (
+    <Card className="p-5 space-y-4">
+      <div>
+        <h2 className="text-sm font-medium">Import CSV</h2>
+        <p className="text-xs text-secondary mt-0.5">
+          Map columns, review the parsed rows, then confirm the import.
+        </p>
+      </div>
+      <Select value={holdingId} onChange={(e) => setHoldingId(e.target.value)}>
+        <option value="">Select account</option>
+        {holdings.map((h) => (
+          <option key={h.id} value={h.id}>{h.nickname}</option>
+        ))}
+      </Select>
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".csv,text/csv"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) previewMut.mutate(file);
+        }}
+      />
+      {csvText && (
+        <div className="grid grid-cols-2 gap-2">
+          {(["date", "description", "amount", "debit", "credit", "merchant", "category", "notes"] as const).map((key) => (
+            <label key={key} className="text-xs text-secondary space-y-1">
+              <span className="capitalize">{key}</span>
+              <Select
+                value={mapping[key] ?? ""}
+                onChange={(e) => setMapping((m) => ({ ...m, [key]: e.target.value || null }))}
+              >
+                <option value="">Not mapped</option>
+                {headers.map((header) => (
+                  <option key={header} value={header}>{header}</option>
+                ))}
+              </Select>
+            </label>
+          ))}
+          <Select value={dateFormat} onChange={(e) => setDateFormat(e.target.value)}>
+            <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+            <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+            <option value="DD-MM-YYYY">DD-MM-YYYY</option>
+            <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+            <option value="DD/MM/YY">DD/MM/YY</option>
+          </Select>
+          <Select value={amountMode} onChange={(e) => setAmountMode(e.target.value)}>
+            <option value="signed">Signed amount</option>
+            <option value="debit_credit">Debit / credit columns</option>
+          </Select>
+          <Button type="button" onClick={() => parseMut.mutate()} disabled={parseMut.isPending}>
+            {parseMut.isPending ? "Parsing…" : "Review rows"}
+          </Button>
+        </div>
+      )}
+      {rows.length > 0 && (
+        <div className="space-y-2">
+          <div className="max-h-56 overflow-auto text-xs space-y-1">
+            {rows.map((row, idx) => (
+              <div key={`${row.txn_date}-${idx}`} className="grid grid-cols-3 gap-2">
+                <Input
+                  value={row.txn_date ?? ""}
+                  onChange={(e) => setRows((cur) => cur.map((r, i) => i === idx ? { ...r, txn_date: e.target.value } : r))}
+                />
+                <Input
+                  value={row.description ?? ""}
+                  onChange={(e) => setRows((cur) => cur.map((r, i) => i === idx ? { ...r, description: e.target.value } : r))}
+                />
+                <Input
+                  value={row.amount ?? ""}
+                  onChange={(e) => setRows((cur) => cur.map((r, i) => i === idx ? { ...r, amount: e.target.value } : r))}
+                />
+              </div>
+            ))}
+          </div>
+          <Button
+            type="button"
+            disabled={!holdingId || commitMut.isPending}
+            onClick={() => commitMut.mutate()}
+          >
+            {commitMut.isPending ? "Importing…" : `Confirm ${rows.length} row(s)`}
+          </Button>
+        </div>
+      )}
+    </Card>
+  );
+}

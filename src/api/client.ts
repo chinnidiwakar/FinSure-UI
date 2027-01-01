@@ -353,6 +353,11 @@ export const finosApi = {
     search?: string;
     categories?: string[];
     needs_review?: boolean;
+    tag_id?: string;
+    txn_type?: string;
+    amount_min?: string;
+    amount_max?: string;
+    merchant?: string;
     page?: number;
     page_size?: number;
   }) => request<PaginatedTransactions>(`/transactions${qs(params)}`),
@@ -364,7 +369,40 @@ export const finosApi = {
     search?: string;
     categories?: string[];
     needs_review?: boolean;
+    tag_id?: string;
+    txn_type?: string;
+    amount_min?: string;
+    amount_max?: string;
+    merchant?: string;
   }) => `${getApiBase()}/transactions/export${qs(params)}`,
+  bulkUpdateTransactions: (body: {
+    ids: string[];
+    user_category?: string;
+    notes?: string;
+    merchant?: string;
+    tag_ids?: string[];
+  }) =>
+    request<{ updated: number }>("/transactions/bulk", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  bulkDeleteTransactions: (ids: string[]) =>
+    request<{ deleted: number }>("/transactions/bulk-delete", {
+      method: "POST",
+      body: JSON.stringify({ ids }),
+    }),
+  linkTransfer: (txn_id: string, counter_txn_id: string) =>
+    request<TransactionRead>("/transactions/link-transfer", {
+      method: "POST",
+      body: JSON.stringify({ txn_id, counter_txn_id }),
+    }),
+  unlinkTransfer: (txn_id: string) =>
+    request<TransactionRead>("/transactions/unlink-transfer", {
+      method: "POST",
+      body: JSON.stringify({ txn_id }),
+    }),
+  transferCandidates: (txnId: string) =>
+    request<TransactionRead[]>(`/transactions/${txnId}/transfer-candidates`),
   updateTransactionCategory: (txnId: string, user_category: string) =>
     request<TransactionRead>(`/transactions/${txnId}/category`, {
       method: "PATCH",
@@ -433,16 +471,71 @@ export const finosApi = {
     category: string;
     subcategory?: string | null;
     merchant_clean?: string | null;
+    amount_min?: string | null;
+    amount_max?: string | null;
+    amount_exact?: string | null;
     priority?: number;
   }) =>
     request<CategoryRuleRead>("/categories/rules", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  customCategories: () => request<Array<{ id: string; name: string }>>("/categories/custom"),
+  createCustomCategory: (name: string) =>
+    request<{ id: string; name: string }>("/categories/custom", {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  renameCustomCategory: (id: string, name: string) =>
+    request<{ id: string; name: string }>(`/categories/custom/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    }),
+  deleteCustomCategory: (id: string) =>
+    request<void>(`/categories/custom/${id}`, { method: "DELETE" }),
+  merchants: () => request<Array<{ id: string; person_id: string | null; canonical_name: string; default_category: string | null }>>("/merchants"),
+  createMerchant: (body: { canonical_name: string; default_category?: string | null; aliases?: string[] }) =>
+    request<{ id: string; canonical_name: string }>("/merchants", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateMerchant: (id: string, body: { canonical_name?: string; default_category?: string | null }) =>
+    request<{ id: string; canonical_name: string }>(`/merchants/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteMerchant: (id: string) => request<void>(`/merchants/${id}`, { method: "DELETE" }),
+  previewCsvImport: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return request<{
+      headers: string[];
+      sample_rows: Record<string, string>[];
+      suggested_mapping: Record<string, string | null>;
+      date_format: string;
+      amount_mode: string;
+      row_count: number;
+    }>("/imports/preview", { method: "POST", body: fd });
+  },
+  parseCsvImport: (body: {
+    csv_text: string;
+    mapping: Record<string, string | null>;
+    date_format: string;
+    amount_mode: string;
+  }) =>
+    request<{ rows: Array<Record<string, string | null>>; errors: Array<{ line: number; error: string }> }>(
+      "/imports/parse",
+      { method: "POST", body: JSON.stringify(body) },
+    ),
+  commitCsvImport: (account_id: string, rows: Array<Record<string, string | null>>) =>
+    request<{ inserted: number; skipped: number }>("/imports/commit", {
+      method: "POST",
+      body: JSON.stringify({ account_id, rows }),
+    }),
   deleteCategoryRule: (id: string) =>
     request<void>(`/categories/rules/${id}`, { method: "DELETE" }),
-  applyCategoryRules: (use_llm = true) =>
-    request<CategoryApplyResult>(`/categories/apply${qs({ use_llm })}`, {
+  applyCategoryRules: (use_llm = true, from_date?: string, to_date?: string) =>
+    request<CategoryApplyResult>(`/categories/apply${qs({ use_llm, from_date, to_date })}`, {
       method: "POST",
     }),
 
@@ -799,6 +892,9 @@ export const finosApi = {
       merchant_clean?: string | null;
       pattern?: string;
       pattern_type?: string;
+      amount_min?: string | null;
+      amount_max?: string | null;
+      amount_exact?: string | null;
     }
   ) =>
     request<CategoryRuleRead>(`/categories/rules/${id}`, {
@@ -874,6 +970,9 @@ export const finosApi = {
     pattern: string;
     pattern_type: string;
     merchant_clean?: string | null;
+    amount_min?: string | null;
+    amount_max?: string | null;
+    amount_exact?: string | null;
     limit?: number;
   }) =>
     request<RulePreviewResult>("/categories/rules/preview", {
@@ -915,6 +1014,8 @@ export const finosApi = {
   tags: () => request<TagRead[]>("/tags"),
   createTag: (body: { name: string; color?: string | null }) =>
     request<TagRead>("/tags", { method: "POST", body: JSON.stringify(body) }),
+  updateTag: (id: string, body: { name?: string; color?: string | null }) =>
+    request<TagRead>(`/tags/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   deleteTag: (id: string) => request<void>(`/tags/${id}`, { method: "DELETE" }),
   transactionTags: (txnId: string) => request<TagRead[]>(`/tags/transactions/${txnId}`),
   setTransactionTags: (txnId: string, tag_ids: string[]) =>

@@ -30,7 +30,7 @@ import { InviteCodesCard } from "./settings/InviteCodesCard";
 import { BackupCard } from "./settings/BackupCard";
 import { MfaCard } from "./settings/MfaCard";
 import { WebPushCard } from "./settings/WebPushCard";
-import { SmsWebhookCard, StatementUploadCard } from "./settings/IngestCards";
+import { CsvImportCard, SmsWebhookCard, StatementUploadCard } from "./settings/IngestCards";
 import { formatDate } from "@/lib/format";
 import { resolveSettingsTab, type SettingsTab } from "@/lib/urlTabs";
 
@@ -1047,6 +1047,9 @@ function CategoriesTab() {
   const [ruleCategory, setRuleCategory] = useState("Food & Dining");
   const [subcategory, setSubcategory] = useState("");
   const [merchantClean, setMerchantClean] = useState("");
+  const [amountMin, setAmountMin] = useState("");
+  const [amountMax, setAmountMax] = useState("");
+  const [customCategoryName, setCustomCategoryName] = useState("");
   const [priority, setPriority] = useState("0");
   const [editingRule, setEditingRule] = useState<CategoryRuleRead | null>(null);
   const [applyingMode, setApplyingMode] = useState<"rules" | "llm" | null>(null);
@@ -1059,6 +1062,17 @@ function CategoriesTab() {
     queryKey: ["categories", "standard"],
     queryFn: finosApi.standardCategories,
   });
+  const { data: customCategories = [] } = useQuery({
+    queryKey: ["categories", "custom"],
+    queryFn: finosApi.customCategories,
+  });
+  const { data: merchants = [] } = useQuery({
+    queryKey: ["merchants"],
+    queryFn: finosApi.merchants,
+  });
+  const [merchantName, setMerchantName] = useState("");
+  const [applyFrom, setApplyFrom] = useState("");
+  const [applyTo, setApplyTo] = useState("");
 
   const suggestedRules = rules.filter((r) => r.source === "learned" && !r.is_active);
   const mainRules = rules.filter((r) => !(r.source === "learned" && !r.is_active));
@@ -1071,14 +1085,19 @@ function CategoriesTab() {
         category: ruleCategory,
         subcategory: subcategory.trim() || null,
         merchant_clean: merchantClean.trim() || null,
+        amount_min: amountMin.trim() || null,
+        amount_max: amountMax.trim() || null,
         priority: Number(priority) || 0,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["categories", "rules"] });
+      qc.invalidateQueries({ queryKey: ["transactions"] });
       toast("Rule added", "success");
       setPattern("");
       setSubcategory("");
       setMerchantClean("");
+      setAmountMin("");
+      setAmountMax("");
       setPriority("0");
     },
     onError: (err: Error) => toast(err.message || "Failed", "error"),
@@ -1092,6 +1111,8 @@ function CategoriesTab() {
         category: rule.category,
         subcategory: rule.subcategory?.trim() || null,
         merchant_clean: rule.merchant_clean?.trim() || null,
+        amount_min: rule.amount_min || null,
+        amount_max: rule.amount_max || null,
         priority: Number(rule.priority) || 0,
       }),
     onSuccess: () => {
@@ -1126,7 +1147,7 @@ function CategoriesTab() {
       let totalLlm = 0;
       let totalUpdated = 0;
       for (let pass = 0; pass < 10; pass++) {
-        const res = await finosApi.applyCategoryRules(useLlm);
+        const res = await finosApi.applyCategoryRules(useLlm, applyFrom || undefined, applyTo || undefined);
         totalRules += res.rules_applied;
         totalLlm += res.llm_applied;
         totalUpdated += res.total_updated;
@@ -1152,10 +1173,107 @@ function CategoriesTab() {
 
   return (
     <div className="space-y-4">
+      <Card className="p-5 space-y-3">
+        <h2 className="text-sm font-medium">Custom category</h2>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = customCategoryName.trim();
+            if (!name) return;
+            void finosApi.createCustomCategory(name).then(() => {
+              setCustomCategoryName("");
+              qc.invalidateQueries({ queryKey: ["categories"] });
+              toast("Category added", "success");
+            }).catch((err: Error) => toast(err.message || "Could not add category", "error"));
+          }}
+        >
+          <Input
+            value={customCategoryName}
+            onChange={(e) => setCustomCategoryName(e.target.value)}
+            placeholder="e.g. Pet Care"
+          />
+          <Button type="submit">Add</Button>
+        </form>
+        {customCategories.length > 0 && (
+          <div className="space-y-1">
+            {customCategories.map((category) => (
+              <div key={category.id} className="flex items-center justify-between gap-2 text-xs">
+                <span>{category.name}</span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="text-secondary hover:text-primary"
+                    onClick={() => {
+                      const next = window.prompt("Rename category", category.name)?.trim();
+                      if (!next || next === category.name) return;
+                      void finosApi.renameCustomCategory(category.id, next).then(() => {
+                        qc.invalidateQueries({ queryKey: ["categories"] });
+                      }).catch((err: Error) => toast(err.message || "Could not rename category", "error"));
+                    }}
+                  >
+                    Rename
+                  </button>
+                  <button
+                    type="button"
+                    className="text-destructive"
+                    onClick={() => {
+                      void finosApi.deleteCustomCategory(category.id).then(() => {
+                        qc.invalidateQueries({ queryKey: ["categories"] });
+                      }).catch((err: Error) => toast(err.message || "Could not delete category", "error"));
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+      <Card className="p-5 space-y-3">
+        <h2 className="text-sm font-medium">Merchants</h2>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const name = merchantName.trim();
+            if (!name) return;
+            void finosApi.createMerchant({ canonical_name: name }).then(() => {
+              setMerchantName("");
+              qc.invalidateQueries({ queryKey: ["merchants"] });
+              toast("Merchant added", "success");
+            }).catch((err: Error) => toast(err.message || "Could not add merchant", "error"));
+          }}
+        >
+          <Input value={merchantName} onChange={(e) => setMerchantName(e.target.value)} placeholder="e.g. Blue Tokai" />
+          <Button type="submit">Add</Button>
+        </form>
+        <div className="space-y-1 max-h-40 overflow-auto">
+          {merchants.filter((m) => m.person_id).map((merchant) => (
+            <div key={merchant.id} className="flex items-center justify-between gap-2 text-xs">
+              <span>{merchant.canonical_name}</span>
+              <button
+                type="button"
+                className="text-destructive"
+                onClick={() => {
+                  void finosApi.deleteMerchant(merchant.id).then(() => {
+                    qc.invalidateQueries({ queryKey: ["merchants"] });
+                  }).catch((err: Error) => toast(err.message || "Could not delete merchant", "error"));
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          ))}
+        </div>
+      </Card>
       <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-medium">New Categorization Rule</h2>
           <div className="flex items-center gap-2">
+            <Input type="date" value={applyFrom} onChange={(e) => setApplyFrom(e.target.value)} className="w-auto" />
+            <Input type="date" value={applyTo} onChange={(e) => setApplyTo(e.target.value)} className="w-auto" />
             <Button
               variant="outline"
               size="sm"
@@ -1177,13 +1295,12 @@ function CategoriesTab() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (pattern.trim()) createMut.mutate();
+            if (pattern.trim() || amountMin.trim() || amountMax.trim()) createMut.mutate();
           }}
           className="grid grid-cols-1 sm:grid-cols-12 gap-2"
         >
           <div className="sm:col-span-4">
             <Input
-              required
               value={pattern}
               onChange={(e) => setPattern(e.target.value)}
               placeholder="Pattern (e.g. SWIGGY)"
@@ -1220,6 +1337,20 @@ function CategoriesTab() {
           </div>
           <div className="sm:col-span-3">
             <Input
+              value={amountMin}
+              onChange={(e) => setAmountMin(e.target.value)}
+              placeholder="Min amount (optional)"
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <Input
+              value={amountMax}
+              onChange={(e) => setAmountMax(e.target.value)}
+              placeholder="Max amount (optional)"
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <Input
               type="number"
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
@@ -1229,7 +1360,7 @@ function CategoriesTab() {
           <div className="sm:col-span-4 flex items-center gap-2">
             <button
               type="button"
-              disabled={!pattern.trim() || previewLoading}
+              disabled={(!pattern.trim() && !amountMin.trim() && !amountMax.trim()) || previewLoading}
               onClick={async () => {
                 setPreviewLoading(true);
                 try {
@@ -1237,6 +1368,8 @@ function CategoriesTab() {
                     pattern: pattern.trim(),
                     pattern_type: patternType,
                     merchant_clean: merchantClean.trim() || null,
+                    amount_min: amountMin.trim() || null,
+                    amount_max: amountMax.trim() || null,
                     limit: 5,
                   });
                   setPreviewResult(res);
@@ -1437,6 +1570,22 @@ function CategoriesTab() {
                 />
               </div>
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <Label>Min amount (optional)</Label>
+                <Input
+                  value={editingRule.amount_min ?? ""}
+                  onChange={(e) => setEditingRule({ ...editingRule, amount_min: e.target.value || null })}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Max amount (optional)</Label>
+                <Input
+                  value={editingRule.amount_max ?? ""}
+                  onChange={(e) => setEditingRule({ ...editingRule, amount_max: e.target.value || null })}
+                />
+              </div>
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="secondary" onClick={() => setEditingRule(null)}>
                 Cancel
@@ -1457,6 +1606,7 @@ function IngestTab() {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div className="space-y-4">
         <StatementUploadCard />
+        <CsvImportCard />
       </div>
       <div className="space-y-4">
         <SmsWebhookCard />

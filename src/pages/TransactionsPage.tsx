@@ -96,6 +96,13 @@ export function TransactionsPage() {
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
   const [categoryFilter, setCategoryFilter] = useState(searchParams.get("category") ?? "");
   const [accountFilter, setAccountFilter] = useState(searchParams.get("account_id") ?? "");
+  const [typeFilter, setTypeFilter] = useState(searchParams.get("txn_type") ?? "");
+  const [merchantFilter, setMerchantFilter] = useState(searchParams.get("merchant") ?? "");
+  const [tagFilter, setTagFilter] = useState(searchParams.get("tag_id") ?? "");
+  const [amountMin, setAmountMin] = useState(searchParams.get("amount_min") ?? "");
+  const [amountMax, setAmountMax] = useState(searchParams.get("amount_max") ?? "");
+  const [customFrom, setCustomFrom] = useState(searchParams.get("from_date") ?? "");
+  const [customTo, setCustomTo] = useState(searchParams.get("to_date") ?? "");
   const [needsReview, setNeedsReview] = useState(
     searchParams.get("needs_review") === "true"
   );
@@ -120,6 +127,8 @@ export function TransactionsPage() {
   const [selected, setSelected] = useState<Map<string, TransactionRead>>(new Map());
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
   const [bulkCategory, setBulkCategory] = useState("");
+  const [bulkNotes, setBulkNotes] = useState("");
+  const [bulkMerchant, setBulkMerchant] = useState("");
 
   const canCompact = preview.compactTransactions;
   const effectiveDensity: TransactionDensity = canCompact ? density : "comfortable";
@@ -134,19 +143,35 @@ export function TransactionsPage() {
     queryKey: ["categories", "standard"],
     queryFn: finosApi.standardCategories,
   });
-  const categories = categoriesRaw.includes("Refund")
-    ? categoriesRaw
-    : [...categoriesRaw, "Refund"];
+  const { data: customCategories = [] } = useQuery({
+    queryKey: ["categories", "custom"],
+    queryFn: finosApi.customCategories,
+  });
+  const categories = Array.from(new Set([
+    ...categoriesRaw,
+    ...customCategories.map((c) => c.name),
+    "Refund",
+  ]));
 
   const { data: counterparties = [] } = useQuery({
     queryKey: ["counterparties"],
     queryFn: finosApi.counterparties,
   });
+  const { data: tags = [] } = useQuery({
+    queryKey: ["tags"],
+    queryFn: finosApi.tags,
+  });
+
+  const { data: transferCandidates = [] } = useQuery({
+    queryKey: ["transactions", "transfer-candidates", selectedTxn?.id],
+    queryFn: () => finosApi.transferCandidates(selectedTxn!.id),
+    enabled: !!selectedTxn && !selectedTxn.transfer_pair_id,
+  });
 
   const { data: txnsPage, isLoading } = useQuery({
     queryKey: [
       "transactions",
-      { txnIdFilter, search, categoryFilter, accountFilter, needsReview, period, page },
+      { txnIdFilter, search, categoryFilter, accountFilter, needsReview, period, page, typeFilter, merchantFilter, tagFilter, amountMin, amountMax, customFrom, customTo },
     ],
     queryFn: () =>
       finosApi.transactions({
@@ -155,7 +180,14 @@ export function TransactionsPage() {
         categories: categoryFilter ? [categoryFilter] : undefined,
         account_id: accountFilter || undefined,
         needs_review: needsReview || undefined,
-        ...periodToDates(period),
+        txn_type: typeFilter || undefined,
+        merchant: merchantFilter || undefined,
+        tag_id: tagFilter || undefined,
+        amount_min: amountMin || undefined,
+        amount_max: amountMax || undefined,
+        ...(customFrom || customTo
+          ? { from_date: customFrom || undefined, to_date: customTo || undefined }
+          : periodToDates(period)),
         page,
         page_size: 50,
       }),
@@ -269,6 +301,8 @@ export function TransactionsPage() {
     setSelectMode(false);
     setBulkEditOpen(false);
     setBulkCategory("");
+    setBulkNotes("");
+    setBulkMerchant("");
   };
 
   const invalidateAfterBulk = () => {
@@ -281,7 +315,12 @@ export function TransactionsPage() {
   const bulkCategoryMut = useMutation({
     mutationFn: async (category: string) => {
       const ids = Array.from(selected.keys());
-      await Promise.all(ids.map((id) => finosApi.updateTransactionCategory(id, category)));
+      await finosApi.bulkUpdateTransactions({
+        ids,
+        user_category: category || undefined,
+        merchant: bulkMerchant.trim() || undefined,
+        notes: bulkNotes.trim() || undefined,
+      });
       return ids.length;
     },
     onSuccess: (count) => {
@@ -295,10 +334,32 @@ export function TransactionsPage() {
     },
   });
 
+  const linkTransferMut = useMutation({
+    mutationFn: (counterTxnId: string) => finosApi.linkTransfer(selectedTxn!.id, counterTxnId),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["spend"] });
+      setSelectedTxn(updated);
+      toast("Transactions linked as a transfer", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not link transfer", "error"),
+  });
+
+  const unlinkTransferMut = useMutation({
+    mutationFn: () => finosApi.unlinkTransfer(selectedTxn!.id),
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["spend"] });
+      setSelectedTxn(updated);
+      toast("Transfer unlinked", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not unlink transfer", "error"),
+  });
+
   const bulkDeleteMut = useMutation({
     mutationFn: async () => {
       const ids = Array.from(selected.keys());
-      await Promise.all(ids.map((id) => finosApi.deleteTransaction(id)));
+      await finosApi.bulkDeleteTransactions(ids);
       return ids.length;
     },
     onSuccess: (count) => {
@@ -463,6 +524,10 @@ export function TransactionsPage() {
           }
         },
         deletePending: deleteTxnMut.isPending,
+        transferCandidates,
+        onLinkTransfer: (counterTxnId: string) => linkTransferMut.mutate(counterTxnId),
+        onUnlinkTransfer: () => unlinkTransferMut.mutate(),
+        linkPending: linkTransferMut.isPending || unlinkTransferMut.isPending,
       }
     : null;
 
@@ -601,6 +666,80 @@ export function TransactionsPage() {
             className="md:min-w-[170px]"
           />
 
+          <Select
+            value={typeFilter}
+            onChange={(e) => {
+              setTypeFilter(e.target.value);
+              setPage(1);
+            }}
+            className="md:w-auto"
+          >
+            <option value="">All types</option>
+            <option value="standard">Expense / income</option>
+            <option value="transfer">Transfer</option>
+            <option value="cc_payment">Card payment</option>
+            <option value="investment">Investment</option>
+            <option value="refund">Refund</option>
+          </Select>
+          <Input
+            value={merchantFilter}
+            onChange={(e) => {
+              setMerchantFilter(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Merchant"
+            className="md:w-32"
+          />
+          <Select
+            value={tagFilter}
+            onChange={(e) => {
+              setTagFilter(e.target.value);
+              setPage(1);
+            }}
+            className="md:w-auto"
+          >
+            <option value="">All tags</option>
+            {tags.map((tag) => (
+              <option key={tag.id} value={tag.id}>{tag.name}</option>
+            ))}
+          </Select>
+          <Input
+            value={amountMin}
+            onChange={(e) => {
+              setAmountMin(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Min ₹"
+            className="md:w-24"
+          />
+          <Input
+            value={amountMax}
+            onChange={(e) => {
+              setAmountMax(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Max ₹"
+            className="md:w-24"
+          />
+          <Input
+            type="date"
+            value={customFrom}
+            onChange={(e) => {
+              setCustomFrom(e.target.value);
+              setPage(1);
+            }}
+            className="md:w-auto"
+          />
+          <Input
+            type="date"
+            value={customTo}
+            onChange={(e) => {
+              setCustomTo(e.target.value);
+              setPage(1);
+            }}
+            className="md:w-auto"
+          />
+
           <button
             type="button"
             onClick={() => {
@@ -618,7 +757,7 @@ export function TransactionsPage() {
             Needs review
           </button>
 
-          {(txnIdFilter || search || categoryFilter || accountFilter || needsReview || period !== DEFAULT_PERIOD) && (
+          {(txnIdFilter || search || categoryFilter || accountFilter || needsReview || period !== DEFAULT_PERIOD || typeFilter || merchantFilter || tagFilter || amountMin || amountMax || customFrom || customTo) && (
             <button
               type="button"
               onClick={() => {
@@ -626,6 +765,13 @@ export function TransactionsPage() {
                 setSearch("");
                 setCategoryFilter("");
                 setAccountFilter("");
+                setTypeFilter("");
+                setMerchantFilter("");
+                setTagFilter("");
+                setAmountMin("");
+                setAmountMax("");
+                setCustomFrom("");
+                setCustomTo("");
                 setNeedsReview(false);
                 setPeriod(DEFAULT_PERIOD);
                 setSearchParams({});
@@ -1057,13 +1203,21 @@ export function TransactionsPage() {
               Assigning a category clears needs-review and “not my money” tags on the selected rows.
             </p>
           </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-secondary">Merchant</label>
+            <Input value={bulkMerchant} onChange={(e) => setBulkMerchant(e.target.value)} placeholder="Optional merchant" />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-secondary">Notes</label>
+            <Input value={bulkNotes} onChange={(e) => setBulkNotes(e.target.value)} placeholder="Optional note" />
+          </div>
           <button
             type="button"
-            disabled={!bulkCategory || bulkCategoryMut.isPending}
+            disabled={(!bulkCategory && !bulkMerchant.trim() && !bulkNotes.trim()) || bulkCategoryMut.isPending}
             onClick={() => bulkCategoryMut.mutate(bulkCategory)}
             className="w-full rounded-lg bg-primary px-3 py-2 text-xs font-medium text-inverse hover:opacity-90 disabled:opacity-50"
           >
-            {bulkCategoryMut.isPending ? "Applying…" : `Apply category to ${selected.size}`}
+            {bulkCategoryMut.isPending ? "Applying…" : `Apply to ${selected.size}`}
           </button>
 
           {allSelectedManual ? (
