@@ -1,3 +1,4 @@
+import { finosApi } from "@/api/client";
 import type { TransactionRead } from "@/api/types";
 import { toNumber } from "@/lib/format";
 
@@ -50,6 +51,30 @@ export function saveTransactionDensity(density: TransactionDensity): void {
   } catch {
     // ignore storage failures
   }
+}
+
+export function bulkEditFields(fields: {
+  category: string;
+  notes: string;
+  merchant: string;
+  tagIds: string[] | null;
+}): { user_category?: string; notes?: string; merchant?: string; tag_ids?: string[] } {
+  const body: { user_category?: string; notes?: string; merchant?: string; tag_ids?: string[] } = {};
+  if (fields.category.trim()) body.user_category = fields.category.trim();
+  if (fields.notes.trim()) body.notes = fields.notes.trim();
+  if (fields.merchant.trim()) body.merchant = fields.merchant.trim();
+  if (fields.tagIds !== null) body.tag_ids = fields.tagIds;
+  return body;
+}
+
+export async function confirmMerchantMatches(
+  merchant: { id: string; canonical_name: string },
+  ids: string[],
+): Promise<{ updated: number } | null> {
+  if (!ids.length) return null;
+  const ok = window.confirm(`Apply ${merchant.canonical_name} to ${ids.length} selected transaction(s)?`);
+  if (!ok) return null;
+  return finosApi.applyMerchantMatches(merchant.id, ids);
 }
 
 export function allSelected(ids: string[], selected: ReadonlySet<string>): boolean {

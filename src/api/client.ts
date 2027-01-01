@@ -493,19 +493,28 @@ export const finosApi = {
     }),
   deleteCustomCategory: (id: string) =>
     request<void>(`/categories/custom/${id}`, { method: "DELETE" }),
-  merchants: () => request<Array<{ id: string; person_id: string | null; canonical_name: string; default_category: string | null }>>("/merchants"),
+  merchants: () => request<Array<{ id: string; person_id: string | null; canonical_name: string; default_category: string | null; aliases?: string[] }>>("/merchants"),
+  merchantMatches: (id: string, offset = 0) =>
+    request<{ items: Array<{ id: string; txn_date: string; description_raw: string; merchant_clean: string | null; amount: string }>; total: number }>(
+      `/merchants/${id}/matches${qs({ limit: 100, offset })}`,
+    ),
+  applyMerchantMatches: (id: string, ids: string[]) =>
+    request<{ updated: number }>(`/merchants/${id}/apply`, {
+      method: "POST",
+      body: JSON.stringify({ ids }),
+    }),
   createMerchant: (body: { canonical_name: string; default_category?: string | null; aliases?: string[] }) =>
     request<{ id: string; canonical_name: string }>("/merchants", {
       method: "POST",
       body: JSON.stringify(body),
     }),
-  updateMerchant: (id: string, body: { canonical_name?: string; default_category?: string | null }) =>
+  updateMerchant: (id: string, body: { canonical_name?: string; default_category?: string | null; aliases?: string[] }) =>
     request<{ id: string; canonical_name: string }>(`/merchants/${id}`, {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
   deleteMerchant: (id: string) => request<void>(`/merchants/${id}`, { method: "DELETE" }),
-  previewCsvImport: (file: File) => {
+  previewCsvImport: (file: File, useAi = false) => {
     const fd = new FormData();
     fd.append("file", file);
     return request<{
@@ -515,7 +524,9 @@ export const finosApi = {
       date_format: string;
       amount_mode: string;
       row_count: number;
-    }>("/imports/preview", { method: "POST", body: fd });
+      ai_used?: boolean;
+      ai_message?: string | null;
+    }>(`/imports/preview${useAi ? "?use_ai=true" : ""}`, { method: "POST", body: fd });
   },
   parseCsvImport: (body: {
     csv_text: string;
@@ -523,7 +534,10 @@ export const finosApi = {
     date_format: string;
     amount_mode: string;
   }) =>
-    request<{ rows: Array<Record<string, string | null>>; errors: Array<{ line: number; error: string }> }>(
+    request<{
+      rows: Array<Record<string, string | null> & { line?: number }>;
+      errors: Array<{ line: number; error: string; raw?: Record<string, string> }>;
+    }>(
       "/imports/parse",
       { method: "POST", body: JSON.stringify(body) },
     ),

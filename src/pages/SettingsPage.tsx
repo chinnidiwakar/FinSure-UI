@@ -22,6 +22,7 @@ import {
   usePreviewFeatures,
 } from "@/lib/previewFeatures";
 import { APP_RELEASE } from "@/lib/releaseNotes";
+import { confirmMerchantMatches } from "@/lib/transactionList";
 import { TokenCard } from "./settings/TokenCard";
 import { SmsSendersCard } from "./settings/SmsSendersCard";
 import { StatementUnlockCard } from "./settings/StatementUnlockCard";
@@ -1071,6 +1072,13 @@ function CategoriesTab() {
     queryFn: finosApi.merchants,
   });
   const [merchantName, setMerchantName] = useState("");
+  const [merchantAliases, setMerchantAliases] = useState("");
+  const [merchantCategory, setMerchantCategory] = useState("");
+  const [editingMerchantId, setEditingMerchantId] = useState<string | null>(null);
+  const [historyMerchant, setHistoryMerchant] = useState<{ id: string; canonical_name: string } | null>(null);
+  const [historyRows, setHistoryRows] = useState<Array<{ id: string; txn_date: string; description_raw: string; merchant_clean: string | null }>>([]);
+  const [historySelected, setHistorySelected] = useState<string[]>([]);
+  const [historyTotal, setHistoryTotal] = useState(0);
   const [applyFrom, setApplyFrom] = useState("");
   const [applyTo, setApplyTo] = useState("");
 
@@ -1234,25 +1242,81 @@ function CategoriesTab() {
       <Card className="p-5 space-y-3">
         <h2 className="text-sm font-medium">Merchants</h2>
         <form
-          className="flex gap-2"
+          className="space-y-2"
           onSubmit={(e) => {
             e.preventDefault();
             const name = merchantName.trim();
             if (!name) return;
-            void finosApi.createMerchant({ canonical_name: name }).then(() => {
+            const aliases = merchantAliases.split(",").map((alias) => alias.trim()).filter(Boolean);
+            const body = {
+              canonical_name: name,
+              aliases,
+              default_category: merchantCategory.trim() || null,
+            };
+            const save = editingMerchantId
+              ? finosApi.updateMerchant(editingMerchantId, body)
+              : finosApi.createMerchant(body);
+            void save.then(() => {
               setMerchantName("");
+              setMerchantAliases("");
+              setMerchantCategory("");
+              setEditingMerchantId(null);
               qc.invalidateQueries({ queryKey: ["merchants"] });
-              toast("Merchant added", "success");
-            }).catch((err: Error) => toast(err.message || "Could not add merchant", "error"));
+              toast(editingMerchantId ? "Merchant updated" : "Merchant added", "success");
+            }).catch((err: Error) => toast(err.message || "Could not save merchant", "error"));
           }}
         >
           <Input value={merchantName} onChange={(e) => setMerchantName(e.target.value)} placeholder="e.g. Blue Tokai" />
-          <Button type="submit">Add</Button>
+          <Input value={merchantAliases} onChange={(e) => setMerchantAliases(e.target.value)} placeholder="Aliases, comma separated" />
+          <Input value={merchantCategory} onChange={(e) => setMerchantCategory(e.target.value)} placeholder="Default category" />
+          <div className="flex gap-2">
+            <Button type="submit">{editingMerchantId ? "Save merchant" : "Add"}</Button>
+            {editingMerchantId && (
+              <Button type="button" variant="outline" onClick={() => {
+                setEditingMerchantId(null);
+                setMerchantName("");
+                setMerchantAliases("");
+                setMerchantCategory("");
+              }}>
+                Cancel
+              </Button>
+            )}
+          </div>
         </form>
         <div className="space-y-1 max-h-40 overflow-auto">
           {merchants.filter((m) => m.person_id).map((merchant) => (
             <div key={merchant.id} className="flex items-center justify-between gap-2 text-xs">
-              <span>{merchant.canonical_name}</span>
+              <span>
+                {merchant.canonical_name}
+                {merchant.aliases?.length ? ` · ${merchant.aliases.join(", ")}` : ""}
+                {merchant.default_category ? ` · ${merchant.default_category}` : ""}
+              </span>
+              <button
+                type="button"
+                className="text-secondary"
+                onClick={() => {
+                  setEditingMerchantId(merchant.id);
+                  setMerchantName(merchant.canonical_name);
+                  setMerchantAliases((merchant.aliases ?? []).join(", "));
+                  setMerchantCategory(merchant.default_category ?? "");
+                }}
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                className="text-secondary"
+                onClick={() => {
+                  void finosApi.merchantMatches(merchant.id).then((page) => {
+                    setHistoryMerchant(merchant);
+                    setHistoryRows(page.items);
+                    setHistoryTotal(page.total);
+                    setHistorySelected([]);
+                  }).catch((err: Error) => toast(err.message || "Could not preview matches", "error"));
+                }}
+              >
+                Review history
+              </button>
               <button
                 type="button"
                 className="text-destructive"
@@ -1267,6 +1331,53 @@ function CategoriesTab() {
             </div>
           ))}
         </div>
+        {historyMerchant && (
+          <div className="space-y-2 border-t border-divider pt-3">
+            <p className="text-xs text-secondary">
+              {historyTotal} match(es) for {historyMerchant.canonical_name}. Showing {historyRows.length}. Nothing changes until you confirm.
+            </p>
+            {historyRows.map((row) => (
+              <label key={row.id} className="flex items-center gap-2 text-xs">
+                <input
+                  type="checkbox"
+                  checked={historySelected.includes(row.id)}
+                  onChange={(e) => setHistorySelected((cur) => e.target.checked ? [...cur, row.id] : cur.filter((id) => id !== row.id))}
+                />
+                <span>{row.txn_date} · {row.merchant_clean || row.description_raw}</span>
+              </label>
+            ))}
+            {historyRows.length < historyTotal && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  void finosApi.merchantMatches(historyMerchant.id, historyRows.length).then((page) => {
+                    setHistoryRows((cur) => [...cur, ...page.items]);
+                    setHistoryTotal(page.total);
+                  }).catch((err: Error) => toast(err.message || "Could not load more matches", "error"));
+                }}
+              >
+                Load more
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              disabled={!historySelected.length}
+              onClick={() => {
+                void confirmMerchantMatches(historyMerchant, historySelected).then((result) => {
+                  if (!result) return;
+                  toast(`Updated ${result.updated} transaction(s)`, "success");
+                  setHistoryMerchant(null);
+                  qc.invalidateQueries({ queryKey: ["transactions"] });
+                }).catch((err: Error) => toast(err.message || "Could not apply matches", "error"));
+              }}
+            >
+              Apply selected
+            </Button>
+          </div>
+        )}
       </Card>
       <Card className="p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

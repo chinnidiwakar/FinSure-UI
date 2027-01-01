@@ -51,6 +51,36 @@ describe("buildGoldLedger", () => {
     expect(ledger).toEqual([]);
   });
 
+  it("synthesizes an opening lot from grams and invested value", () => {
+    const ledger = buildGoldLedger(
+      [
+        goldHolding({
+          metadata: {
+            metal: "gold",
+            purity: "24K",
+            quantity_grams: 25,
+            invested_value: 150000,
+            purchase_date: "2026-06-01",
+          },
+        }),
+      ],
+      {
+        gold_24k: 8000,
+        gold_22k: 7500,
+        gold_18k: 6100,
+        silver_999: 90,
+        currency: "INR",
+        unit: "g",
+      }
+    );
+    expect(ledger).toHaveLength(1);
+    expect(ledger[0].grams).toBe(25);
+    expect(ledger[0].total_cost_inr).toBe(150000);
+    expect(ledger[0].valueToday).toBe(200000);
+    expect(ledger[0].gain).toBe(50000);
+    expect(ledger[0].source).toBe("opening");
+  });
+
   it("uses 22K rate for 22K purity gold", () => {
     const h = goldHolding({
       metadata: {

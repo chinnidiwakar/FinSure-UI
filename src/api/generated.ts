@@ -3025,6 +3025,40 @@ export interface paths {
         patch: operations["update_merchant_v1_merchants__merchant_id__patch"];
         trace?: never;
     };
+    "/v1/merchants/{merchant_id}/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview Matches */
+        get: operations["preview_matches_v1_merchants__merchant_id__matches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/merchants/{merchant_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Matches */
+        post: operations["apply_matches_v1_merchants__merchant_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/imports/preview": {
         parameters: {
             query?: never;
@@ -5001,6 +5035,11 @@ export interface components {
             /** Mobile */
             mobile: string;
         };
+        /** MerchantApplied */
+        MerchantApplied: {
+            /** Updated */
+            updated: number;
+        };
         /** MerchantCreate */
         MerchantCreate: {
             /** Canonical Name */
@@ -5013,6 +5052,13 @@ export interface components {
             aliases?: string[];
             /** Logo Url */
             logo_url?: string | null;
+        };
+        /** MerchantMatches */
+        MerchantMatches: {
+            /** Items */
+            items: components["schemas"]["TransactionRead"][];
+            /** Total */
+            total: number;
         };
         /** MerchantRead */
         MerchantRead: {
@@ -5038,6 +5084,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** MerchantSelection */
+        MerchantSelection: {
+            /** Ids */
+            ids: string[];
         };
         /** MerchantUpdate */
         MerchantUpdate: {
@@ -6314,6 +6365,8 @@ export interface components {
             description_raw: string;
             /** Merchant Clean */
             merchant_clean: string | null;
+            /** Merchant Id */
+            merchant_id?: string | null;
             /** Txn Ref */
             txn_ref: string | null;
             /** Transfer Pair Id */
@@ -13583,9 +13636,84 @@ export interface operations {
             };
         };
     };
-    preview_import_v1_imports_preview_post: {
+    preview_matches_v1_merchants__merchant_id__matches_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantMatches"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_matches_v1_merchants__merchant_id__apply_post: {
         parameters: {
             query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                merchant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MerchantSelection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MerchantApplied"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_import_v1_imports_preview_post: {
+        parameters: {
+            query?: {
+                use_ai?: boolean;
+            };
             header?: {
                 authorization?: string | null;
             };

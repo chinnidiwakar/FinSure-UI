@@ -84,7 +84,11 @@ export function PortfolioPage() {
     queryFn: () => finosApi.holdings(false),
   });
 
-  const { data: rates } = useQuery({
+  const {
+    data: rates,
+    isError: ratesError,
+    error: ratesQueryError,
+  } = useQuery({
     queryKey: ["holdings", "metals", "rates"],
     queryFn: finosApi.metalsRates,
     enabled: section === "gold",
@@ -924,6 +928,11 @@ export function PortfolioPage() {
       {section === "gold" && (
         <div className="space-y-6">
           {/* Live Metal Rates */}
+          {ratesError && (
+            <div className="text-xs text-destructive">
+              {(ratesQueryError as Error)?.message || "Couldn't load live metal rates."}
+            </div>
+          )}
           {rates && (
             <InsetWell className="grid grid-cols-2 sm:grid-cols-4 gap-1">
               <InsetCard className="p-3.5">
@@ -1044,9 +1053,9 @@ export function PortfolioPage() {
           <SureWellTable
             header={
               <div className="grid grid-cols-12 items-center">
-                <span className="col-span-4">Holding ({goldHoldings.length})</span>
+                <span className="col-span-3">Holding ({goldHoldings.length})</span>
                 <span className="col-span-2 text-right">Weight</span>
-                <span className="col-span-2 text-right">Value</span>
+                <span className="col-span-3 text-right">Value &amp; P&amp;L</span>
                 <span className="col-span-4 text-right">Actions</span>
               </div>
             }
@@ -1058,11 +1067,13 @@ export function PortfolioPage() {
               </div>
             ) : (
               goldHoldings.map((h) => {
-                const grams = toNumber(h.metadata?.quantity_grams as number);
+                const grams = toNumber((h.metadata?.quantity_grams ?? h.metadata?.quantity) as number);
+                const invested = toNumber((h.metadata?.invested_value as number | string) ?? 0);
+                const pnl = invested > 0 ? toNumber(h.current_balance) - invested : null;
                 return (
                   <div key={h.id} id={`holding-${h.id}`} className="px-4 py-3 space-y-2 text-xs scroll-mt-24">
                     <div className="grid grid-cols-12 items-center gap-2">
-                      <div className="col-span-4 min-w-0 flex items-center gap-2.5">
+                      <div className="col-span-3 min-w-0 flex items-center gap-2.5">
                         <PastelAvatar
                           label={h.nickname}
                           holdingType="gold"
@@ -1079,8 +1090,13 @@ export function PortfolioPage() {
                       <div className="col-span-2 text-right tabular-nums text-secondary">
                         {grams > 0 ? `${grams.toFixed(3)} g` : "—"}
                       </div>
-                      <div className="col-span-2 text-right font-medium tabular-nums" data-privacy>
-                        {formatCurrency(h.current_balance)}
+                      <div className="col-span-3 text-right font-medium tabular-nums" data-privacy>
+                        <div>{formatCurrency(h.current_balance)}</div>
+                        {pnl !== null && (
+                          <div className={cn("text-micro", pnl >= 0 ? "text-success" : "text-destructive")}>
+                            {formatCurrency(pnl, "INR", { showSign: true })}
+                          </div>
+                        )}
                       </div>
                       <div className="col-span-4 flex items-center justify-end gap-1.5">
                         <button

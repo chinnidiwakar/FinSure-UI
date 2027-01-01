@@ -62,7 +62,23 @@ export function buildGoldLedger(
     const rawLots = Array.isArray(metadata.purchases)
       ? (metadata.purchases as GoldPurchaseLot[])
       : [];
-    const sortedLots = [...rawLots].sort((a, b) =>
+    const grams = toNumber((metadata.quantity_grams ?? metadata.quantity) as number);
+    const invested = toNumber(metadata.invested_value as number);
+    const lots =
+      rawLots.length > 0
+        ? rawLots
+        : grams > 0 && invested > 0
+          ? [
+              {
+                date: String(metadata.purchase_date ?? h.balance_as_of ?? ""),
+                grams,
+                total_cost_inr: invested,
+                rate_per_gram: invested / grams,
+                source: "opening",
+              } satisfies GoldPurchaseLot,
+            ]
+          : [];
+    const sortedLots = [...lots].sort((a, b) =>
       String(a.date).localeCompare(String(b.date))
     );
 

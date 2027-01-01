@@ -27,6 +27,7 @@ import { usePreviewFeatures } from "@/lib/previewFeatures";
 import { useIsWideLayout } from "@/lib/wideLayout";
 import {
   allSelected as allIdsSelected,
+  bulkEditFields,
   groupTransactionsByDate,
   loadTransactionDensity,
   saveTransactionDensity,
@@ -129,6 +130,8 @@ export function TransactionsPage() {
   const [bulkCategory, setBulkCategory] = useState("");
   const [bulkNotes, setBulkNotes] = useState("");
   const [bulkMerchant, setBulkMerchant] = useState("");
+  const [bulkTagMode, setBulkTagMode] = useState<"keep" | "replace" | "clear">("keep");
+  const [bulkTagId, setBulkTagId] = useState("");
 
   const canCompact = preview.compactTransactions;
   const effectiveDensity: TransactionDensity = canCompact ? density : "comfortable";
@@ -317,9 +320,12 @@ export function TransactionsPage() {
       const ids = Array.from(selected.keys());
       await finosApi.bulkUpdateTransactions({
         ids,
-        user_category: category || undefined,
-        merchant: bulkMerchant.trim() || undefined,
-        notes: bulkNotes.trim() || undefined,
+        ...bulkEditFields({
+          category,
+          merchant: bulkMerchant,
+          notes: bulkNotes,
+          tagIds: bulkTagMode === "keep" ? null : bulkTagMode === "clear" ? [] : bulkTagId ? [bulkTagId] : null,
+        }),
       });
       return ids.length;
     },
@@ -577,7 +583,14 @@ export function TransactionsPage() {
                 categories: categoryFilter ? [categoryFilter] : undefined,
                 account_id: accountFilter || undefined,
                 needs_review: needsReview || undefined,
-                ...periodToDates(period),
+                txn_type: typeFilter || undefined,
+                merchant: merchantFilter || undefined,
+                tag_id: tagFilter || undefined,
+                amount_min: amountMin || undefined,
+                amount_max: amountMax || undefined,
+                ...(customFrom || customTo
+                  ? { from_date: customFrom || undefined, to_date: customTo || undefined }
+                  : periodToDates(period)),
                 txn_id: txnIdFilter || undefined,
               })}
               className={buttonClassName({ variant: "outline" })}
@@ -1211,9 +1224,25 @@ export function TransactionsPage() {
             <label className="text-xs font-medium text-secondary">Notes</label>
             <Input value={bulkNotes} onChange={(e) => setBulkNotes(e.target.value)} placeholder="Optional note" />
           </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-secondary">Tags</label>
+            <Select value={bulkTagMode} onChange={(e) => setBulkTagMode(e.target.value as "keep" | "replace" | "clear")}>
+              <option value="keep">Leave tags unchanged</option>
+              <option value="replace">Replace with one tag</option>
+              <option value="clear">Clear tags</option>
+            </Select>
+            {bulkTagMode === "replace" && (
+              <Select value={bulkTagId} onChange={(e) => setBulkTagId(e.target.value)}>
+                <option value="">Choose a tag</option>
+                {tags.map((tag) => (
+                  <option key={tag.id} value={tag.id}>{tag.name}</option>
+                ))}
+              </Select>
+            )}
+          </div>
           <button
             type="button"
-            disabled={(!bulkCategory && !bulkMerchant.trim() && !bulkNotes.trim()) || bulkCategoryMut.isPending}
+            disabled={(!bulkCategory && !bulkMerchant.trim() && !bulkNotes.trim() && bulkTagMode === "keep") || bulkCategoryMut.isPending}
             onClick={() => bulkCategoryMut.mutate(bulkCategory)}
             className="w-full rounded-lg bg-primary px-3 py-2 text-xs font-medium text-inverse hover:opacity-90 disabled:opacity-50"
           >

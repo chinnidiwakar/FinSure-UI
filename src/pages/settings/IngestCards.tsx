@@ -338,6 +338,99 @@ export function StatementUploadCard() {
   );
 }
 
+type CsvValues = {
+  txn_date: string;
+  description: string;
+  amount: string;
+  merchant: string | null;
+  category: string | null;
+  notes: string | null;
+};
+
+export type CsvReviewRow = {
+  line: number;
+  error: string | null;
+  skip: boolean;
+  values: CsvValues;
+};
+
+const CSV_AMOUNT = /^[+-]?\d+(\.\d{1,4})?$/;
+const CSV_ZERO = new Set(["", "0", "0.0", "0.00", "0.000", "0.0000"]);
+
+function csvValue(raw: Record<string, string> | undefined, column: string | null | undefined): string {
+  if (!raw || !column) return "";
+  return raw[column] ?? "";
+}
+
+export function csvDebitCreditAmount(debit: string, credit: string): string {
+  const debitText = debit.trim();
+  const creditText = credit.trim();
+  const debitSet = !CSV_ZERO.has(debitText);
+  const creditSet = !CSV_ZERO.has(creditText);
+  if (debitSet === creditSet) return "";
+  const raw = debitSet ? debitText : creditText;
+  if (!CSV_AMOUNT.test(raw) || Number(raw) === 0) return "";
+  const signed = debitSet ? -Math.abs(Number(raw)) : Math.abs(Number(raw));
+  return String(signed);
+}
+
+export function csvReviewRows(
+  parsed: {
+    rows: Array<Record<string, string | number | null | undefined>>;
+    errors: Array<{ line: number; error: string; raw?: Record<string, string> }>;
+  },
+  mapping: Record<string, string | null | undefined>,
+  amountMode: string,
+): CsvReviewRow[] {
+  const errors = parsed.errors.map((err) => ({
+    line: err.line,
+    error: err.error,
+    skip: false,
+    values: {
+      txn_date: csvValue(err.raw, mapping.date),
+      description: csvValue(err.raw, mapping.description),
+      amount: amountMode === "debit_credit"
+        ? csvDebitCreditAmount(csvValue(err.raw, mapping.debit), csvValue(err.raw, mapping.credit))
+        : csvValue(err.raw, mapping.amount),
+      merchant: csvValue(err.raw, mapping.merchant) || null,
+      category: csvValue(err.raw, mapping.category) || null,
+      notes: csvValue(err.raw, mapping.notes) || null,
+    },
+  }));
+  const rows = parsed.rows.map((row, index) => ({
+    line: typeof row.line === "number" ? row.line : (parsed.errors.length ? Math.max(...parsed.errors.map((err) => err.line)) + index + 1 : index + 2),
+    error: null,
+    skip: false,
+    values: {
+      txn_date: String(row.txn_date ?? ""),
+      description: String(row.description ?? ""),
+      amount: String(row.amount ?? ""),
+      merchant: row.merchant == null ? null : String(row.merchant),
+      category: row.category == null ? null : String(row.category),
+      notes: row.notes == null ? null : String(row.notes),
+    },
+  }));
+  return [...errors, ...rows].sort((a, b) => a.line - b.line);
+}
+
+function csvRowError(values: CsvValues): string | null {
+  if (!values.description.trim()) return "Description is required";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.txn_date) || Number.isNaN(Date.parse(`${values.txn_date}T00:00:00Z`))) {
+    return "Use a real date";
+  }
+  const [year, month, day] = values.txn_date.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return "Use a real date";
+  if (!CSV_AMOUNT.test(values.amount.trim()) || Number(values.amount) === 0) return "Enter a signed amount";
+  return null;
+}
+
+export function csvCommitRows(rows: CsvReviewRow[]): CsvValues[] | null {
+  const chosen = rows.filter((row) => !row.skip);
+  if (chosen.some((row) => csvRowError(row.values))) return null;
+  return chosen.map((row) => row.values);
+}
+
 export function CsvImportCard() {
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -348,7 +441,9 @@ export function CsvImportCard() {
   const [mapping, setMapping] = useState<Record<string, string | null>>({});
   const [dateFormat, setDateFormat] = useState("YYYY-MM-DD");
   const [amountMode, setAmountMode] = useState("signed");
-  const [rows, setRows] = useState<Array<Record<string, string | null>>>([]);
+  const [review, setReview] = useState<CsvReviewRow[]>([]);
+  const [useAi, setUseAi] = useState(false);
+  const [aiMessage, setAiMessage] = useState<string | null>(null);
 
   const { data: holdings = [] } = useQuery({
     queryKey: ["holdings", "accounts"],
@@ -358,7 +453,7 @@ export function CsvImportCard() {
   const previewMut = useMutation({
     mutationFn: async (file: File) => {
       const text = await file.text();
-      const preview = await finosApi.previewCsvImport(file);
+      const preview = await finosApi.previewCsvImport(file, useAi);
       return { text, preview };
     },
     onSuccess: ({ text, preview }) => {
@@ -367,7 +462,8 @@ export function CsvImportCard() {
       setMapping(preview.suggested_mapping);
       setDateFormat(preview.date_format);
       setAmountMode(preview.amount_mode);
-      setRows([]);
+      setReview([]);
+      setAiMessage(preview.ai_message ?? null);
     },
     onError: (err: Error) => toast(err.message || "Could not read CSV", "error"),
   });
@@ -380,18 +476,22 @@ export function CsvImportCard() {
       amount_mode: amountMode,
     }),
     onSuccess: (res) => {
-      setRows(res.rows);
-      if (res.errors.length) toast(`${res.errors.length} row(s) could not be parsed`, "error");
+      setReview(csvReviewRows(res, mapping, amountMode));
+      if (res.errors.length) toast(`${res.errors.length} row(s) need a correction or skip`, "error");
     },
     onError: (err: Error) => toast(err.message || "Could not parse CSV", "error"),
   });
 
   const commitMut = useMutation({
-    mutationFn: () => finosApi.commitCsvImport(holdingId, rows),
+    mutationFn: () => {
+      const rows = csvCommitRows(review);
+      if (!rows) throw new Error("Fix or skip every row before importing");
+      return finosApi.commitCsvImport(holdingId, rows);
+    },
     onSuccess: (res) => {
       toast(`Imported ${res.inserted} transaction(s), skipped ${res.skipped}`, "success");
       qc.invalidateQueries({ queryKey: ["transactions"] });
-      setRows([]);
+      setReview([]);
       setCsvText("");
       if (fileRef.current) fileRef.current.value = "";
     },
@@ -412,6 +512,11 @@ export function CsvImportCard() {
           <option key={h.id} value={h.id}>{h.nickname}</option>
         ))}
       </Select>
+      <label className="flex items-center gap-2 text-xs text-secondary">
+        <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} />
+        Ask AI for column hints. It sees headers only, never transaction values.
+      </label>
+      {aiMessage && <p className="text-xs text-secondary">{aiMessage}</p>}
       <input
         ref={fileRef}
         type="file"
@@ -453,32 +558,43 @@ export function CsvImportCard() {
           </Button>
         </div>
       )}
-      {rows.length > 0 && (
+      {review.length > 0 && (
         <div className="space-y-2">
-          <div className="max-h-56 overflow-auto text-xs space-y-1">
-            {rows.map((row, idx) => (
-              <div key={`${row.txn_date}-${idx}`} className="grid grid-cols-3 gap-2">
-                <Input
-                  value={row.txn_date ?? ""}
-                  onChange={(e) => setRows((cur) => cur.map((r, i) => i === idx ? { ...r, txn_date: e.target.value } : r))}
-                />
-                <Input
-                  value={row.description ?? ""}
-                  onChange={(e) => setRows((cur) => cur.map((r, i) => i === idx ? { ...r, description: e.target.value } : r))}
-                />
-                <Input
-                  value={row.amount ?? ""}
-                  onChange={(e) => setRows((cur) => cur.map((r, i) => i === idx ? { ...r, amount: e.target.value } : r))}
-                />
+          <div className="max-h-72 overflow-auto text-xs space-y-2">
+            {review.map((row, idx) => (
+              <div key={`${row.line}-${idx}`} className="space-y-1 rounded-lg border border-divider p-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span>Line {row.line}{row.error ? ` · ${row.error}` : ""}</span>
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={row.skip}
+                      onChange={(e) => setReview((cur) => cur.map((item, i) => i === idx ? { ...item, skip: e.target.checked } : item))}
+                    />
+                    Skip
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["txn_date", "amount", "description", "merchant", "category", "notes"] as const).map((field) => (
+                    <Input
+                      key={field}
+                      value={row.values[field] ?? ""}
+                      onChange={(e) => setReview((cur) => cur.map((item, i) => i === idx ? {
+                        ...item,
+                        values: { ...item.values, [field]: e.target.value },
+                      } : item))}
+                    />
+                  ))}
+                </div>
               </div>
             ))}
           </div>
           <Button
             type="button"
-            disabled={!holdingId || commitMut.isPending}
+            disabled={!holdingId || commitMut.isPending || csvCommitRows(review) === null}
             onClick={() => commitMut.mutate()}
           >
-            {commitMut.isPending ? "Importing…" : `Confirm ${rows.length} row(s)`}
+            {commitMut.isPending ? "Importing…" : `Confirm ${review.filter((row) => !row.skip).length} row(s)`}
           </Button>
         </div>
       )}
