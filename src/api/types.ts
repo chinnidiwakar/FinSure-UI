@@ -711,8 +711,41 @@ export interface VerificationSummary {
 export interface UploadResult {
   filename: string;
   parser: string;
+  parser_label?: string | null;
   inserted: number;
   skipped: number;
+  document_id?: string | null;
+  vault_status?: string | null;
+}
+
+export interface StatementDocumentRead {
+  id: string;
+  filename: string;
+  source: "upload" | "email" | string;
+  content_type?: string | null;
+  file_size: number;
+  sha256: string;
+  statement_period?: string | null;
+  parser_name?: string | null;
+  parser_label?: string | null;
+  status: "parsed" | "needs_account" | "needs_review" | "unsupported" | "failed" | string;
+  error?: string | null;
+  inserted: number;
+  skipped: number;
+  holding_id?: string | null;
+  holding_nickname?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CsvProfile {
+  id: string;
+  name: string;
+  mapping: Record<string, string | null>;
+  date_format: string;
+  amount_mode: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface PPFStatementSyncResult {

@@ -686,6 +686,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/statements/vault": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Statement Documents */
+        get: operations["list_statement_documents_v1_statements_vault_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/statements/vault/{doc_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Statement Document */
+        get: operations["download_statement_document_v1_statements_vault__doc_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/statements/vault/{doc_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Statement Document */
+        delete: operations["delete_statement_document_v1_statements_vault__doc_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/statements/vault/{doc_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign Statement Document */
+        post: operations["assign_statement_document_v1_statements_vault__doc_id__assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dashboard/summary": {
         parameters: {
             query?: never;
@@ -3110,6 +3178,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/imports/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Csv Profiles */
+        get: operations["list_csv_profiles_v1_imports_profiles_get"];
+        put?: never;
+        /** Save Csv Profile */
+        post: operations["save_csv_profile_v1_imports_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/imports/profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Csv Profile */
+        delete: operations["delete_csv_profile_v1_imports_profiles__profile_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reports/spending-vs-normal": {
         parameters: {
             query?: never;
@@ -3263,6 +3366,16 @@ export interface components {
             total_updated: number;
             /** Llm Skipped Reason */
             llm_skipped_reason?: string | null;
+        };
+        /** AssignStatementRequest */
+        AssignStatementRequest: {
+            /**
+             * Holding Id
+             * Format: uuid
+             */
+            holding_id: string;
+            /** Password */
+            password?: string | null;
         };
         /** AttachmentRead */
         AttachmentRead: {
@@ -3452,6 +3565,11 @@ export interface components {
             file: string;
             /** Password */
             password?: string | null;
+            /**
+             * Use Ai
+             * @default false
+             */
+            use_ai: boolean;
         };
         /** Body_verify_policy_with_document_v1_insurance_policies__policy_id__documents__doc_id__verify_post */
         Body_verify_policy_with_document_v1_insurance_policies__policy_id__documents__doc_id__verify_post: {
@@ -3815,6 +3933,53 @@ export interface components {
             name?: string | null;
             /** Relationship */
             relationship?: string | null;
+        };
+        /** CsvProfileCreate */
+        CsvProfileCreate: {
+            /** Name */
+            name: string;
+            /** Mapping */
+            mapping: {
+                [key: string]: unknown;
+            };
+            /**
+             * Date Format
+             * @default YYYY-MM-DD
+             */
+            date_format: string;
+            /**
+             * Amount Mode
+             * @default signed
+             */
+            amount_mode: string;
+        };
+        /** CsvProfileRead */
+        CsvProfileRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Mapping */
+            mapping: {
+                [key: string]: unknown;
+            };
+            /** Date Format */
+            date_format: string;
+            /** Amount Mode */
+            amount_mode: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** CustomCategoryCreate */
         CustomCategoryCreate: {
@@ -6383,6 +6548,58 @@ export interface components {
             /** Notes */
             notes: string | null;
         };
+        /** StatementDocumentRead */
+        StatementDocumentRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Filename */
+            filename: string;
+            /** Source */
+            source: string;
+            /** Content Type */
+            content_type?: string | null;
+            /** File Size */
+            file_size: number;
+            /** Sha256 */
+            sha256: string;
+            /** Statement Period */
+            statement_period?: string | null;
+            /** Parser Name */
+            parser_name?: string | null;
+            /** Parser Label */
+            parser_label?: string | null;
+            /** Status */
+            status: string;
+            /** Error */
+            error?: string | null;
+            /**
+             * Inserted
+             * @default 0
+             */
+            inserted: number;
+            /**
+             * Skipped
+             * @default 0
+             */
+            skipped: number;
+            /** Holding Id */
+            holding_id?: string | null;
+            /** Holding Nickname */
+            holding_nickname?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** SuspiciousTransfer */
         SuspiciousTransfer: {
             /**
@@ -6732,6 +6949,10 @@ export interface components {
             inserted: number;
             /** Skipped */
             skipped: number;
+            /** Document Id */
+            document_id?: string | null;
+            /** Vault Status */
+            vault_status?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -8345,6 +8566,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UploadResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_statement_documents_v1_statements_vault_get: {
+        parameters: {
+            query?: {
+                status?: string | null;
+                holding_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementDocumentRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_statement_document_v1_statements_vault__doc_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_statement_document_v1_statements_vault__doc_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_statement_document_v1_statements_vault__doc_id__assign_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignStatementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementDocumentRead"];
                 };
             };
             /** @description Validation Error */
@@ -14037,6 +14395,103 @@ export interface operations {
                 content: {
                     "application/json": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_csv_profiles_v1_imports_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CsvProfileRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_csv_profile_v1_imports_profiles_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CsvProfileCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CsvProfileRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_csv_profile_v1_imports_profiles__profile_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

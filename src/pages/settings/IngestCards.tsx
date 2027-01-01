@@ -137,6 +137,7 @@ export function StatementUploadCard() {
   const [holdingId, setHoldingId] = useState("");
   const [password, setPassword] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [useAi, setUseAi] = useState(false);
 
   const { data: holdings = [] } = useQuery({
     queryKey: ["holdings", "accounts"],
@@ -151,8 +152,10 @@ export function StatementUploadCard() {
         return `Synced ${res.rows_synced} PPF row(s). Closing ${formatCurrency(res.closing_balance)} as of ${res.as_of}.`;
       }
       if (!holdingId) throw new Error("Select an account");
-      const res = await finosApi.uploadStatement(holdingId, file, password || undefined);
-      return `Imported ${res.inserted} new transactions (${res.skipped} duplicates skipped) via ${res.parser}.`;
+      const res = await finosApi.uploadStatement(holdingId, file, password || undefined, useAi);
+      const parserName = res.parser_label || res.parser;
+      const vaultNote = res.document_id ? " Saved to Statement Vault." : "";
+      return `Imported ${res.inserted} new transactions (${res.skipped} duplicates skipped) via ${parserName}.${vaultNote}`;
     },
     onSuccess: (msg) => {
       toast(msg, "success");
@@ -186,6 +189,7 @@ export function StatementUploadCard() {
               setMode(m);
               setFile(null);
               setPassword("");
+              setUseAi(false);
               if (fileRef.current) fileRef.current.value = "";
             }}
             className={cn(
@@ -292,6 +296,21 @@ export function StatementUploadCard() {
             Leave blank to auto-unlock using your saved Statement DOB and card/account last-4 digits.
           </p>
         </div>
+      )}
+
+      {mode === "statement" && file && /\.pdf$/i.test(file.name) && (
+        <label className="flex items-start gap-2 text-xs text-secondary">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={useAi}
+            onChange={(e) => setUseAi(e.target.checked)}
+          />
+          <span>
+            If no parser matches, try AI extraction. The statement text is sent to the
+            configured LLM, and imported rows are marked for review.
+          </span>
+        </label>
       )}
 
       <Button
@@ -444,10 +463,59 @@ export function CsvImportCard() {
   const [review, setReview] = useState<CsvReviewRow[]>([]);
   const [useAi, setUseAi] = useState(false);
   const [aiMessage, setAiMessage] = useState<string | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const [selectedProfile, setSelectedProfile] = useState("");
 
   const { data: holdings = [] } = useQuery({
     queryKey: ["holdings", "accounts"],
     queryFn: () => finosApi.holdings(true),
+  });
+  const { data: profiles = [] } = useQuery({
+    queryKey: ["imports", "profiles"],
+    queryFn: () => finosApi.csvProfiles(),
+  });
+
+  const applyProfile = (id: string) => {
+    setSelectedProfile(id);
+    const profile = profiles.find((p) => p.id === id);
+    if (!profile) return;
+    setDateFormat(profile.date_format);
+    setAmountMode(profile.amount_mode);
+    setMapping(() => {
+      const next: Record<string, string | null> = {};
+      for (const [key, value] of Object.entries(profile.mapping)) {
+        // Only keep columns that exist in the current file (when one is loaded).
+        next[key] = headers.length > 0 && value && !headers.includes(value) ? null : value;
+      }
+      return next;
+    });
+  };
+
+  const saveProfileMut = useMutation({
+    mutationFn: () =>
+      finosApi.saveCsvProfile({
+        name: profileName.trim(),
+        mapping,
+        date_format: dateFormat,
+        amount_mode: amountMode,
+      }),
+    onSuccess: (p) => {
+      toast(`Saved profile “${p.name}”`, "success");
+      qc.invalidateQueries({ queryKey: ["imports", "profiles"] });
+      setSelectedProfile(p.id);
+      setProfileName("");
+    },
+    onError: (err: Error) => toast(err.message || "Could not save profile", "error"),
+  });
+
+  const deleteProfileMut = useMutation({
+    mutationFn: (id: string) => finosApi.deleteCsvProfile(id),
+    onSuccess: () => {
+      toast("Profile deleted", "success");
+      qc.invalidateQueries({ queryKey: ["imports", "profiles"] });
+      setSelectedProfile("");
+    },
+    onError: (err: Error) => toast(err.message || "Could not delete profile", "error"),
   });
 
   const previewMut = useMutation({
@@ -517,6 +585,46 @@ export function CsvImportCard() {
         Ask AI for column hints. It sees headers only, never transaction values.
       </label>
       {aiMessage && <p className="text-xs text-secondary">{aiMessage}</p>}
+      <div className="space-y-2 rounded-lg border border-divider p-3">
+        <p className="text-xs font-medium">Saved profiles</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={selectedProfile} onChange={(e) => applyProfile(e.target.value)}>
+            <option value="">Apply a saved profile…</option>
+            {profiles.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+          {selectedProfile && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={deleteProfileMut.isPending}
+              onClick={() => deleteProfileMut.mutate(selectedProfile)}
+            >
+              Delete profile
+            </Button>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            value={profileName}
+            onChange={(e) => setProfileName(e.target.value)}
+            placeholder="Save current mapping as…"
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={!profileName.trim() || saveProfileMut.isPending}
+            onClick={() => saveProfileMut.mutate()}
+          >
+            {saveProfileMut.isPending ? "Saving…" : "Save profile"}
+          </Button>
+        </div>
+      </div>
       <input
         ref={fileRef}
         type="file"

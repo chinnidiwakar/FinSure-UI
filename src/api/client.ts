@@ -79,6 +79,8 @@ import type {
   VerificationSummary,
   UnsupportedSender,
   UploadResult,
+  StatementDocumentRead,
+  CsvProfile,
   WebPushConfig,
   WebPushSubscriptionRead,
   ZerodhaStatus,
@@ -620,15 +622,40 @@ export const finosApi = {
   netWorthHistory: () => request<NetWorthPoint[]>("/investments/net-worth-history"),
 
   // Statements & Connections & Sync
-  uploadStatement: (holdingId: string, file: File, password?: string) => {
+  uploadStatement: (holdingId: string, file: File, password?: string, useAi = false) => {
     const fd = new FormData();
     fd.append("file", file);
     if (password) fd.append("password", password);
+    if (useAi) fd.append("use_ai", "true");
     return request<UploadResult>(`/statements/upload${qs({ holding_id: holdingId })}`, {
       method: "POST",
       body: fd,
     });
   },
+  statementVault: (params: { status?: string; holding_id?: string } = {}) =>
+    request<StatementDocumentRead[]>(`/statements/vault${qs(params)}`),
+  statementVaultDownloadUrl: (id: string) =>
+    `${getApiBase()}/statements/vault/${id}/download`,
+  deleteStatementDocument: (id: string) =>
+    request<void>(`/statements/vault/${id}`, { method: "DELETE" }),
+  assignStatementDocument: (id: string, body: { holding_id: string; password?: string }) =>
+    request<StatementDocumentRead>(`/statements/vault/${id}/assign`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  csvProfiles: () => request<CsvProfile[]>("/imports/profiles"),
+  saveCsvProfile: (body: {
+    name: string;
+    mapping: Record<string, string | null>;
+    date_format: string;
+    amount_mode: string;
+  }) =>
+    request<CsvProfile>("/imports/profiles", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  deleteCsvProfile: (id: string) =>
+    request<void>(`/imports/profiles/${id}`, { method: "DELETE" }),
   syncPpfStatement: (file: File, password?: string) => {
     const fd = new FormData();
     fd.append("file", file);

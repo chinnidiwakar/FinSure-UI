@@ -7,6 +7,7 @@ import {
   TrendingUp,
   Landmark,
   ShieldCheck,
+  FileText,
   Settings,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -31,6 +32,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/portfolio", label: "Portfolio", icon: TrendingUp, hue: "#06aed4" },
   { to: "/accounts", label: "Accounts", icon: Landmark, hue: "#0e9384" },
   { to: "/insurance", label: "Insurance", icon: ShieldCheck, hue: "#10b981" },
+  { to: "/statements", label: "Statements", icon: FileText, hue: "#64748b" },
   { to: "/settings", label: "Settings", icon: Settings, hue: "#737373" },
 ];
 

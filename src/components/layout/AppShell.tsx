@@ -34,6 +34,7 @@ function getBreadcrumb(pathname: string): string {
   if (pathname.startsWith("/accounts")) return "Accounts";
   if (pathname.startsWith("/insurance/")) return "Policy Details";
   if (pathname.startsWith("/insurance")) return "Insurance Vault";
+  if (pathname.startsWith("/statements")) return "Statement Vault";
   if (pathname.startsWith("/activity")) return "Ingest Activity";
   if (pathname.startsWith("/mcp-connect")) return "MCP Connect";
   if (pathname.startsWith("/settings")) {

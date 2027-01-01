@@ -28,6 +28,7 @@ const ActivityPage = lazy(() => import("@/pages/ActivityPage").then((m) => ({ de
 const McpConnectPage = lazy(() => import("@/pages/McpConnectPage").then((m) => ({ default: m.McpConnectPage })));
 const InsurancePage = lazy(() => import("@/pages/InsurancePage").then((m) => ({ default: m.InsurancePage })));
 const InsuranceDetailPage = lazy(() => import("@/pages/InsuranceDetailPage").then((m) => ({ default: m.InsuranceDetailPage })));
+const StatementsVaultPage = lazy(() => import("@/pages/StatementsVaultPage").then((m) => ({ default: m.StatementsVaultPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -212,6 +213,14 @@ export function App() {
                 element={
                   <ProtectedRoute>
                     <InsuranceDetailPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/statements"
+                element={
+                  <ProtectedRoute>
+                    <StatementsVaultPage />
                   </ProtectedRoute>
                 }
               />
