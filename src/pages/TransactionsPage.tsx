@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/ds/PageHeader";
 import { Button, buttonClassName } from "@/components/ds/Button";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { DuplicatesBanner } from "@/components/DuplicatesBanner";
+import { TransferMatchesBanner } from "@/components/transactions/TransferMatchesBanner";
 import { TxnAmount } from "@/components/ds/TxnAmount";
 import { useToast } from "@/components/ds/Toast";
 import { MasterDetail } from "@/components/layout/MasterDetail";
@@ -871,6 +872,7 @@ export function TransactionsPage() {
       </div>
 
       <DuplicatesBanner />
+      <TransferMatchesBanner />
 
       <MasterDetail
         hasSelection={isWide && !!selectedTxn}

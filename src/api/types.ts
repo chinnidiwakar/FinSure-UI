@@ -79,6 +79,34 @@ export interface PaginatedTransactions {
   pages?: number;
 }
 
+export interface TransferLeg {
+  id: string;
+  txn_date: string;
+  amount: string;
+  description_raw: string;
+  merchant_clean?: string | null;
+  account_id: string;
+  account_label: string;
+  txn_type: string;
+  category?: string | null;
+  user_category?: string | null;
+}
+
+export interface TransferMatchRead {
+  debit: TransferLeg;
+  credit: TransferLeg;
+  confidence: "high" | "medium" | "low" | string;
+  reason: string;
+  amount_diff: string;
+  date_diff_days: number;
+  suggested_kind: string;
+}
+
+export interface ConfirmTransferMatchResult {
+  ok: boolean;
+  transfer_pair_id: string;
+}
+
 export interface MonthlySpendPoint {
   month: string;
   // FinOS MonthlySpend schema: `total` is the absolute spend for the month,

@@ -3127,6 +3127,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/transfer-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Transfer Matches */
+        get: operations["list_transfer_matches_v1_transfer_matches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transfer-matches/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Transfer Match Route */
+        post: operations["confirm_transfer_match_route_v1_transfer_matches_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transfer-matches/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Transfer Match Route */
+        post: operations["reject_transfer_match_route_v1_transfer_matches_reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -3650,6 +3701,31 @@ export interface components {
             rows: {
                 [key: string]: unknown;
             }[];
+        };
+        /** ConfirmTransferMatchRequest */
+        ConfirmTransferMatchRequest: {
+            /**
+             * Debit Id
+             * Format: uuid
+             */
+            debit_id: string;
+            /**
+             * Credit Id
+             * Format: uuid
+             */
+            credit_id: string;
+            /** Kind */
+            kind?: string | null;
+        };
+        /** ConfirmTransferMatchResponse */
+        ConfirmTransferMatchResponse: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Transfer Pair Id
+             * Format: uuid
+             */
+            transfer_pair_id: string;
         };
         /** ConnectionRead */
         ConnectionRead: {
@@ -5927,6 +6003,19 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** RejectTransferMatchRequest */
+        RejectTransferMatchRequest: {
+            /**
+             * Txn A Id
+             * Format: uuid
+             */
+            txn_a_id: string;
+            /**
+             * Txn B Id
+             * Format: uuid
+             */
+            txn_b_id: string;
+        };
         /** ReplaceSplitsRequest */
         ReplaceSplitsRequest: {
             /** Splits */
@@ -6477,6 +6566,53 @@ export interface components {
             txn_type?: components["schemas"]["TxnType"] | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** TransferLeg */
+        TransferLeg: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Txn Date
+             * Format: date
+             */
+            txn_date: string;
+            /** Amount */
+            amount: string;
+            /** Description Raw */
+            description_raw: string;
+            /** Merchant Clean */
+            merchant_clean?: string | null;
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Label */
+            account_label: string;
+            /** Txn Type */
+            txn_type: string;
+            /** Category */
+            category?: string | null;
+            /** User Category */
+            user_category?: string | null;
+        };
+        /** TransferMatchRead */
+        TransferMatchRead: {
+            debit: components["schemas"]["TransferLeg"];
+            credit: components["schemas"]["TransferLeg"];
+            /** Confidence */
+            confidence: string;
+            /** Reason */
+            reason: string;
+            /** Amount Diff */
+            amount_diff: string;
+            /** Date Diff Days */
+            date_diff_days: number;
+            /** Suggested Kind */
+            suggested_kind: string;
         };
         /**
          * TxnType
@@ -13935,6 +14071,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpendingVsNormal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_transfer_matches_v1_transfer_matches_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferMatchRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_transfer_match_route_v1_transfer_matches_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmTransferMatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmTransferMatchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_transfer_match_route_v1_transfer_matches_reject_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectTransferMatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

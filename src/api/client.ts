@@ -73,6 +73,8 @@ import type {
   SyncResult,
   TagRead,
   TransactionRead,
+  TransferMatchRead,
+  ConfirmTransferMatchResult,
   UnknownAccount,
   VerificationSummary,
   UnsupportedSender,
@@ -406,6 +408,18 @@ export const finosApi = {
     }),
   transferCandidates: (txnId: string) =>
     request<TransactionRead[]>(`/transactions/${txnId}/transfer-candidates`),
+  transferMatches: (limit = 50) =>
+    request<TransferMatchRead[]>(`/transfer-matches${qs({ limit })}`),
+  confirmTransferMatch: (debit_id: string, credit_id: string, kind?: string) =>
+    request<ConfirmTransferMatchResult>("/transfer-matches/confirm", {
+      method: "POST",
+      body: JSON.stringify({ debit_id, credit_id, kind }),
+    }),
+  rejectTransferMatch: (txn_a_id: string, txn_b_id: string) =>
+    request<{ ok: boolean }>("/transfer-matches/reject", {
+      method: "POST",
+      body: JSON.stringify({ txn_a_id, txn_b_id }),
+    }),
   updateTransactionCategory: (txnId: string, user_category: string) =>
     request<TransactionRead>(`/transactions/${txnId}/category`, {
       method: "PATCH",
