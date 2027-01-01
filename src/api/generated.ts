@@ -3110,6 +3110,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/spending-vs-normal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Spending Vs Normal */
+        get: operations["get_spending_vs_normal_v1_reports_spending_vs_normal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -3325,72 +3342,48 @@ export interface components {
         };
         /** Body_import_zip_v1_export_import_post */
         Body_import_zip_v1_export_import_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_parse_insurance_preview_v1_insurance_parse_preview_post */
         Body_parse_insurance_preview_v1_insurance_parse_preview_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Password */
             password?: string | null;
         };
         /** Body_preview_import_v1_imports_preview_post */
         Body_preview_import_v1_imports_preview_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_sync_ppf_pdf_v1_sync_ppf_statement_post */
         Body_sync_ppf_pdf_v1_sync_ppf_statement_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Password */
             password?: string | null;
         };
         /** Body_upload_attachment_v1_transactions__txn_id__attachments_post */
         Body_upload_attachment_v1_transactions__txn_id__attachments_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_metal_invoice_v1_holdings_gold_upload_invoice_post */
         Body_upload_metal_invoice_v1_holdings_gold_upload_invoice_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
         };
         /** Body_upload_nps_statement_v1_holdings_nps_upload_post */
         Body_upload_nps_statement_v1_holdings_nps_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Password */
             password?: string | null;
         };
         /** Body_upload_policy_document_v1_insurance_policies__policy_id__documents_post */
         Body_upload_policy_document_v1_insurance_policies__policy_id__documents_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /**
              * Document Type
@@ -3404,10 +3397,7 @@ export interface components {
         };
         /** Body_upload_statement_v1_statements_upload_post */
         Body_upload_statement_v1_statements_upload_post: {
-            /**
-             * File
-             * Format: binary
-             */
+            /** File */
             file: string;
             /** Password */
             password?: string | null;
@@ -3622,6 +3612,26 @@ export interface components {
             /** User Category */
             user_category: string;
         };
+        /** CategoryVsNormal */
+        CategoryVsNormal: {
+            /** Category */
+            category: string;
+            /** Current */
+            current: string;
+            /** Prior */
+            prior: string;
+            /** Normal */
+            normal: string;
+            /** Delta Vs Prior Pct */
+            delta_vs_prior_pct?: number | null;
+            /** Delta Vs Normal Pct */
+            delta_vs_normal_pct?: number | null;
+            /**
+             * Direction
+             * @default flat
+             */
+            direction: string;
+        };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
             /** Current Password */
@@ -3637,7 +3647,9 @@ export interface components {
              */
             account_id: string;
             /** Rows */
-            rows: Record<string, never>[];
+            rows: {
+                [key: string]: unknown;
+            }[];
         };
         /** ConnectionRead */
         ConnectionRead: {
@@ -3995,7 +4007,9 @@ export interface components {
         /** GrowwSyncRequest */
         GrowwSyncRequest: {
             /** Result */
-            result: Record<string, never>;
+            result: {
+                [key: string]: unknown;
+            };
             /** As Of */
             as_of?: string | null;
         };
@@ -4066,7 +4080,9 @@ export interface components {
             /** Policy Wording Version */
             policy_wording_version?: string | null;
             /** Additional Details */
-            additional_details?: Record<string, never>;
+            additional_details?: {
+                [key: string]: unknown;
+            };
         };
         /** HealthPolicyDetailsRead */
         HealthPolicyDetailsRead: {
@@ -4113,7 +4129,9 @@ export interface components {
             /** Policy Wording Version */
             policy_wording_version?: string | null;
             /** Additional Details */
-            additional_details?: Record<string, never>;
+            additional_details?: {
+                [key: string]: unknown;
+            };
             /**
              * Policy Id
              * Format: uuid
@@ -4144,7 +4162,9 @@ export interface components {
              * Metadata
              * @default {}
              */
-            metadata: Record<string, never>;
+            metadata: {
+                [key: string]: unknown;
+            };
         };
         /** HoldingOverrideRequest */
         HoldingOverrideRequest: {
@@ -4176,7 +4196,9 @@ export interface components {
              * Metadata
              * @default {}
              */
-            metadata: Record<string, never>;
+            metadata: {
+                [key: string]: unknown;
+            };
             /** Current Balance */
             current_balance?: string | null;
             /** Current Balance Inr */
@@ -4200,7 +4222,9 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
             /** Metadata */
-            metadata?: Record<string, never> | null;
+            metadata?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** HoldingValuationCreate */
         HoldingValuationCreate: {
@@ -4305,7 +4329,9 @@ export interface components {
         /** IndMoneySyncRequest */
         IndMoneySyncRequest: {
             /** Holdings */
-            holdings: Record<string, never>[];
+            holdings: {
+                [key: string]: unknown;
+            }[];
             /** As Of */
             as_of?: string | null;
         };
@@ -4375,7 +4401,9 @@ export interface components {
              * Payload
              * @default {}
              */
-            payload: Record<string, never>;
+            payload: {
+                [key: string]: unknown;
+            };
             /**
              * Created At
              * Format: date-time
@@ -4804,7 +4832,9 @@ export interface components {
             /** Nominee Information */
             nominee_information?: string | null;
             /** Additional Details */
-            additional_details?: Record<string, never>;
+            additional_details?: {
+                [key: string]: unknown;
+            };
         };
         /** LifePolicyDetailsRead */
         LifePolicyDetailsRead: {
@@ -4843,7 +4873,9 @@ export interface components {
             /** Nominee Information */
             nominee_information?: string | null;
             /** Additional Details */
-            additional_details?: Record<string, never>;
+            additional_details?: {
+                [key: string]: unknown;
+            };
             /**
              * Policy Id
              * Format: uuid
@@ -5236,7 +5268,9 @@ export interface components {
             /** Csv Text */
             csv_text: string;
             /** Mapping */
-            mapping: Record<string, never>;
+            mapping: {
+                [key: string]: unknown;
+            };
             /**
              * Date Format
              * @default YYYY-MM-DD
@@ -5358,7 +5392,9 @@ export interface components {
             /** Verification Status */
             verification_status: string;
             /** Metadata */
-            metadata_?: Record<string, never>;
+            metadata_?: {
+                [key: string]: unknown;
+            };
         };
         /** PolicyMemberCreate */
         PolicyMemberCreate: {
@@ -6201,6 +6237,31 @@ export interface components {
             /** Income Categories */
             income_categories: components["schemas"]["CategorySpend"][];
         };
+        /** SpendingVsNormal */
+        SpendingVsNormal: {
+            /** Month */
+            month: string;
+            /** Window */
+            window: number;
+            /** Current Total */
+            current_total: string;
+            /** Prior Total */
+            prior_total: string;
+            /** Normal Total */
+            normal_total: string;
+            /**
+             * Normal Months
+             * @default []
+             */
+            normal_months: string[];
+            /**
+             * Categories
+             * @default []
+             */
+            categories: components["schemas"]["CategoryVsNormal"][];
+            /** Coverage Note */
+            coverage_note?: string | null;
+        };
         /** SplitItemInput */
         SplitItemInput: {
             /** Amount */
@@ -6544,6 +6605,10 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
         /** VerificationDecision */
         VerificationDecision: {
@@ -9080,7 +9145,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -9111,7 +9178,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -9142,7 +9211,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -9173,7 +9244,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -9272,7 +9345,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -9478,7 +9553,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -9546,7 +9623,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -11314,7 +11393,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -11352,7 +11433,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -11692,7 +11775,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -11723,7 +11808,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -11756,7 +11843,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -11789,7 +11878,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -11822,7 +11913,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -11853,7 +11946,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>[];
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
                 };
             };
             /** @description Validation Error */
@@ -11886,7 +11981,9 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": Record<string, never>;
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -13803,6 +13900,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_spending_vs_normal_v1_reports_spending_vs_normal_get: {
+        parameters: {
+            query: {
+                /** @description YYYY-MM */
+                month: string;
+                window?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpendingVsNormal"];
                 };
             };
             /** @description Validation Error */

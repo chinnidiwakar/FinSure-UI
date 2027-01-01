@@ -67,6 +67,7 @@ import type {
   SmsSenderRule,
   SparklinePoint,
   SpendSummary,
+  SpendingVsNormal,
   SplitItemRead,
   StatementSecretsStatus,
   SyncResult,
@@ -257,6 +258,8 @@ export const finosApi = {
   // Dashboard & Spend
   dashboardSummary: () => request<DashboardSummary>("/dashboard/summary"),
   spendSummary: (month: string) => request<SpendSummary>(`/spend/summary${qs({ month })}`),
+  spendingVsNormal: (month: string, window = 3) =>
+    request<SpendingVsNormal>(`/reports/spending-vs-normal${qs({ month, window })}`),
   spendCashflow: (month: string) => request<CashflowSummary>(`/spend/cashflow${qs({ month })}`),
   spendBreakdown: (params: {
     month: string;

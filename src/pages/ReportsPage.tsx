@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, Clock, HelpCircle, Pencil, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, HelpCircle, Pencil, Printer, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import type { DataQuality } from "@/api/types";
@@ -13,9 +13,14 @@ import { Badge } from "@/components/ds/Badge";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { Button } from "@/components/ds/Button";
 import { MonthStepper } from "@/components/ds/MonthStepper";
+import { KpiDelta } from "@/components/ds/KpiDelta";
+import { SpendingVsNormalCard } from "@/components/reports/SpendingVsNormalCard";
+import { BiggestExpensesCard } from "@/components/reports/BiggestExpensesCard";
+import { ReportPrintHeader } from "@/components/reports/ReportPrintHeader";
 import { NetWorthPanel } from "./reports/NetWorthPanel";
 import { RetirementCard } from "@/components/planning/RetirementCard";
-import { formatCurrency, formatDate, toNumber } from "@/lib/format";
+import { currentMonthKey, formatCurrency, formatDate, shiftMonthKey, toNumber } from "@/lib/format";
+import { usePeriodHotkeys } from "@/lib/usePeriodHotkeys";
 import { resolveReportTab, type ReportTab } from "@/lib/urlTabs";
 import { cn } from "@/lib/cn";
 
@@ -94,6 +99,13 @@ export function ReportsPage() {
     enabled: tab === "cashflow",
   });
 
+  const prevMonth = shiftMonthKey(selectedMonth, -1);
+  const { data: prevCashflow } = useQuery({
+    queryKey: ["spend", "cashflow", prevMonth],
+    queryFn: () => finosApi.spendCashflow(prevMonth),
+    enabled: tab === "cashflow",
+  });
+
   const { data: recon, isLoading: loadingRecon } = useQuery({
     queryKey: ["reconciliation", range.from, range.to],
     queryFn: () => finosApi.reconciliationSummary(range.from, range.to),
@@ -103,6 +115,27 @@ export function ReportsPage() {
   const inflows = toNumber(cashflow?.total_in ?? 0);
   const outflows = Math.abs(toNumber(cashflow?.total_out ?? 0));
   const net = inflows - outflows;
+  const prevInflows = toNumber(prevCashflow?.total_in ?? 0);
+  const prevOutflows = Math.abs(toNumber(prevCashflow?.total_out ?? 0));
+  const prevNet = prevInflows - prevOutflows;
+
+  usePeriodHotkeys({
+    enabled: tab === "cashflow",
+    onPrev: () => setSelectedMonth(shiftMonthKey(selectedMonth, -1)),
+    onNext: () => setSelectedMonth(shiftMonthKey(selectedMonth, 1)),
+    canNext: selectedMonth < currentMonthKey(),
+  });
+
+  const tabLabel =
+    tab === "cashflow"
+      ? "Cash Flow"
+      : tab === "networth"
+        ? "Net Worth"
+        : tab === "retirement"
+          ? "Retirement"
+          : tab === "reconciliation"
+            ? "Reconciliation"
+            : "Counterparties";
 
   const residualNum = recon?.residual ? toNumber(recon.residual) : null;
 
@@ -112,18 +145,30 @@ export function ReportsPage() {
         title="Reports"
         description="Monthly cash flow, merchant breakdown, and balance reconciliation."
         actions={
-          <SegmentedTabs
-            value={tab}
-            onChange={changeTab}
-            items={[
-              { id: "cashflow", label: "Cash Flow" },
-              { id: "networth", label: "Net Worth" },
-              { id: "retirement", label: "Retirement" },
-              { id: "reconciliation", label: "Reconciliation" },
-              { id: "counterparties", label: "Counterparties" },
-            ]}
-          />
+          <div className="flex items-center gap-2 no-print">
+            <SegmentedTabs
+              value={tab}
+              onChange={changeTab}
+              items={[
+                { id: "cashflow", label: "Cash Flow" },
+                { id: "networth", label: "Net Worth" },
+                { id: "retirement", label: "Retirement" },
+                { id: "reconciliation", label: "Reconciliation" },
+                { id: "counterparties", label: "Counterparties" },
+              ]}
+            />
+            <Button variant="secondary" size="sm" onClick={() => window.print()}>
+              <Printer className="w-3.5 h-3.5 mr-1" />
+              Print / PDF
+            </Button>
+          </div>
         }
+      />
+
+      <ReportPrintHeader
+        tabLabel={tabLabel}
+        month={selectedMonth}
+        rangeLabel={tab === "reconciliation" ? `${range.from} → ${range.to}` : undefined}
       />
 
       {tab === "networth" ? (
@@ -134,7 +179,7 @@ export function ReportsPage() {
         <CounterpartiesPanel />
       ) : tab === "cashflow" ? (
         <>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between no-print">
             <span className="text-mini font-semibold uppercase tracking-[0.08em] text-subdued">
               Overview
             </span>
@@ -147,6 +192,9 @@ export function ReportsPage() {
               <div className="mt-1 text-lg leading-tight font-semibold tabular-nums text-success" data-privacy>
                 {formatCurrency(inflows)}
               </div>
+              <div className="mt-0.5">
+                <KpiDelta current={inflows} prev={prevInflows} higherIsBetter />
+              </div>
             </InsetCard>
             <InsetCard className="p-4">
               <div className="text-mini font-medium text-secondary">Outflows</div>
@@ -155,6 +203,9 @@ export function ReportsPage() {
                 data-privacy
               >
                 {formatCurrency(outflows)}
+              </div>
+              <div className="mt-0.5">
+                <KpiDelta current={outflows} prev={prevOutflows} />
               </div>
             </InsetCard>
             <InsetCard className="p-4">
@@ -168,8 +219,14 @@ export function ReportsPage() {
               >
                 {formatCurrency(net, "INR", { showSign: true })}
               </div>
+              <div className="mt-0.5">
+                <KpiDelta current={net} prev={prevNet} higherIsBetter />
+              </div>
             </InsetCard>
           </InsetWell>
+
+          <SpendingVsNormalCard month={selectedMonth} />
+          <BiggestExpensesCard month={selectedMonth} />
 
           <div className="space-y-6">
             <OutflowsDonutWidget month={selectedMonth} />

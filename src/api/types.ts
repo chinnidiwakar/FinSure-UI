@@ -177,6 +177,27 @@ export interface BreakdownRow {
   txn_count: number;
 }
 
+export interface CategoryVsNormal {
+  category: string;
+  current: string | number;
+  prior: string | number;
+  normal: string | number;
+  delta_vs_prior_pct: number | null;
+  delta_vs_normal_pct: number | null;
+  direction: "up" | "down" | "flat" | string;
+}
+
+export interface SpendingVsNormal {
+  month: string;
+  window: number;
+  current_total: string | number;
+  prior_total: string | number;
+  normal_total: string | number;
+  normal_months: string[];
+  categories: CategoryVsNormal[];
+  coverage_note: string | null;
+}
+
 export interface CategoryRuleRead {
   id: string;
   person_id: string | null;

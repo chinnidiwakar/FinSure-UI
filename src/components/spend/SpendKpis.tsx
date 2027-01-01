@@ -1,36 +1,10 @@
-﻿import { ArrowUpRight, ArrowDownRight, TrendingDown, TrendingUp, Minus } from "lucide-react";
+﻿import { TrendingDown, TrendingUp, Minus } from "lucide-react";
 import type { SpendSummary } from "@/api/types";
 import { InsetWell, InsetCard } from "@/components/ds/Card";
+import { KpiDelta } from "@/components/ds/KpiDelta";
 import { formatCurrency, toNumber } from "@/lib/format";
+import { useMoney } from "@/context/AppContext";
 import { cn } from "@/lib/cn";
-
-function DeltaBadge({
-  current,
-  prev,
-  higherIsBetter = false,
-}: {
-  current: number;
-  prev: number;
-  higherIsBetter?: boolean;
-}) {
-  if (!prev) return null;
-  const pct = ((current - prev) / prev) * 100;
-  if (Math.abs(pct) < 0.5) return null;
-  const up = pct > 0;
-  const good = higherIsBetter ? up : !up;
-  const Icon = up ? ArrowUpRight : ArrowDownRight;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-0.5 text-mini font-medium",
-        good ? "text-success" : "text-destructive"
-      )}
-    >
-      <Icon className="w-3 h-3" />
-      {Math.abs(pct).toFixed(0)}%
-    </span>
-  );
-}
 
 export function paceEstimate(
   summary: SpendSummary,
@@ -66,6 +40,7 @@ export function SpendKpis({
   const net = income - spend;
   const rate = income > 0 ? Math.round((net / income) * 100) : null;
   const pace = paceEstimate(summary, month);
+  const { masked } = useMoney();
 
   return (
     <InsetWell className="grid grid-cols-2 lg:grid-cols-4 gap-1">
@@ -78,7 +53,7 @@ export function SpendKpis({
           {formatCurrency(spend)}
         </div>
         <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
-          <DeltaBadge current={spend} prev={toNumber(summary.prev_total_spend)} />
+          <KpiDelta current={spend} prev={toNumber(summary.prev_total_spend)} masked={masked} />
           {(summary.provisional_count ?? 0) > 0 && (
             <span className="text-micro text-warning">
               {summary.provisional_count} partial
@@ -96,10 +71,11 @@ export function SpendKpis({
           {formatCurrency(income)}
         </div>
         <div className="mt-0.5">
-          <DeltaBadge
+          <KpiDelta
             current={income}
             prev={toNumber(summary.prev_total_income)}
             higherIsBetter
+            masked={masked}
           />
         </div>
       </InsetCard>
