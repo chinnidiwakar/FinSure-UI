@@ -84,8 +84,8 @@ export function InsightsFeedWidget({ month }: { month: string }) {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-bodySm font-medium text-primary truncate">{insight.title}</div>
-                  <div className="text-xs text-secondary truncate">{insight.body}</div>
+                  <div className="text-bodySm font-medium text-primary">{insight.title}</div>
+                  <div className="text-xs text-secondary line-clamp-2">{insight.body}</div>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -113,7 +113,11 @@ export function InsightsFeedWidget({ month }: { month: string }) {
                 >
                   Ack
                 </Button>
-                {insight.priority === "high" && <Badge variant="warning">High</Badge>}
+                {insight.priority === "high" ? (
+                  <Badge variant="warning">High</Badge>
+                ) : (
+                  <Badge variant="warning" className="invisible" aria-hidden>High</Badge>
+                )}
               </div>
             </div>
           ))}
