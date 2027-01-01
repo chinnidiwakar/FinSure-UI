@@ -22,7 +22,9 @@ import { Modal } from "@/components/ds/Modal";
 import { Input, Label, Select } from "@/components/ds/Field";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { useToast } from "@/components/ds/Toast";
-import { formatCurrency, formatDate, toNumber } from "@/lib/format";
+import { formatCurrency, formatDate, localDateISO, toNumber } from "@/lib/format";
+import { addDaysISO } from "@/lib/billCalendar";
+import { BillCalendar } from "@/components/bills/BillCalendar";
 import { resolveBillsTab, type BillsTab } from "@/lib/urlTabs";
 import { cn } from "@/lib/cn";
 
@@ -47,8 +49,10 @@ const STATUS_ORDER: Record<string, number> = {
   overdue: 0,
   due_soon: 1,
   upcoming: 2,
-  paid: 3,
-  dismissed: 4,
+  snoozed: 3,
+  paid: 4,
+  skipped: 5,
+  dismissed: 6,
 };
 
 function dueLabel(b: BillRead): string {
@@ -80,7 +84,9 @@ function statusBadge(status: string) {
     overdue: "destructive",
     due_soon: "warning",
     upcoming: "neutral",
+    snoozed: "neutral",
     paid: "success",
+    skipped: "neutral",
     dismissed: "neutral",
   };
   return (
@@ -96,24 +102,36 @@ function BillRow({
   onDismiss,
   onUndo,
   onReclassify,
+  onSnooze,
+  onSkip,
+  onConfirmCandidate,
+  onRejectCandidate,
 }: {
   bill: BillRead;
   onPaid: (id: string) => void;
   onDismiss: (id: string) => void;
   onUndo?: (id: string) => void;
   onReclassify?: (id: string, category: string) => void;
+  onSnooze?: (id: string, until: string) => void;
+  onSkip?: (id: string) => void;
+  onConfirmCandidate?: (id: string, txnId: string) => void;
+  onRejectCandidate?: (id: string, txnId: string) => void;
 }) {
   const overdue = bill.display_status === "overdue";
   const open = bill.status === "open";
+  const [showCandidates, setShowCandidates] = useState(false);
+  const { data: candidates = [] } = useQuery({
+    queryKey: ["bills", bill.id, "candidates"],
+    queryFn: () => finosApi.billPaymentCandidates(bill.id),
+    enabled: showCandidates && open,
+  });
 
   // "Biller ••1234567" → name + muted ref
   const match = bill.biller.match(/^(.*?)(\s*••.+)$/);
 
   return (
-    <div
-      id={`bill-${bill.id}`}
-      className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 px-4"
-    >
+    <div id={`bill-${bill.id}`} className="py-3 px-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
       <div className="min-w-0">
         <div className="text-sm font-medium truncate">
           {match ? (
@@ -130,7 +148,9 @@ function BillRow({
             <span>
               {bill.statement_period ? `${bill.statement_period} · ` : ""}
               Due {formatDate(bill.due_date)}
-              {open && ` · ${dueLabel(bill)}`}
+              {open && bill.display_status !== "snoozed" && ` · ${dueLabel(bill)}`}
+              {bill.display_status === "snoozed" && bill.snoozed_until && ` · snoozed until ${formatDate(bill.snoozed_until, "short")}`}
+              {bill.installment_total ? ` · installment ${bill.installment_no ?? 1}/${bill.installment_total}` : ""}
             </span>
             {onReclassify && (
               <select
@@ -186,7 +206,45 @@ function BillRow({
           </button>
         )}
         {open && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {onSnooze && (
+              <select
+                aria-label="Snooze bill"
+                defaultValue=""
+                onChange={(e) => {
+                  if (e.target.value) {
+                    onSnooze(bill.id, addDaysISO(localDateISO(), Number(e.target.value)));
+                    e.currentTarget.value = "";
+                  }
+                }}
+                className="rounded-lg border border-border-secondary bg-container px-1.5 py-1.5 text-mini text-secondary"
+              >
+                <option value="">Snooze…</option>
+                <option value="1">1 day</option>
+                <option value="3">3 days</option>
+                <option value="7">7 days</option>
+              </select>
+            )}
+            {onConfirmCandidate && (
+              <button
+                type="button"
+                onClick={() => setShowCandidates((v) => !v)}
+                className="text-mini text-secondary hover:text-primary px-1.5 py-1.5"
+                title="Suggested payments"
+              >
+                Match{showCandidates ? " ▲" : " ▼"}
+              </button>
+            )}
+            {onSkip && (
+              <button
+                type="button"
+                onClick={() => onSkip(bill.id)}
+                title="Skip this occurrence"
+                className="text-mini text-secondary hover:text-primary px-1.5 py-1.5"
+              >
+                Skip
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onPaid(bill.id)}
@@ -206,6 +264,41 @@ function BillRow({
           </div>
         )}
       </div>
+      </div>
+      {open && showCandidates && (
+        <div className="mt-2 ml-2 border-l-2 border-divider pl-3 space-y-1">
+          <div className="text-mini font-medium text-secondary">Suggested payments</div>
+          {candidates.length === 0 ? (
+            <div className="text-mini text-subdued">No unlinked payment matches yet.</div>
+          ) : (
+            candidates.map((c) => (
+              <div key={c.txn_id} className="flex items-center justify-between gap-2 text-mini">
+                <span className="truncate">
+                  {formatDate(c.txn_date, "short")} · {c.description} ·{" "}
+                  <span data-privacy>{formatCurrency(toNumber(c.amount))}</span>{" "}
+                  <span className="text-subdued">({c.confidence})</span>
+                </span>
+                <span className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onConfirmCandidate?.(bill.id, c.txn_id)}
+                    className="px-2 py-1 rounded-md bg-primary text-inverse text-mini"
+                  >
+                    Confirm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRejectCandidate?.(bill.id, c.txn_id)}
+                    className="text-secondary hover:text-primary"
+                  >
+                    Reject
+                  </button>
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -324,6 +417,46 @@ export function BillsPage() {
     onError: (err: Error) => toast(err.message || "Could not update bill", "error"),
   });
 
+  const billSnoozeMut = useMutation({
+    mutationFn: ({ id, until }: { id: string; until: string }) =>
+      finosApi.snoozeBill(id, until),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bills"] });
+      toast("Bill snoozed", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not snooze bill", "error"),
+  });
+
+  const billSkipMut = useMutation({
+    mutationFn: (id: string) => finosApi.updateBillStatus(id, "skipped"),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bills"] });
+      toast("Bill skipped", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not skip bill", "error"),
+  });
+
+  const confirmCandidateMut = useMutation({
+    mutationFn: ({ id, txnId }: { id: string; txnId: string }) =>
+      finosApi.confirmBillPayment(id, txnId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bills"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      toast("Payment linked to bill", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not link payment", "error"),
+  });
+
+  const rejectCandidateMut = useMutation({
+    mutationFn: ({ id, txnId }: { id: string; txnId: string }) =>
+      finosApi.rejectBillPayment(id, txnId),
+    onSuccess: (_d, vars) => {
+      queryClient.invalidateQueries({ queryKey: ["bills", vars.id, "candidates"] });
+      toast("Not a payment", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not reject candidate", "error"),
+  });
+
   const createBillMut = useMutation({
     mutationFn: () =>
       finosApi.createBill({
@@ -432,9 +565,10 @@ export function BillsPage() {
               items={[
                 { id: "bills", label: "Bills", count: openBills.length },
                 { id: "recurring", label: "Recurring", count: recurringData?.active.length ?? 0 },
+                { id: "calendar", label: "Calendar" },
               ]}
             />
-            {tab === "bills" ? (
+            {tab === "calendar" ? null : tab === "bills" ? (
               <Button onClick={() => setShowNew(true)}>
                 <Plus className="w-3.5 h-3.5" />
                 Add bill
@@ -453,7 +587,9 @@ export function BillsPage() {
         }
       />
 
-      {tab === "bills" ? (
+      {tab === "calendar" ? (
+        <BillCalendar />
+      ) : tab === "bills" ? (
         <div className="space-y-4">
           {loadingBills ? (
             <div className="h-40 rounded-2xl bg-container shadow-border-xs finos-skeleton" />
@@ -534,6 +670,10 @@ export function BillsPage() {
                         onDismiss={(id) => billStatusMut.mutate({ id, status: "dismissed" })}
                         onUndo={(id) => billStatusMut.mutate({ id, status: "open" })}
                         onReclassify={(id, cat) => billReclassifyMut.mutate({ id, category: cat })}
+                        onSnooze={(id, until) => billSnoozeMut.mutate({ id, until })}
+                        onSkip={(id) => billSkipMut.mutate(id)}
+                        onConfirmCandidate={(id, txnId) => confirmCandidateMut.mutate({ id, txnId })}
+                        onRejectCandidate={(id, txnId) => rejectCandidateMut.mutate({ id, txnId })}
                       />
                     ))}
                   </div>
@@ -555,6 +695,10 @@ export function BillsPage() {
                       onDismiss={(id) => billStatusMut.mutate({ id, status: "dismissed" })}
                       onUndo={(id) => billStatusMut.mutate({ id, status: "open" })}
                       onReclassify={(id, cat) => billReclassifyMut.mutate({ id, category: cat })}
+                        onSnooze={(id, until) => billSnoozeMut.mutate({ id, until })}
+                        onSkip={(id) => billSkipMut.mutate(id)}
+                        onConfirmCandidate={(id, txnId) => confirmCandidateMut.mutate({ id, txnId })}
+                        onRejectCandidate={(id, txnId) => rejectCandidateMut.mutate({ id, txnId })}
                     />
                   ))}
                 </CategorySection>
@@ -577,6 +721,10 @@ export function BillsPage() {
                       onDismiss={(id) => billStatusMut.mutate({ id, status: "dismissed" })}
                       onUndo={(id) => billStatusMut.mutate({ id, status: "open" })}
                       onReclassify={(id, cat) => billReclassifyMut.mutate({ id, category: cat })}
+                        onSnooze={(id, until) => billSnoozeMut.mutate({ id, until })}
+                        onSkip={(id) => billSkipMut.mutate(id)}
+                        onConfirmCandidate={(id, txnId) => confirmCandidateMut.mutate({ id, txnId })}
+                        onRejectCandidate={(id, txnId) => rejectCandidateMut.mutate({ id, txnId })}
                     />
                   ))}
               </CategorySection>

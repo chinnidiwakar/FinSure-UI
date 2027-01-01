@@ -81,6 +81,11 @@ import type {
   UploadResult,
   StatementDocumentRead,
   CsvProfile,
+  PaymentCandidate,
+  PriceHistoryEntry,
+  CalendarEventRead,
+  PaycheckRead,
+  CalendarFeedRead,
   WebPushConfig,
   WebPushSubscriptionRead,
   ZerodhaStatus,
@@ -603,19 +608,73 @@ export const finosApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  updateBillStatus: (id: string, status: "paid" | "dismissed" | "open") =>
+  updateBillStatus: (id: string, status: "paid" | "dismissed" | "open" | "skipped") =>
     request<BillRead>(`/bills/${id}`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
     }),
   updateBill: (
     id: string,
-    payload: { status?: "paid" | "dismissed" | "open"; kind?: string; category?: string | null }
+    payload: {
+      status?: "paid" | "dismissed" | "open" | "skipped";
+      kind?: string;
+      category?: string | null;
+      bill_type?: string;
+      snoozed_until?: string | null;
+      installment_no?: number | null;
+      installment_total?: number | null;
+    }
   ) =>
     request<BillRead>(`/bills/${id}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
+  snoozeBill: (id: string, snoozed_until: string | null) =>
+    request<BillRead>(`/bills/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ snoozed_until }),
+    }),
+  billPaymentCandidates: (id: string) =>
+    request<PaymentCandidate[]>(`/bills/${id}/payment-candidates`),
+  confirmBillPayment: (id: string, txn_id: string) =>
+    request<BillRead>(`/bills/${id}/confirm-payment`, {
+      method: "POST",
+      body: JSON.stringify({ txn_id }),
+    }),
+  rejectBillPayment: (id: string, txn_id: string) =>
+    request<{ ok: boolean }>(`/bills/${id}/reject-payment`, {
+      method: "POST",
+      body: JSON.stringify({ txn_id }),
+    }),
+  billPriceHistory: (id: string) =>
+    request<PriceHistoryEntry[]>(`/bills/${id}/price-history`),
+  billsCalendar: (from: string, to: string) =>
+    request<CalendarEventRead[]>(`/bills/calendar${qs({ from, to })}`),
+  paychecks: () => request<PaycheckRead[]>("/paychecks"),
+  createPaycheck: (payload: {
+    label: string;
+    amount: string | number;
+    cadence: string;
+    next_date: string;
+    account_id?: string | null;
+  }) =>
+    request<PaycheckRead>("/paychecks", { method: "POST", body: JSON.stringify(payload) }),
+  updatePaycheck: (
+    id: string,
+    payload: {
+      label?: string;
+      amount?: string | number;
+      cadence?: string;
+      next_date?: string;
+      account_id?: string | null;
+      is_active?: boolean;
+    }
+  ) =>
+    request<PaycheckRead>(`/paychecks/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deletePaycheck: (id: string) => request<void>(`/paychecks/${id}`, { method: "DELETE" }),
+  calendarFeed: () => request<CalendarFeedRead>("/calendar/feed"),
+  createCalendarFeed: () => request<CalendarFeedRead>("/calendar/feed", { method: "POST" }),
+  revokeCalendarFeed: () => request<{ ok: boolean }>("/calendar/feed", { method: "DELETE" }),
 
   // Investments & Net Worth
   portfolio: () => request<PortfolioSummary>("/investments/portfolio"),

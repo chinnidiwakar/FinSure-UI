@@ -1896,6 +1896,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bills/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bills Calendar */
+        get: operations["bills_calendar_v1_bills_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bills/{bill_id}/payment-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bill Payment Candidates */
+        get: operations["bill_payment_candidates_v1_bills__bill_id__payment_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bills/{bill_id}/confirm-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Bill Payment */
+        post: operations["confirm_bill_payment_v1_bills__bill_id__confirm_payment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bills/{bill_id}/reject-payment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Bill Payment */
+        post: operations["reject_bill_payment_v1_bills__bill_id__reject_payment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bills/{bill_id}/price-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bill Price History */
+        get: operations["bill_price_history_v1_bills__bill_id__price_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bills/{bill_id}": {
         parameters: {
             query?: never;
@@ -3213,6 +3298,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/paychecks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Paychecks */
+        get: operations["list_paychecks_v1_paychecks_get"];
+        put?: never;
+        /** Create Paycheck */
+        post: operations["create_paycheck_v1_paychecks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/paychecks/{paycheck_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Paycheck */
+        delete: operations["delete_paycheck_v1_paychecks__paycheck_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Paycheck */
+        patch: operations["update_paycheck_v1_paychecks__paycheck_id__patch"];
+        trace?: never;
+    };
+    "/v1/calendar/bills.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bills Ics */
+        get: operations["bills_ics_v1_calendar_bills_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/calendar/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Calendar Feed */
+        get: operations["get_calendar_feed_v1_calendar_feed_get"];
+        put?: never;
+        /** Create Or Rotate Calendar Feed */
+        post: operations["create_or_rotate_calendar_feed_v1_calendar_feed_post"];
+        /** Revoke Calendar Feed */
+        delete: operations["revoke_calendar_feed_v1_calendar_feed_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reports/spending-vs-normal": {
         parameters: {
             query?: never;
@@ -3430,6 +3587,15 @@ export interface components {
             account_id?: string | null;
             /** Statement Period */
             statement_period?: string | null;
+            /**
+             * Bill Type
+             * @default bill
+             */
+            bill_type: string;
+            /** Installment No */
+            installment_no?: number | null;
+            /** Installment Total */
+            installment_total?: number | null;
         };
         /** BillDigestRead */
         BillDigestRead: {
@@ -3444,6 +3610,14 @@ export interface components {
             kind?: string | null;
             /** Category */
             category?: string | null;
+            /** Bill Type */
+            bill_type?: string | null;
+            /** Snoozed Until */
+            snoozed_until?: string | null;
+            /** Installment No */
+            installment_no?: number | null;
+            /** Installment Total */
+            installment_total?: number | null;
         };
         /** BillRead */
         BillRead: {
@@ -3490,6 +3664,22 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Bill Type
+             * @default bill
+             */
+            bill_type: string;
+            /** Snoozed Until */
+            snoozed_until?: string | null;
+            /**
+             * Is Snoozed
+             * @default false
+             */
+            is_snoozed: boolean;
+            /** Installment No */
+            installment_no?: number | null;
+            /** Installment Total */
+            installment_total?: number | null;
         };
         /** BillsSummary */
         BillsSummary: {
@@ -3645,6 +3835,44 @@ export interface components {
             merchant?: string | null;
             /** Tag Ids */
             tag_ids?: string[] | null;
+        };
+        /** CalendarEventRead */
+        CalendarEventRead: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Type */
+            type: string;
+            /** Bill Id */
+            bill_id?: string | null;
+            /** Paycheck Id */
+            paycheck_id?: string | null;
+            /** Title */
+            title: string;
+            /** Amount */
+            amount: string;
+            /** Status */
+            status: string;
+            /**
+             * Bill Type
+             * @default bill
+             */
+            bill_type: string;
+            /** Installment No */
+            installment_no?: number | null;
+            /** Installment Total */
+            installment_total?: number | null;
+            /** Account Id */
+            account_id?: string | null;
+        };
+        /** CalendarFeedRead */
+        CalendarFeedRead: {
+            /** Token */
+            token?: string | null;
+            /** Url */
+            url?: string | null;
         };
         /** CashflowSummary */
         CashflowSummary: {
@@ -3819,6 +4047,14 @@ export interface components {
             rows: {
                 [key: string]: unknown;
             }[];
+        };
+        /** ConfirmBillPaymentRequest */
+        ConfirmBillPaymentRequest: {
+            /**
+             * Txn Id
+             * Format: uuid
+             */
+            txn_id: string;
         };
         /** ConfirmTransferMatchRequest */
         ConfirmTransferMatchRequest: {
@@ -5523,6 +5759,97 @@ export interface components {
              */
             amount_mode: string;
         };
+        /** PaycheckCreate */
+        PaycheckCreate: {
+            /** Label */
+            label: string;
+            /** Amount */
+            amount: number | string;
+            /**
+             * Cadence
+             * @default monthly
+             */
+            cadence: string;
+            /**
+             * Next Date
+             * Format: date
+             */
+            next_date: string;
+            /** Account Id */
+            account_id?: string | null;
+        };
+        /** PaycheckRead */
+        PaycheckRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Amount */
+            amount: string;
+            /** Cadence */
+            cadence: string;
+            /**
+             * Next Date
+             * Format: date
+             */
+            next_date: string;
+            /** Account Id */
+            account_id?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PaycheckUpdate */
+        PaycheckUpdate: {
+            /** Label */
+            label?: string | null;
+            /** Amount */
+            amount?: number | string | null;
+            /** Cadence */
+            cadence?: string | null;
+            /** Next Date */
+            next_date?: string | null;
+            /** Account Id */
+            account_id?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /** PaymentCandidateRead */
+        PaymentCandidateRead: {
+            /**
+             * Txn Id
+             * Format: uuid
+             */
+            txn_id: string;
+            /**
+             * Txn Date
+             * Format: date
+             */
+            txn_date: string;
+            /** Amount */
+            amount: string;
+            /** Description */
+            description: string;
+            /** Confidence */
+            confidence: string;
+            /** Reason */
+            reason: string;
+        };
         /** PersonInfo */
         PersonInfo: {
             /** Id */
@@ -5943,6 +6270,27 @@ export interface components {
             /** Last Seen */
             last_seen: string | null;
         };
+        /** PriceHistoryEntry */
+        PriceHistoryEntry: {
+            /**
+             * Bill Id
+             * Format: uuid
+             */
+            bill_id: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Amount Due */
+            amount_due: string;
+            /** Status */
+            status: string;
+            /** Paid At */
+            paid_at?: string | null;
+            /** Delta Pct */
+            delta_pct?: number | null;
+        };
         /** ProjectionPoint */
         ProjectionPoint: {
             /** Age */
@@ -6167,6 +6515,14 @@ export interface components {
         RecurringVerdict: {
             /** Status */
             status: string;
+        };
+        /** RejectBillPaymentRequest */
+        RejectBillPaymentRequest: {
+            /**
+             * Txn Id
+             * Format: uuid
+             */
+            txn_id: string;
         };
         /** RejectTransferMatchRequest */
         RejectTransferMatchRequest: {
@@ -11175,6 +11531,182 @@ export interface operations {
             };
         };
     };
+    bills_calendar_v1_bills_calendar_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEventRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bill_payment_candidates_v1_bills__bill_id__payment_candidates_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                bill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentCandidateRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_bill_payment_v1_bills__bill_id__confirm_payment_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                bill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmBillPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_bill_payment_v1_bills__bill_id__reject_payment_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                bill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectBillPaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bill_price_history_v1_bills__bill_id__price_history_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                bill_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceHistoryEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     patch_bill_v1_bills__bill_id__patch: {
         parameters: {
             query?: never;
@@ -14492,6 +15024,264 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_paychecks_v1_paychecks_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaycheckRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_paycheck_v1_paychecks_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaycheckCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaycheckRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_paycheck_v1_paychecks__paycheck_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                paycheck_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_paycheck_v1_paychecks__paycheck_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                paycheck_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaycheckUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaycheckRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bills_ics_v1_calendar_bills_ics_get: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_calendar_feed_v1_calendar_feed_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_or_rotate_calendar_feed_v1_calendar_feed_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_calendar_feed_v1_calendar_feed_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
             /** @description Validation Error */
             422: {

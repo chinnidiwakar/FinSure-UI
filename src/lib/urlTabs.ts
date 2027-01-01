@@ -35,7 +35,9 @@ export function resolvePortfolioSection(value: string | null): PortfolioSection 
     : "all";
 }
 
-export type BillsTab = "bills" | "recurring";
+export type BillsTab = "bills" | "recurring" | "calendar";
 export function resolveBillsTab(value: string | null): BillsTab {
-  return value === "recurring" ? "recurring" : "bills";
+  if (value === "recurring") return "recurring";
+  if (value === "calendar") return "calendar";
+  return "bills";
 }

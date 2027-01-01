@@ -263,6 +263,58 @@ export interface BillRead {
   paid_at: string | null;
   paid_via: string | null;
   updated_at: string;
+  bill_type?: string;
+  snoozed_until?: string | null;
+  is_snoozed?: boolean;
+  installment_no?: number | null;
+  installment_total?: number | null;
+}
+
+export interface PaymentCandidate {
+  txn_id: string;
+  txn_date: string;
+  amount: string | number;
+  description: string;
+  confidence: "high" | "medium" | "low" | string;
+  reason: string;
+}
+
+export interface PriceHistoryEntry {
+  bill_id: string;
+  due_date: string;
+  amount_due: string | number;
+  status: string;
+  paid_at: string | null;
+  delta_pct: number | null;
+}
+
+export interface CalendarEventRead {
+  date: string;
+  type: "bill" | "paycheck" | string;
+  bill_id?: string | null;
+  paycheck_id?: string | null;
+  title: string;
+  amount: string | number;
+  status: string;
+  bill_type?: string;
+  installment_no?: number | null;
+  installment_total?: number | null;
+  account_id?: string | null;
+}
+
+export interface PaycheckRead {
+  id: string;
+  label: string;
+  amount: string | number;
+  cadence: "monthly" | "biweekly" | "weekly" | string;
+  next_date: string;
+  account_id?: string | null;
+  is_active: boolean;
+}
+
+export interface CalendarFeedRead {
+  token: string | null;
+  url: string | null;
 }
 
 export interface BillsSummary {
