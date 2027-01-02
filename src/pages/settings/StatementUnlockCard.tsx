@@ -105,7 +105,8 @@ export function StatementUnlockCard() {
           <p className="text-xs font-medium">Per-account overrides</p>
           <p className="text-mini text-secondary">
             Optional. Set a name or password if the bank&apos;s scheme differs from the
-            default name+DOB derivation.
+            default name+DOB derivation. IDBI Bank statements use your Customer ID as
+            the password — set it here if it isn&apos;t picked up from the statement email.
           </p>
           <div className="space-y-2">
             {unlockable.map((h) => (
@@ -215,7 +216,7 @@ function OverrideRow({
                 type={showPw ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={status?.password_set ? "(already set)" : "If auto-derivation fails"}
+                placeholder={status?.password_set ? "(already set)" : "IDBI: Customer ID; else optional"}
                 className="pr-10"
                 autoComplete="off"
               />
