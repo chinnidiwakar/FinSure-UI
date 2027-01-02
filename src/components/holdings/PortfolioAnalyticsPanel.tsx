@@ -217,7 +217,7 @@ export function PortfolioAnalyticsPanel() {
             {perf.xirr.length > 0 && (
               <SureWellTable
                 header={
-                  <div className="grid grid-cols-12 items-center">
+                  <div className="grid grid-cols-12 items-center gap-3">
                     <span className="col-span-5">Holding</span>
                     <span className="col-span-3 text-right">XIRR</span>
                     <span className="col-span-4">Basis</span>
@@ -225,12 +225,12 @@ export function PortfolioAnalyticsPanel() {
                 }
               >
                 {perf.xirr.map((x) => (
-                  <div key={x.holding_id} className="grid grid-cols-12 items-center px-3.5 py-2 text-bodySm">
-                    <span className="col-span-5 truncate font-medium">{x.nickname}</span>
-                    <span className="col-span-3 text-right tabular-nums">
+                  <div key={x.holding_id} className="grid grid-cols-12 items-center gap-3 px-4 py-2 text-bodySm">
+                    <span className="col-span-5 min-w-0 truncate font-medium">{x.nickname}</span>
+                    <span className="col-span-3 whitespace-nowrap text-right tabular-nums">
                       {x.xirr_pct != null ? `${x.xirr_pct.toFixed(2)}%` : "—"}
                     </span>
-                    <span className="col-span-4 text-mini text-secondary truncate">
+                    <span className="col-span-4 min-w-0 truncate text-mini text-secondary">
                       {x.basis === "gold_lots"
                         ? "computed from purchase lots"
                         : x.basis === "nps_reported"
