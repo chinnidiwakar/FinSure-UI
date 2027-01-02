@@ -79,6 +79,14 @@ import type {
   SparklinePoint,
   SpendSummary,
   SpendingVsNormal,
+  ReportOverview,
+  MonthlyComparison,
+  MonthlyTrendPoint,
+  ReportPresetRead,
+  MonthlySnapshotRead,
+  FxRateRead,
+  FxConvertResult,
+  FxPreferenceRead,
   SplitItemRead,
   StatementSecretsStatus,
   SyncResult,
@@ -283,6 +291,38 @@ export const finosApi = {
   spendSummary: (month: string) => request<SpendSummary>(`/spend/summary${qs({ month })}`),
   spendingVsNormal: (month: string, window = 3) =>
     request<SpendingVsNormal>(`/reports/spending-vs-normal${qs({ month, window })}`),
+  reportOverview: (from: string, to: string) =>
+    request<ReportOverview>(`/reports/overview${qs({ from, to })}`),
+  monthlyComparison: (month: string) =>
+    request<MonthlyComparison>(`/reports/monthly-comparison${qs({ month })}`),
+  monthlyTrend: (months = 12, endMonth?: string) =>
+    request<MonthlyTrendPoint[]>(`/reports/monthly-trend${qs({ months, end_month: endMonth })}`),
+  reportPresets: () => request<ReportPresetRead[]>("/reports/presets"),
+  saveReportPreset: (body: { name: string; report_type: string; params: Record<string, unknown> }) =>
+    request<ReportPresetRead>("/reports/presets", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  deleteReportPreset: (id: string) =>
+    request<void>(`/reports/presets/${id}`, { method: "DELETE" }),
+  monthlySnapshots: (month?: string, refresh = false, limit = 12) =>
+    request<MonthlySnapshotRead[]>(`/reports/snapshots${qs({ month, refresh, limit })}`),
+  fxRates: () => request<FxRateRead[]>("/fx/rates"),
+  setFxRate: (currency: string, rate: number, as_of_date?: string) =>
+    request<FxRateRead>(`/fx/rates/${currency}`, {
+      method: "PUT",
+      body: JSON.stringify({ rate, as_of_date }),
+    }),
+  refreshFxRates: () =>
+    request<{ written: number }>("/fx/refresh", { method: "POST" }),
+  convertFx: (amount: number, from_currency: string, to_currency: string) =>
+    request<FxConvertResult>(`/fx/convert${qs({ amount, from_currency, to_currency })}`),
+  fxPreferences: () => request<FxPreferenceRead>("/fx/preferences"),
+  updateFxPreferences: (display_currency: string) =>
+    request<FxPreferenceRead>("/fx/preferences", {
+      method: "PATCH",
+      body: JSON.stringify({ display_currency }),
+    }),
   spendCashflow: (month: string) => request<CashflowSummary>(`/spend/cashflow${qs({ month })}`),
   spendBreakdown: (params: {
     month: string;

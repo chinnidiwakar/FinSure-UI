@@ -29,6 +29,7 @@ import { MfaCard } from "./settings/MfaCard";
 import { WebPushCard } from "./settings/WebPushCard";
 import { CsvImportCard, SmsWebhookCard, StatementUploadCard } from "./settings/IngestCards";
 import { CategoriesTab } from "./settings/CategoriesTab";
+import { FxCard } from "./settings/FxCard";
 import { formatDate } from "@/lib/format";
 import { resolveSettingsTab, type SettingsTab } from "@/lib/urlTabs";
 
@@ -211,6 +212,7 @@ function GeneralTab() {
       </Card>
 
       <ServerUrlCard />
+      <FxCard />
       <UsersCard />
       <ThemeSwitchingCard />
       <InviteCodesCard />

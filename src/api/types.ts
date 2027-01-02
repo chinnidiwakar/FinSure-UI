@@ -233,6 +233,99 @@ export interface SpendingVsNormal {
   coverage_note: string | null;
 }
 
+export interface CategoryDelta {
+  category: string;
+  current: string | number;
+  previous: string | number;
+  delta: string | number;
+  delta_pct: number | null;
+}
+
+export interface MerchantTotal {
+  merchant: string;
+  total: string | number;
+  count: number;
+}
+
+export interface ReportOverview {
+  from_date: string;
+  to_date: string;
+  income: string | number;
+  expense: string | number;
+  net: string | number;
+  savings_rate: number | null;
+  previous_income: string | number;
+  previous_expense: string | number;
+  previous_net: string | number;
+  categories: CategoryDelta[];
+  top_merchants: MerchantTotal[];
+}
+
+export interface MonthlyComparison {
+  month: string;
+  previous_month: string;
+  income: string | number;
+  expense: string | number;
+  net: string | number;
+  savings_rate: number | null;
+  previous_income: string | number;
+  previous_expense: string | number;
+  previous_net: string | number;
+  categories: CategoryDelta[];
+  top_merchants: MerchantTotal[];
+}
+
+export interface MonthlyTrendPoint {
+  month: string;
+  income: string | number;
+  expense: string | number;
+  net: string | number;
+  savings_rate: number | null;
+}
+
+export interface ReportPresetRead {
+  id: string;
+  name: string;
+  report_type: string;
+  params: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface MonthlySnapshotRead {
+  id: string;
+  month: string;
+  income: string | number;
+  expense: string | number;
+  net: string | number;
+  savings_rate: number | null;
+  net_worth: string | number | null;
+  payload: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FxRateRead {
+  id: string | null;
+  base: string;
+  quote: string;
+  rate: string | number;
+  as_of_date: string;
+  source: string;
+}
+
+export interface FxConvertResult {
+  amount: string | number;
+  from_currency: string;
+  to_currency: string;
+  converted_amount: string | number;
+  rate: string | number | null;
+  missing: boolean;
+}
+
+export interface FxPreferenceRead {
+  display_currency: string;
+}
+
 export interface RuleCondition {
   field: string;
   operator: string;

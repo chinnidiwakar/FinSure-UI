@@ -19,6 +19,7 @@ import { Button } from "@/components/ds/Button";
 import { MonthStepper } from "@/components/ds/MonthStepper";
 import { KpiDelta } from "@/components/ds/KpiDelta";
 import { SpendingVsNormalCard } from "@/components/reports/SpendingVsNormalCard";
+import { useToast } from "@/components/ds/Toast";
 import { BiggestExpensesCard } from "@/components/reports/BiggestExpensesCard";
 import { ReportPrintHeader } from "@/components/reports/ReportPrintHeader";
 import { NetWorthPanel } from "./reports/NetWorthPanel";
@@ -83,6 +84,173 @@ function QualityBadge({ quality }: { quality: DataQuality }) {
     <Badge variant="neutral" className="text-micro">
       <HelpCircle className="w-2.5 h-2.5" /> missing
     </Badge>
+  );
+}
+
+function ReportToolsCard({
+  month,
+  setMonth,
+  range,
+  setRange,
+  tab,
+  changeTab,
+}: {
+  month: string;
+  setMonth: (month: string) => void;
+  range: { from: string; to: string };
+  setRange: (range: { from: string; to: string }) => void;
+  tab: ReportTab;
+  changeTab: (tab: ReportTab) => void;
+}) {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const { data: cmp } = useQuery({
+    queryKey: ["reports", "comparison", month],
+    queryFn: () => finosApi.monthlyComparison(month),
+    staleTime: 30_000,
+  });
+  const { data: presets = [] } = useQuery({
+    queryKey: ["reports", "presets"],
+    queryFn: finosApi.reportPresets,
+  });
+  const saveMut = useMutation({
+    mutationFn: (name: string) =>
+      finosApi.saveReportPreset({
+        name,
+        report_type: tab,
+        params: { month, from: range.from, to: range.to },
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["reports", "presets"] });
+      toast("View saved", "success");
+    },
+    onError: (err: Error) => toast(err.message || "Could not save view", "error"),
+  });
+  const delMut = useMutation({
+    mutationFn: (id: string) => finosApi.deleteReportPreset(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["reports", "presets"] }),
+    onError: (err: Error) => toast(err.message || "Could not delete view", "error"),
+  });
+
+  const applyPreset = (preset: (typeof presets)[number]) => {
+    const params = preset.params as { month?: string; from?: string; to?: string };
+    if (params.month) setMonth(params.month);
+    if (params.from && params.to) setRange({ from: params.from, to: params.to });
+    changeTab(resolveReportTab(preset.report_type));
+  };
+
+  return (
+    <div className="space-y-4 no-print">
+      <Card className="p-3 flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-secondary">Saved views</span>
+        {presets.length === 0 && (
+          <span className="text-mini text-subdued">Save any month, range and tab as a view.</span>
+        )}
+        {presets.map((preset) => (
+          <span
+            key={preset.id}
+            className="inline-flex items-center gap-1 rounded-full border border-divider bg-container-inset pl-2.5 pr-1 py-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => applyPreset(preset)}
+              className="text-mini font-medium text-primary hover:underline"
+            >
+              {preset.name}
+            </button>
+            <button
+              type="button"
+              aria-label={`Delete saved view ${preset.name}`}
+              onClick={() => delMut.mutate(preset.id)}
+              className="p-0.5 rounded-full text-secondary hover:text-destructive"
+            >
+              <Trash2 className="w-3 h-3" />
+            </button>
+          </span>
+        ))}
+        <button
+          type="button"
+          disabled={saveMut.isPending}
+          onClick={() => {
+            const name = window.prompt("Name this saved view")?.trim();
+            if (name) saveMut.mutate(name);
+          }}
+          className="ml-auto text-mini font-medium text-secondary hover:text-primary disabled:opacity-50"
+        >
+          + Save current view
+        </button>
+      </Card>
+
+      {cmp && (
+        <Card className="p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-medium">
+              Monthly comparison · {cmp.month} vs {cmp.previous_month}
+            </h2>
+            {cmp.savings_rate !== null && (
+              <Badge variant="neutral">Savings rate {cmp.savings_rate}%</Badge>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: "Income", cur: cmp.income, prev: cmp.previous_income, goodUp: true },
+              { label: "Spending", cur: cmp.expense, prev: cmp.previous_expense, goodUp: false },
+              { label: "Net", cur: cmp.net, prev: cmp.previous_net, goodUp: true },
+            ].map((row) => {
+              const cur = toNumber(row.cur);
+              const prev = toNumber(row.prev);
+              const deltaPct = prev !== 0 ? ((cur - prev) / Math.abs(prev)) * 100 : null;
+              const good = deltaPct === null ? null : row.goodUp ? deltaPct >= 0 : deltaPct <= 0;
+              return (
+                <InsetCard key={row.label} className="p-3 space-y-1">
+                  <div className="text-mini text-secondary">{row.label}</div>
+                  <div className="text-base font-semibold tabular-nums" data-privacy>
+                    {formatCurrency(cur)}
+                  </div>
+                  <div className="text-micro text-secondary tabular-nums">
+                    prior {formatCurrency(prev)}
+                    {deltaPct !== null && (
+                      <span className={good === null ? "" : good ? " text-success" : " text-destructive"}>
+                        {" "}· {deltaPct > 0 ? "+" : ""}{deltaPct.toFixed(1)}%
+                      </span>
+                    )}
+                  </div>
+                </InsetCard>
+              );
+            })}
+          </div>
+          {cmp.categories.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-mini font-medium text-secondary uppercase tracking-[0.08em]">
+                Biggest category changes
+              </div>
+              <div className="divide-y divide-divider">
+                {cmp.categories.slice(0, 5).map((c) => (
+                  <div key={c.category} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                    <span className="truncate font-medium">{c.category}</span>
+                    <div className="flex items-center gap-3 shrink-0 text-mini">
+                      <span className="text-secondary tabular-nums" data-privacy>
+                        {formatCurrency(toNumber(c.previous))} → {formatCurrency(toNumber(c.current))}
+                      </span>
+                      {c.delta_pct !== null && (
+                        <span
+                          className={cn(
+                            "tabular-nums font-medium",
+                            toNumber(c.delta) > 0 ? "text-destructive" : "text-success"
+                          )}
+                        >
+                          {c.delta_pct > 0 ? "+" : ""}{c.delta_pct.toFixed(1)}%
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
+    </div>
   );
 }
 
@@ -288,6 +456,14 @@ export function ReportsPage() {
             </div>
           )}
 
+          <ReportToolsCard
+            month={selectedMonth}
+            setMonth={setSelectedMonth}
+            range={range}
+            setRange={setRange}
+            tab={tab}
+            changeTab={changeTab}
+          />
           <SpendingVsNormalCard month={selectedMonth} />
           <BiggestExpensesCard month={selectedMonth} />
 

@@ -3743,6 +3743,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report Overview */
+        get: operations["get_report_overview_v1_reports_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/monthly-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Monthly Comparison */
+        get: operations["get_monthly_comparison_v1_reports_monthly_comparison_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/monthly-trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Monthly Trend */
+        get: operations["get_monthly_trend_v1_reports_monthly_trend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Report Presets */
+        get: operations["list_report_presets_v1_reports_presets_get"];
+        put?: never;
+        /** Save Report Preset */
+        post: operations["save_report_preset_v1_reports_presets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/presets/{preset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Report Preset */
+        delete: operations["delete_report_preset_v1_reports_presets__preset_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Monthly Snapshots */
+        get: operations["get_monthly_snapshots_v1_reports_snapshots_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/transfer-matches": {
         parameters: {
             query?: never;
@@ -3792,6 +3895,92 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/fx/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Fx Rates */
+        get: operations["list_fx_rates_v1_fx_rates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/fx/rates/{currency}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Fx Rate */
+        put: operations["put_fx_rate_v1_fx_rates__currency__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/fx/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh Fx */
+        post: operations["refresh_fx_v1_fx_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/fx/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Convert Fx */
+        get: operations["convert_fx_v1_fx_convert_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/fx/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Fx Preferences */
+        get: operations["get_fx_preferences_v1_fx_preferences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Fx Preferences */
+        patch: operations["update_fx_preferences_v1_fx_preferences_patch"];
         trace?: never;
     };
     "/health": {
@@ -4306,6 +4495,19 @@ export interface components {
             items: components["schemas"]["AllocationItem"][];
             /** Note */
             note?: string | null;
+        };
+        /** CategoryDelta */
+        CategoryDelta: {
+            /** Category */
+            category: string;
+            /** Current */
+            current: string;
+            /** Previous */
+            previous: string;
+            /** Delta */
+            delta: string;
+            /** Delta Pct */
+            delta_pct?: number | null;
         };
         /** CategoryRuleCreate */
         CategoryRuleCreate: {
@@ -4838,6 +5040,69 @@ export interface components {
             received_at?: string | null;
             /** Processed At */
             processed_at?: string | null;
+        };
+        /** FxConvertResult */
+        FxConvertResult: {
+            /** Amount */
+            amount: string;
+            /** From Currency */
+            from_currency: string;
+            /** To Currency */
+            to_currency: string;
+            /** Converted Amount */
+            converted_amount: string;
+            /** Rate */
+            rate?: string | null;
+            /**
+             * Missing
+             * @default false
+             */
+            missing: boolean;
+        };
+        /** FxPreferenceRead */
+        FxPreferenceRead: {
+            /** Display Currency */
+            display_currency: string;
+        };
+        /** FxPreferenceUpdate */
+        FxPreferenceUpdate: {
+            /** Display Currency */
+            display_currency: string;
+        };
+        /** FxRateRead */
+        FxRateRead: {
+            /** Id */
+            id?: string | null;
+            /** Base */
+            base: string;
+            /** Quote */
+            quote: string;
+            /** Rate */
+            rate: string;
+            /**
+             * As Of Date
+             * Format: date
+             */
+            as_of_date: string;
+            /** Source */
+            source: string;
+        };
+        /** FxRateSetRequest */
+        FxRateSetRequest: {
+            /** Rate */
+            rate: number | string;
+            /**
+             * Quote
+             * @default INR
+             */
+            quote: string;
+            /** As Of Date */
+            as_of_date?: string | null;
+        };
+        /** FxRefreshResult */
+        FxRefreshResult: {
+            /** Written */
+            written: number;
         };
         /** GoalCreate */
         GoalCreate: {
@@ -6099,6 +6364,18 @@ export interface components {
             /** Ids */
             ids: string[];
         };
+        /** MerchantTotal */
+        MerchantTotal: {
+            /** Merchant */
+            merchant: string;
+            /** Total */
+            total: string;
+            /**
+             * Count
+             * @default 0
+             */
+            count: number;
+        };
         /** MerchantUpdate */
         MerchantUpdate: {
             /** Canonical Name */
@@ -6238,6 +6515,71 @@ export interface components {
             /** Assumptions Note */
             assumptions_note: string;
         };
+        /** MonthlyComparison */
+        MonthlyComparison: {
+            /** Month */
+            month: string;
+            /** Previous Month */
+            previous_month: string;
+            /** Income */
+            income: string;
+            /** Expense */
+            expense: string;
+            /** Net */
+            net: string;
+            /** Savings Rate */
+            savings_rate?: number | null;
+            /** Previous Income */
+            previous_income: string;
+            /** Previous Expense */
+            previous_expense: string;
+            /** Previous Net */
+            previous_net: string;
+            /**
+             * Categories
+             * @default []
+             */
+            categories: components["schemas"]["CategoryDelta"][];
+            /**
+             * Top Merchants
+             * @default []
+             */
+            top_merchants: components["schemas"]["MerchantTotal"][];
+        };
+        /** MonthlySnapshotRead */
+        MonthlySnapshotRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Month */
+            month: string;
+            /** Income */
+            income: string;
+            /** Expense */
+            expense: string;
+            /** Net */
+            net: string;
+            /** Savings Rate */
+            savings_rate?: number | null;
+            /** Net Worth */
+            net_worth?: string | null;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** MonthlySpend */
         MonthlySpend: {
             /** Month */
@@ -6251,6 +6593,19 @@ export interface components {
             income: string;
             /** Txn Count */
             txn_count: number;
+        };
+        /** MonthlyTrendPoint */
+        MonthlyTrendPoint: {
+            /** Month */
+            month: string;
+            /** Income */
+            income: string;
+            /** Expense */
+            expense: string;
+            /** Net */
+            net: string;
+            /** Savings Rate */
+            savings_rate?: number | null;
         };
         /**
          * NatureUpdate
@@ -7267,6 +7622,78 @@ export interface components {
         ReplaceSplitsRequest: {
             /** Splits */
             splits: components["schemas"]["SplitItemInput"][];
+        };
+        /** ReportOverview */
+        ReportOverview: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** Income */
+            income: string;
+            /** Expense */
+            expense: string;
+            /** Net */
+            net: string;
+            /** Savings Rate */
+            savings_rate?: number | null;
+            /** Previous Income */
+            previous_income: string;
+            /** Previous Expense */
+            previous_expense: string;
+            /** Previous Net */
+            previous_net: string;
+            /**
+             * Categories
+             * @default []
+             */
+            categories: components["schemas"]["CategoryDelta"][];
+            /**
+             * Top Merchants
+             * @default []
+             */
+            top_merchants: components["schemas"]["MerchantTotal"][];
+        };
+        /** ReportPresetCreate */
+        ReportPresetCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Report Type
+             * @default overview
+             */
+            report_type: string;
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+        };
+        /** ReportPresetRead */
+        ReportPresetRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Report Type */
+            report_type: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** RetirementPlanInput */
         "RetirementPlanInput-Input": {
@@ -17223,6 +17650,242 @@ export interface operations {
             };
         };
     };
+    get_report_overview_v1_reports_overview_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_monthly_comparison_v1_reports_monthly_comparison_get: {
+        parameters: {
+            query: {
+                /** @description YYYY-MM */
+                month: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyComparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_monthly_trend_v1_reports_monthly_trend_get: {
+        parameters: {
+            query?: {
+                months?: number;
+                /** @description YYYY-MM */
+                end_month?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyTrendPoint"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_report_presets_v1_reports_presets_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPresetRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_report_preset_v1_reports_presets_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportPresetCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportPresetRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_report_preset_v1_reports_presets__preset_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                preset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_monthly_snapshots_v1_reports_snapshots_get: {
+        parameters: {
+            query?: {
+                /** @description YYYY-MM (refreshes this snapshot) */
+                month?: string | null;
+                refresh?: boolean;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlySnapshotRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_transfer_matches_v1_transfer_matches_get: {
         parameters: {
             query?: {
@@ -17313,6 +17976,181 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_fx_rates_v1_fx_rates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRateRead"][];
+                };
+            };
+        };
+    };
+    put_fx_rate_v1_fx_rates__currency__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                currency: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxRateSetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRateRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_fx_v1_fx_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxRefreshResult"];
+                };
+            };
+        };
+    };
+    convert_fx_v1_fx_convert_get: {
+        parameters: {
+            query: {
+                /** @description Amount in from_currency */
+                amount: number | string;
+                from_currency?: string;
+                to_currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxConvertResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_fx_preferences_v1_fx_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxPreferenceRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_fx_preferences_v1_fx_preferences_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FxPreferenceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxPreferenceRead"];
                 };
             };
             /** @description Validation Error */
