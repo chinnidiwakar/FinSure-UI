@@ -64,6 +64,9 @@ import type {
   ReconcileResult,
   ReconciliationSummary,
   RecurringList,
+  RecurringUpcomingList,
+  RecurringCalendarEvent,
+  BillAnomalyRead,
   RecurringSeriesRead,
   RecurringSyncResult,
   RetirementPlanInput,
@@ -673,6 +676,18 @@ export const finosApi = {
     request<RecurringSyncResult>(`/recurring/sync${qs({ use_llm })}`, {
       method: "POST",
     }),
+  recurringUpcoming: (days = 30) =>
+    request<RecurringUpcomingList>(`/recurring/upcoming${qs({ days })}`),
+  recurringCalendar: (from: string, to: string) =>
+    request<RecurringCalendarEvent[]>(`/recurring/calendar${qs({ from, to })}`),
+  ackRecurring: (
+    id: string,
+    body: { paid_on?: string; shift?: "this_and_future" | "this_only"; payload_key?: string }
+  ) =>
+    request<RecurringSeriesRead>(`/recurring/${id}/ack`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   updateRecurringStatus: (
     id: string,
     status: "active" | "confirmed" | "rejected" | "dismissed"
@@ -682,6 +697,7 @@ export const finosApi = {
       body: JSON.stringify({ status }),
     }),
   bills: (kind?: string) => request<BillRead[]>(`/bills${qs({ kind })}`),
+  billAnomalies: () => request<BillAnomalyRead[]>("/bills/anomalies"),
   billsSummary: () => request<BillsSummary>("/bills/summary"),
   billsDigest: () => request<BillDigest>("/bills/digest"),
   createBill: (payload: {

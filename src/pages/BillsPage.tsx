@@ -479,6 +479,29 @@ export function BillsPage() {
     onError: (err: Error) => toast(err.message || "Could not add bill", "error"),
   });
 
+  const { data: upcomingRecurring } = useQuery({
+    queryKey: ["recurring", "upcoming"],
+    queryFn: () => finosApi.recurringUpcoming(30),
+    enabled: tab === "recurring",
+  });
+  const { data: anomalies = [] } = useQuery({
+    queryKey: ["bills", "anomalies"],
+    queryFn: finosApi.billAnomalies,
+    enabled: tab === "bills",
+  });
+  const { data: recurringCalendarEvents = [] } = useQuery({
+    queryKey: ["recurring", "calendar"],
+    queryFn: () => finosApi.recurringCalendar(localDateISO(), addDaysISO(localDateISO(), 35)),
+    enabled: tab === "calendar",
+  });
+  const ackRecurringMut = useMutation({
+    mutationFn: (id: string) =>
+      finosApi.ackRecurring(id, { paid_on: localDateISO(), shift: "this_and_future" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["recurring"] });
+    },
+    onError: (err: Error) => toast(err.message || "Could not acknowledge", "error"),
+  });
   const syncRecurringMut = useMutation({
     mutationFn: () => finosApi.recurringSync(true),
     onSuccess: (res) => {
@@ -588,7 +611,28 @@ export function BillsPage() {
       />
 
       {tab === "calendar" ? (
-        <BillCalendar />
+        <div className="space-y-4">
+          <BillCalendar />
+          {recurringCalendarEvents.length > 0 && (
+            <Card className="p-5 space-y-3">
+              <h2 className="text-sm font-medium">Recurring on your calendar (next 35 days)</h2>
+              <div className="divide-y divide-divider">
+                {recurringCalendarEvents.map((ev, i) => (
+                  <div key={`${ev.series_id}-${ev.date}-${i}`} className="flex items-center justify-between gap-3 py-2 text-sm">
+                    <div className="min-w-0 flex items-center gap-2">
+                      <span className="text-mini text-secondary w-20 shrink-0">{formatDate(ev.date, "short")}</span>
+                      <span className="font-medium truncate">{ev.title}</span>
+                      <Badge variant="neutral" className="capitalize">{ev.cadence}</Badge>
+                    </div>
+                    <span className={cn("text-sm font-semibold tabular-nums", ev.direction === "income" ? "text-success" : "text-destructive")} data-privacy>
+                      {formatCurrency(toNumber(ev.amount))}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+        </div>
       ) : tab === "bills" ? (
         <div className="space-y-4">
           {loadingBills ? (
@@ -639,6 +683,22 @@ export function BillsPage() {
                       <span className="font-medium truncate">{p.merchant_label}</span>
                       <span className="tabular-nums text-secondary shrink-0">
                         {formatCurrency(toNumber(p.previous_amount))} → {formatCurrency(toNumber(p.latest_amount))} (+{p.delta_pct}%)
+                      </span>
+                    </div>
+                  ))}
+                </Card>
+              )}
+
+              {anomalies.length > 0 && (
+                <Card className="p-4 border-warning/30 bg-warning/5 space-y-1.5">
+                  <p className="text-xs font-medium text-warning">
+                    Bill amount anomal{anomalies.length === 1 ? "y" : "ies"} ({anomalies.length})
+                  </p>
+                  {anomalies.map((a) => (
+                    <div key={a.bill_id} className="flex items-center justify-between gap-2 text-mini">
+                      <span className="font-medium truncate">{a.biller}</span>
+                      <span className="tabular-nums text-secondary shrink-0">
+                        {formatCurrency(toNumber(a.amount_due))} (+{Math.round(a.pct_over * 100)}% vs usual) · {formatDate(a.due_date, "short")}
                       </span>
                     </div>
                   ))}
@@ -795,6 +855,36 @@ export function BillsPage() {
                 </Card>
               )}
 
+              {upcomingRecurring && upcomingRecurring.items.length > 0 && (
+                <Card className="p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-medium">Upcoming next 30 days ({upcomingRecurring.items.length})</h2>
+                    <div className="flex gap-3 text-mini">
+                      {toNumber(upcomingRecurring.income_total) > 0 && (
+                        <span className="text-success tabular-nums" data-privacy>In +{formatCurrency(toNumber(upcomingRecurring.income_total))}</span>
+                      )}
+                      {toNumber(upcomingRecurring.expense_total) > 0 && (
+                        <span className="text-destructive tabular-nums" data-privacy>Out −{formatCurrency(toNumber(upcomingRecurring.expense_total))}</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="divide-y divide-divider">
+                    {upcomingRecurring.items.slice(0, 12).map((item, idx) => (
+                      <div key={`${item.series_id}-${item.due_date}-${idx}`} className="flex items-center justify-between gap-3 py-2 text-sm">
+                        <div className="min-w-0 flex items-center gap-2">
+                          <span className="text-mini text-secondary w-20 shrink-0">{formatDate(item.due_date, "short")}</span>
+                          <span className="font-medium truncate">{item.merchant_label}</span>
+                          {item.variable_amount && <Badge variant="warning">varies</Badge>}
+                        </div>
+                        <span className={cn("text-sm font-semibold tabular-nums", item.direction === "income" ? "text-success" : "text-destructive")} data-privacy>
+                          {item.direction === "income" ? "+" : "−"}{formatCurrency(toNumber(item.amount))}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
               <Card className="p-5 space-y-3">
                 <h2 className="text-sm font-medium">
                   Tracked recurring ({recurringData?.active.length ?? 0})
@@ -834,6 +924,15 @@ export function BillsPage() {
                           >
                             {formatCurrency(r.typical_amount)}
                           </span>
+                          <button
+                            type="button"
+                            disabled={ackRecurringMut.isPending}
+                            onClick={() => ackRecurringMut.mutate(r.id)}
+                            title="Mark this occurrence paid and advance the next expected date"
+                            className="inline-flex items-center gap-1 text-mini text-secondary hover:text-primary disabled:opacity-50"
+                          >
+                            <Check className="w-3.5 h-3.5" /> Ack paid
+                          </button>
                           <button
                             type="button"
                             onClick={() => recurringMut.mutate({ id: r.id, status: "dismissed" })}

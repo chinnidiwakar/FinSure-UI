@@ -2155,6 +2155,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bills/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bill Anomalies
+         * @description Open bills whose amount due is >25% above their trailing average.
+         */
+        get: operations["bill_anomalies_v1_bills_anomalies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bills/calendar": {
         parameters: {
             query?: never;
@@ -2647,6 +2667,66 @@ export interface paths {
         get: operations["get_price_changes_v1_recurring_price_changes_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recurring/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Upcoming Recurring
+         * @description Projected live-series occurrences for the next `days` days, with totals.
+         */
+        get: operations["upcoming_recurring_v1_recurring_upcoming_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recurring/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recurring Calendar
+         * @description Projected recurring-series occurrences between two dates (calendar UI).
+         */
+        get: operations["recurring_calendar_v1_recurring_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/recurring/{series_id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ack Recurring
+         * @description Acknowledge an occurrence: record payload key and optionally shift the schedule.
+         */
+        post: operations["ack_recurring_v1_recurring__series_id__ack_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3875,6 +3955,25 @@ export interface components {
         AutoSyncUpdate: {
             /** Auto Sync */
             auto_sync: boolean;
+        };
+        /** BillAnomalyRead */
+        BillAnomalyRead: {
+            /**
+             * Bill Id
+             * Format: uuid
+             */
+            bill_id: string;
+            /** Biller */
+            biller: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Amount Due */
+            amount_due: string;
+            /** Pct Over */
+            pct_over: number;
         };
         /** BillCreate */
         BillCreate: {
@@ -6941,6 +7040,46 @@ export interface components {
             /** Suspicious Transfers */
             suspicious_transfers: components["schemas"]["SuspiciousTransfer"][];
         };
+        /** RecurringAckRequest */
+        RecurringAckRequest: {
+            /** Paid On */
+            paid_on?: string | null;
+            /**
+             * Shift
+             * @default this_and_future
+             */
+            shift: string;
+            /** Payload Key */
+            payload_key?: string | null;
+        };
+        /** RecurringCalendarEvent */
+        RecurringCalendarEvent: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Type
+             * @default recurring
+             */
+            type: string;
+            /**
+             * Series Id
+             * Format: uuid
+             */
+            series_id: string;
+            /** Title */
+            title: string;
+            /** Amount */
+            amount: string;
+            /** Direction */
+            direction: string;
+            /** Cadence */
+            cadence: string;
+            /** Source Account Id */
+            source_account_id?: string | null;
+        };
         /** RecurringLinkRequest */
         RecurringLinkRequest: {
             /**
@@ -7003,6 +7142,22 @@ export interface components {
             llm_reason: string | null;
             /** Last Detected At */
             last_detected_at: string | null;
+            /** Expected Amount */
+            expected_amount?: string | null;
+            /** Second Amount */
+            second_amount?: string | null;
+            /**
+             * Variable Amount
+             * @default false
+             */
+            variable_amount: boolean;
+            /** Source Account Id */
+            source_account_id?: string | null;
+            /**
+             * Next Expected Source
+             * @default predicted
+             */
+            next_expected_source: string;
         };
         /** RecurringSyncResult */
         RecurringSyncResult: {
@@ -7042,6 +7197,45 @@ export interface components {
             last_seen: string;
             /** Next Expected */
             next_expected: string | null;
+        };
+        /** RecurringUpcomingItem */
+        RecurringUpcomingItem: {
+            /**
+             * Series Id
+             * Format: uuid
+             */
+            series_id: string;
+            /** Merchant Label */
+            merchant_label: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Amount */
+            amount: string;
+            /** Direction */
+            direction: string;
+            /** Cadence */
+            cadence: string;
+            /** Status */
+            status: string;
+            /** Source Account Id */
+            source_account_id?: string | null;
+            /**
+             * Variable Amount
+             * @default false
+             */
+            variable_amount: boolean;
+        };
+        /** RecurringUpcomingList */
+        RecurringUpcomingList: {
+            /** Items */
+            items: components["schemas"]["RecurringUpcomingItem"][];
+            /** Income Total */
+            income_total: string;
+            /** Expense Total */
+            expense_total: string;
         };
         /** RecurringVerdict */
         RecurringVerdict: {
@@ -13061,6 +13255,37 @@ export interface operations {
             };
         };
     };
+    bill_anomalies_v1_bills_anomalies_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillAnomalyRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     bills_calendar_v1_bills_calendar_get: {
         parameters: {
             query: {
@@ -14267,6 +14492,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PriceChangeAlert"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upcoming_recurring_v1_recurring_upcoming_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringUpcomingList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recurring_calendar_v1_recurring_calendar_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringCalendarEvent"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ack_recurring_v1_recurring__series_id__ack_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringAckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringSeriesRead"];
                 };
             };
             /** @description Validation Error */

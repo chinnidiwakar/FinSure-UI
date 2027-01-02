@@ -513,6 +513,48 @@ export interface RecurringSeriesRead {
   llm_verdict: string | null;
   llm_reason: string | null;
   last_detected_at: string | null;
+  expected_amount?: string | null;
+  second_amount?: string | null;
+  variable_amount?: boolean;
+  source_account_id?: string | null;
+  next_expected_source?: string;
+}
+
+export interface RecurringUpcomingItem {
+  series_id: string;
+  merchant_label: string;
+  due_date: string;
+  amount: string;
+  direction: string;
+  cadence: string;
+  status: string;
+  source_account_id?: string | null;
+  variable_amount?: boolean;
+}
+
+export interface RecurringUpcomingList {
+  items: RecurringUpcomingItem[];
+  income_total: string;
+  expense_total: string;
+}
+
+export interface RecurringCalendarEvent {
+  date: string;
+  type: string;
+  series_id: string;
+  title: string;
+  amount: string;
+  direction: string;
+  cadence: string;
+  source_account_id?: string | null;
+}
+
+export interface BillAnomalyRead {
+  bill_id: string;
+  biller: string;
+  due_date: string;
+  amount_due: string;
+  pct_over: number;
 }
 
 export interface InvestmentHolding {
