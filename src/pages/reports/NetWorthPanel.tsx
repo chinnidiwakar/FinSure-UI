@@ -3,10 +3,15 @@ import { Link } from "react-router-dom";
 import { Wallet, CreditCard, Landmark, Boxes } from "lucide-react";
 import { finosApi } from "@/api/client";
 import type { HoldingRead } from "@/api/types";
+import { type PeriodOption } from "@/context/AppContext";
 import { Card } from "@/components/ds/Card";
 import { BankBadge } from "@/components/ds/BankBadge";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Button, buttonClassName } from "@/components/ds/Button";
+import { NetWorthWidget } from "@/components/dashboard/NetWorthWidget";
+import { BalanceSheetWidget } from "@/components/dashboard/BalanceSheetWidget";
+import { ReportWidgetHost } from "@/components/reports/ReportWidgetHost";
+import { ReportPeriodPicker } from "@/components/reports/ReportPeriodPicker";
 import { maskedAccount } from "@/components/holdings/holdingModel";
 import { formatCurrency, formatDate, toNumber } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -92,7 +97,13 @@ function AccountRow({
   );
 }
 
-export function NetWorthPanel() {
+export function NetWorthPanel({
+  period = "6M",
+  onPeriodChange,
+}: {
+  period?: PeriodOption;
+  onPeriodChange?: (p: PeriodOption) => void;
+} = {}) {
   const {
     data: summary,
     isError: summaryError,
@@ -188,7 +199,25 @@ export function NetWorthPanel() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-5 sm:p-6 space-y-4">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 no-print">
+          <span className="text-mini font-semibold uppercase tracking-[0.08em] text-subdued">
+            Net worth history
+          </span>
+          {onPeriodChange && <ReportPeriodPicker value={period} onChange={onPeriodChange} />}
+        </div>
+        <div className="finos-print-block">
+          <ReportWidgetHost>
+            <NetWorthWidget
+              netWorth={summary.net_worth}
+              asOf={summary.net_worth_as_of}
+              period={period}
+            />
+          </ReportWidgetHost>
+        </div>
+      </div>
+
+      <Card className="p-5 sm:p-6 space-y-4 finos-print-block">
         <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-divider">
           <div>
             <p className="text-mini font-medium text-secondary">
@@ -311,6 +340,12 @@ export function NetWorthPanel() {
           </div>
         )}
       </Card>
+
+      <div className="finos-print-block">
+        <ReportWidgetHost>
+          <BalanceSheetWidget accounts={summary.accounts} />
+        </ReportWidgetHost>
+      </div>
     </div>
   );
 }

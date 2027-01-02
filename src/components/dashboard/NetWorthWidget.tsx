@@ -10,7 +10,7 @@ import {
 } from "recharts";
 import { finosApi } from "@/api/client";
 import { filterByPeriod, normalizeNetWorthSeries } from "@/api/adapters";
-import { useApp, useMoney } from "@/context/AppContext";
+import { useApp, useMoney, type PeriodOption } from "@/context/AppContext";
 import { CollapsibleCard } from "@/components/ds/Card";
 import { AnimatedNumber } from "@/components/ds/AnimatedNumber";
 import { ChartDataTable } from "@/components/charts/ChartDataTable";
@@ -29,11 +29,14 @@ import { cn } from "@/lib/cn";
 export function NetWorthWidget({
   netWorth,
   asOf,
+  period: periodProp,
 }: {
   netWorth: string | number;
   asOf: string | null;
+  period?: PeriodOption;
 }) {
-  const { period } = useApp();
+  const { period: appPeriod } = useApp();
+  const period = periodProp ?? appPeriod;
   const { money, percent } = useMoney();
   const chrome = useDashboardWidgetChrome();
   const [range, setRange] = useState<IndexRange | null>(null);

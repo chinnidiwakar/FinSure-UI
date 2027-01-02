@@ -21,12 +21,7 @@ import { EmptyState } from "@/components/ds/EmptyState";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { MonthStepper } from "@/components/ds/MonthStepper";
 import { InsightsFeedWidget } from "@/components/dashboard/InsightsFeedWidget";
-import { NetWorthWidget } from "@/components/dashboard/NetWorthWidget";
-import { BalanceSheetWidget } from "@/components/dashboard/BalanceSheetWidget";
-import { MoneyFlowWidget } from "@/components/dashboard/MoneyFlowWidget";
-import { OutflowsDonutWidget } from "@/components/dashboard/OutflowsDonutWidget";
 import { InvestmentSummaryWidget } from "@/components/dashboard/InvestmentSummaryWidget";
-import { TopMerchantsWidget } from "@/components/dashboard/TopMerchantsWidget";
 import { RecentTransactionsWidget } from "@/components/dashboard/RecentTransactionsWidget";
 import { DashboardWidgetChromeProvider } from "@/components/dashboard/DashboardWidgetContext";
 import { DashboardWidgetControls } from "@/components/dashboard/DashboardWidgetControls";
@@ -98,23 +93,8 @@ export function DashboardPage() {
     switch (w.id) {
       case "pulse":
         return <InsightsFeedWidget month={selectedMonth} />;
-      case "net_worth":
-        return <NetWorthWidget netWorth={summary.net_worth} asOf={summary.net_worth_as_of} />;
-      case "balance_sheet":
-        return <BalanceSheetWidget accounts={summary.accounts} />;
-      case "money_flow":
-        return (
-          <MoneyFlowWidget
-            monthlySpend={summary.monthly_spend}
-            selectedMonth={selectedMonth}
-          />
-        );
-      case "outflows_donut":
-        return <OutflowsDonutWidget month={selectedMonth} />;
       case "investments":
         return <InvestmentSummaryWidget />;
-      case "top_merchants":
-        return <TopMerchantsWidget month={selectedMonth} />;
       case "recent_txns":
         return <RecentTransactionsWidget transactions={summary.recent_transactions} />;
     }

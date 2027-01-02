@@ -13,11 +13,12 @@ export function resolveSettingsTab(value: string | null): SettingsTab {
     : "general";
 }
 
-export type ReportTab = "cashflow" | "networth" | "retirement" | "reconciliation" | "counterparties";
+export type ReportTab = "cashflow" | "networth" | "retirement" | "montecarlo" | "reconciliation" | "counterparties";
 export const REPORT_TABS: readonly ReportTab[] = [
   "cashflow",
   "networth",
   "retirement",
+  "montecarlo",
   "reconciliation",
   "counterparties",
 ];

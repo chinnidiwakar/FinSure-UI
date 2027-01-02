@@ -36,11 +36,14 @@ const PERIOD_MONTHS: Record<PeriodOption, number> = {
 export function MoneyFlowWidget({
   monthlySpend,
   selectedMonth,
+  period: periodProp,
 }: {
   monthlySpend: MonthlySpendPoint[];
   selectedMonth: string;
+  period?: PeriodOption;
 }) {
-  const { period } = useApp();
+  const { period: appPeriod } = useApp();
+  const period = periodProp ?? appPeriod;
   const { money } = useMoney();
   const chrome = useDashboardWidgetChrome();
 

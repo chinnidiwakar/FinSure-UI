@@ -714,6 +714,16 @@ header button:not(:disabled):not([role="tab"]):not([role="switch"]):active {
     --rgb-destructive: 196 18 18;
     --rgb-warning: 146 64 14;
     --rgb-info: 21 112 239;
+    --chart-1: #12b76a;
+    --chart-2: #2e90fa;
+    --chart-3: #0e9384;
+    --chart-4: #eaaa08;
+    --chart-5: #f23e94;
+    --chart-6: #ff692e;
+    --chart-7: #f79009;
+    --chart-8: #06aed4;
+    --chart-9: #f13636;
+    --chart-10: #667085;
     background: #ffffff !important;
   }
 

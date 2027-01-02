@@ -32,6 +32,8 @@ import type {
   LoansSummary,
   McpOAuthGrant,
   MfaEnableResponse,
+  MonteCarloRequest,
+  MonteCarloResponse,
   MfaLoginChallenge,
   MfaSetupResponse,
   MfaStatus,
@@ -1248,6 +1250,11 @@ export const finosApi = {
   saveRetirementPlan: (body: RetirementPlanInput) =>
     request<RetirementProjection>("/retirement/plan", {
       method: "PUT",
+      body: JSON.stringify(body),
+    }),
+  monteCarlo: (body: MonteCarloRequest) =>
+    request<MonteCarloResponse>("/reports/monte-carlo", {
+      method: "POST",
       body: JSON.stringify(body),
     }),
 

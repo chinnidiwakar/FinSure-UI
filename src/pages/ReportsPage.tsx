@@ -4,9 +4,13 @@ import { AlertTriangle, CheckCircle2, Clock, HelpCircle, Pencil, Printer, Trash2
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import type { DataQuality } from "@/api/types";
-import { useApp } from "@/context/AppContext";
+import { useApp, useMoney, type PeriodOption } from "@/context/AppContext";
 import { OutflowsDonutWidget } from "@/components/dashboard/OutflowsDonutWidget";
 import { TopMerchantsWidget } from "@/components/dashboard/TopMerchantsWidget";
+import { MoneyFlowWidget } from "@/components/dashboard/MoneyFlowWidget";
+import { SankeyCashflow } from "@/components/charts/SankeyCashflow";
+import { ReportWidgetHost } from "@/components/reports/ReportWidgetHost";
+import { ReportPeriodPicker } from "@/components/reports/ReportPeriodPicker";
 import { Card, InsetWell, InsetCard, SureWellTable } from "@/components/ds/Card";
 import { SegmentedTabs } from "@/components/ds/Tabs";
 import { Badge } from "@/components/ds/Badge";
@@ -18,6 +22,7 @@ import { SpendingVsNormalCard } from "@/components/reports/SpendingVsNormalCard"
 import { BiggestExpensesCard } from "@/components/reports/BiggestExpensesCard";
 import { ReportPrintHeader } from "@/components/reports/ReportPrintHeader";
 import { NetWorthPanel } from "./reports/NetWorthPanel";
+import { MonteCarloPanel } from "./reports/MonteCarloPanel";
 import { RetirementCard } from "@/components/planning/RetirementCard";
 import { currentMonthKey, formatCurrency, formatDate, shiftMonthKey, toNumber } from "@/lib/format";
 import { usePeriodHotkeys } from "@/lib/usePeriodHotkeys";
@@ -83,9 +88,11 @@ function QualityBadge({ quality }: { quality: DataQuality }) {
 
 export function ReportsPage() {
   const { selectedMonth, setSelectedMonth } = useApp();
+  const { masked } = useMoney();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = resolveReportTab(searchParams.get("tab"));
   const [range, setRange] = useState(defaultRange);
+  const [reportPeriod, setReportPeriod] = useState<PeriodOption>("6M");
 
   const changeTab = (next: ReportTab) => {
     const params = new URLSearchParams(searchParams);
@@ -97,6 +104,20 @@ export function ReportsPage() {
     queryKey: ["spend", "cashflow", selectedMonth],
     queryFn: () => finosApi.spendCashflow(selectedMonth),
     enabled: tab === "cashflow",
+  });
+
+  const { data: spendSummary, isLoading: loadingSummary } = useQuery({
+    queryKey: ["spend", "summary", selectedMonth],
+    queryFn: () => finosApi.spendSummary(selectedMonth),
+    enabled: tab === "cashflow",
+    staleTime: 30_000,
+  });
+
+  const { data: dashSummary } = useQuery({
+    queryKey: ["dashboard", "summary"],
+    queryFn: finosApi.dashboardSummary,
+    enabled: tab === "cashflow" || tab === "networth",
+    staleTime: 60_000,
   });
 
   const prevMonth = shiftMonthKey(selectedMonth, -1);
@@ -133,9 +154,11 @@ export function ReportsPage() {
         ? "Net Worth"
         : tab === "retirement"
           ? "Retirement"
-          : tab === "reconciliation"
-            ? "Reconciliation"
-            : "Counterparties";
+          : tab === "montecarlo"
+            ? "Monte Carlo"
+            : tab === "reconciliation"
+              ? "Reconciliation"
+              : "Counterparties";
 
   const residualNum = recon?.residual ? toNumber(recon.residual) : null;
 
@@ -145,18 +168,21 @@ export function ReportsPage() {
         title="Reports"
         description="Monthly cash flow, merchant breakdown, and balance reconciliation."
         actions={
-          <div className="flex items-center gap-2 no-print">
-            <SegmentedTabs
-              value={tab}
-              onChange={changeTab}
-              items={[
-                { id: "cashflow", label: "Cash Flow" },
-                { id: "networth", label: "Net Worth" },
-                { id: "retirement", label: "Retirement" },
-                { id: "reconciliation", label: "Reconciliation" },
-                { id: "counterparties", label: "Counterparties" },
-              ]}
-            />
+          <div className="flex items-center gap-2 no-print max-w-full">
+            <div className="max-w-full overflow-x-auto">
+              <SegmentedTabs
+                value={tab}
+                onChange={changeTab}
+                items={[
+                  { id: "cashflow", label: "Cash Flow" },
+                  { id: "networth", label: "Net Worth" },
+                  { id: "retirement", label: "Retirement" },
+                  { id: "montecarlo", label: "Monte Carlo" },
+                  { id: "reconciliation", label: "Reconciliation" },
+                  { id: "counterparties", label: "Counterparties" },
+                ]}
+              />
+            </div>
             <Button variant="secondary" size="sm" onClick={() => window.print()}>
               <Printer className="w-3.5 h-3.5 mr-1" />
               Print / PDF
@@ -168,13 +194,21 @@ export function ReportsPage() {
       <ReportPrintHeader
         tabLabel={tabLabel}
         month={selectedMonth}
-        rangeLabel={tab === "reconciliation" ? `${range.from} → ${range.to}` : undefined}
+        rangeLabel={
+          tab === "reconciliation"
+            ? `${range.from} → ${range.to}`
+            : tab === "montecarlo"
+              ? "Retirement success projection"
+              : undefined
+        }
       />
 
       {tab === "networth" ? (
-        <NetWorthPanel />
+        <NetWorthPanel period={reportPeriod} onPeriodChange={setReportPeriod} />
       ) : tab === "retirement" ? (
         <RetirementCard />
+      ) : tab === "montecarlo" ? (
+        <MonteCarloPanel />
       ) : tab === "counterparties" ? (
         <CounterpartiesPanel />
       ) : tab === "cashflow" ? (
@@ -193,7 +227,7 @@ export function ReportsPage() {
                 {formatCurrency(inflows)}
               </div>
               <div className="mt-0.5">
-                <KpiDelta current={inflows} prev={prevInflows} higherIsBetter />
+                <KpiDelta current={inflows} prev={prevInflows} higherIsBetter masked={masked} />
               </div>
             </InsetCard>
             <InsetCard className="p-4">
@@ -205,7 +239,7 @@ export function ReportsPage() {
                 {formatCurrency(outflows)}
               </div>
               <div className="mt-0.5">
-                <KpiDelta current={outflows} prev={prevOutflows} />
+                <KpiDelta current={outflows} prev={prevOutflows} masked={masked} />
               </div>
             </InsetCard>
             <InsetCard className="p-4">
@@ -220,17 +254,54 @@ export function ReportsPage() {
                 {formatCurrency(net, "INR", { showSign: true })}
               </div>
               <div className="mt-0.5">
-                <KpiDelta current={net} prev={prevNet} higherIsBetter />
+                <KpiDelta current={net} prev={prevNet} higherIsBetter masked={masked} />
               </div>
             </InsetCard>
           </InsetWell>
+
+          <SankeyCashflow
+            incomeCategories={spendSummary?.income_categories ?? []}
+            expenseCategories={spendSummary?.categories ?? []}
+            totalIncome={toNumber(spendSummary?.total_income ?? 0)}
+            totalSpend={toNumber(spendSummary?.total_spend ?? 0)}
+            month={selectedMonth}
+            loading={loadingSummary && !spendSummary}
+          />
+
+          {dashSummary && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 no-print">
+                <span className="text-mini font-semibold uppercase tracking-[0.08em] text-subdued">
+                  Money in / out
+                </span>
+                <ReportPeriodPicker value={reportPeriod} onChange={setReportPeriod} />
+              </div>
+              <div className="finos-print-block">
+                <ReportWidgetHost>
+                  <MoneyFlowWidget
+                    monthlySpend={dashSummary.monthly_spend}
+                    selectedMonth={selectedMonth}
+                    period={reportPeriod}
+                  />
+                </ReportWidgetHost>
+              </div>
+            </div>
+          )}
 
           <SpendingVsNormalCard month={selectedMonth} />
           <BiggestExpensesCard month={selectedMonth} />
 
           <div className="space-y-6">
-            <OutflowsDonutWidget month={selectedMonth} />
-            <TopMerchantsWidget month={selectedMonth} />
+            <div className="finos-print-block">
+              <ReportWidgetHost>
+                <OutflowsDonutWidget month={selectedMonth} />
+              </ReportWidgetHost>
+            </div>
+            <div className="finos-print-block">
+              <ReportWidgetHost>
+                <TopMerchantsWidget month={selectedMonth} />
+              </ReportWidgetHost>
+            </div>
           </div>
         </>
       ) : (

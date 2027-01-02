@@ -3438,6 +3438,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/monte-carlo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Monte Carlo */
+        post: operations["post_monte_carlo_v1_reports_monte_carlo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reports/spending-vs-normal": {
         parameters: {
             query?: never;
@@ -5819,6 +5836,75 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** MonteCarloPoint */
+        MonteCarloPoint: {
+            /** Age */
+            age: number;
+            /** Year */
+            year: number;
+            /** Phase */
+            phase: string;
+            /** P10 */
+            p10: string;
+            /** P25 */
+            p25: string;
+            /** P50 */
+            p50: string;
+            /** P75 */
+            p75: string;
+            /** P90 */
+            p90: string;
+            /** Fire Target */
+            fire_target: string;
+            /** Annual Contribution */
+            annual_contribution: string;
+            /** Annual Expense Nominal */
+            annual_expense_nominal: string;
+        };
+        /** MonteCarloRequest */
+        MonteCarloRequest: {
+            plan: components["schemas"]["RetirementPlanInput-Input"];
+            /**
+             * Simulations
+             * @default 2000
+             */
+            simulations: number;
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+        };
+        /** MonteCarloResponse */
+        MonteCarloResponse: {
+            plan: components["schemas"]["RetirementPlanInput-Output"];
+            /** Simulations */
+            simulations: number;
+            /** Seed */
+            seed: number;
+            /** Years To Retirement */
+            years_to_retirement: number;
+            /** Fire Number */
+            fire_number: string;
+            /** Success Probability Pct */
+            success_probability_pct: number;
+            /** Median Corpus At Retirement */
+            median_corpus_at_retirement: string;
+            /** P10 Corpus At Retirement */
+            p10_corpus_at_retirement: string;
+            /** P90 Corpus At Retirement */
+            p90_corpus_at_retirement: string;
+            /** Probability Reaching Fire Target Pct */
+            probability_reaching_fire_target_pct: number;
+            /** Median Years Corpus Lasts */
+            median_years_corpus_lasts: number;
+            /** On Track Median */
+            on_track_median: boolean;
+            /** Projection */
+            projection: components["schemas"]["MonteCarloPoint"][];
+            /** Assumptions Note */
+            assumptions_note: string;
+        };
         /** MonthlySpend */
         MonthlySpend: {
             /** Month */
@@ -6773,6 +6859,11 @@ export interface components {
              */
             expected_return_pct: number | string;
             /**
+             * Return Volatility Pct
+             * @default 12.0
+             */
+            return_volatility_pct: number | string;
+            /**
              * Inflation Pct
              * @default 6.0
              */
@@ -6820,6 +6911,11 @@ export interface components {
              * @default 10.0
              */
             expected_return_pct: string;
+            /**
+             * Return Volatility Pct
+             * @default 12.0
+             */
+            return_volatility_pct: string;
             /**
              * Inflation Pct
              * @default 6.0
@@ -15660,6 +15756,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_monte_carlo_v1_reports_monte_carlo_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonteCarloRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonteCarloResponse"];
                 };
             };
             /** @description Validation Error */

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Area,
@@ -47,6 +48,7 @@ export function RetirementCard() {
     monthly_contribution: 25000,
     monthly_expense_today: 50000,
     expected_return_pct: 10,
+    return_volatility_pct: 12,
     inflation_pct: 6,
     safe_withdrawal_pct: 4,
   });
@@ -61,6 +63,10 @@ export function RetirementCard() {
         monthly_contribution: toNumber(data.plan.monthly_contribution),
         monthly_expense_today: toNumber(data.plan.monthly_expense_today),
         expected_return_pct: toNumber(data.plan.expected_return_pct),
+        return_volatility_pct:
+          data.plan.return_volatility_pct === undefined
+            ? 12
+            : toNumber(data.plan.return_volatility_pct),
         inflation_pct: toNumber(data.plan.inflation_pct),
         safe_withdrawal_pct: toNumber(data.plan.safe_withdrawal_pct),
       });
@@ -103,11 +109,20 @@ export function RetirementCard() {
               </p>
             </div>
           </div>
-          {data && (
-            <Badge variant={onTrack ? "success" : "warning"}>
-              {onTrack ? "On track" : "Shortfall"}
-            </Badge>
-          )}
+          <div className="flex items-center gap-2">
+            <Link
+              to="/reports?tab=montecarlo"
+              className="inline-flex items-center gap-1 text-xs font-medium text-info finos-link"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Monte Carlo
+            </Link>
+            {data && (
+              <Badge variant={onTrack ? "success" : "warning"}>
+                {onTrack ? "On track" : "Shortfall"}
+              </Badge>
+            )}
+          </div>
         </div>
 
         {data && (
@@ -301,6 +316,10 @@ export function RetirementCard() {
             <div className="space-y-1">
               <Label>Return (% p.a.)</Label>
               <Input type="number" step="0.5" min={0} max={40} value={form.expected_return_pct} onChange={(e) => setNum("expected_return_pct", e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>Volatility (% p.a.)</Label>
+              <Input type="number" step="0.5" min={0} max={40} value={form.return_volatility_pct} onChange={(e) => setNum("return_volatility_pct", e.target.value)} />
             </div>
             <div className="space-y-1">
               <Label>Inflation (% p.a.)</Label>

@@ -25,12 +25,7 @@ export const MASONRY_GAP = 24;
 
 export const DEFAULT_WIDGETS: WidgetConfig[] = [
   { id: "pulse", label: "Pulse & Action Items", width: "full", height: "standard", visible: true, collapsed: false },
-  { id: "net_worth", label: "Net Worth Chart", width: "half", height: "standard", visible: true, collapsed: false },
-  { id: "money_flow", label: "Money Flow", width: "half", height: "standard", visible: true, collapsed: false },
-  { id: "balance_sheet", label: "Balance Sheet", width: "full", height: "standard", visible: true, collapsed: false },
-  { id: "outflows_donut", label: "Outflows by Category", width: "full", height: "standard", visible: true, collapsed: false },
   { id: "investments", label: "Investments", width: "half", height: "standard", visible: true, collapsed: false },
-  { id: "top_merchants", label: "Top Merchants", width: "half", height: "standard", visible: true, collapsed: false },
   { id: "recent_txns", label: "Recent Activity", width: "full", height: "standard", visible: true, collapsed: false },
 ];
 

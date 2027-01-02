@@ -1252,8 +1252,46 @@ export interface RetirementPlanInput {
   monthly_contribution: string | number;
   monthly_expense_today: string | number;
   expected_return_pct: string | number;
+  return_volatility_pct: string | number;
   inflation_pct: string | number;
   safe_withdrawal_pct: string | number;
+}
+
+export interface MonteCarloRequest {
+  plan: RetirementPlanInput;
+  simulations?: number;
+  seed?: number;
+}
+
+export interface MonteCarloPoint {
+  age: number;
+  year: number;
+  phase: "accumulation" | "retirement" | string;
+  p10: string;
+  p25: string;
+  p50: string;
+  p75: string;
+  p90: string;
+  fire_target: string;
+  annual_contribution: string;
+  annual_expense_nominal: string;
+}
+
+export interface MonteCarloResponse {
+  plan: RetirementPlanInput;
+  simulations: number;
+  seed: number;
+  years_to_retirement: number;
+  fire_number: string;
+  success_probability_pct: number;
+  median_corpus_at_retirement: string;
+  p10_corpus_at_retirement: string;
+  p90_corpus_at_retirement: string;
+  probability_reaching_fire_target_pct: number;
+  median_years_corpus_lasts: number;
+  on_track_median: boolean;
+  projection: MonteCarloPoint[];
+  assumptions_note: string;
 }
 
 export interface RetirementProjectionPoint {

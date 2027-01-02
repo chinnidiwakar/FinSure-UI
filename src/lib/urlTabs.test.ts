@@ -11,6 +11,7 @@ describe("URL-derived tab resolvers", () => {
     expect(resolveSettingsTab("ingest")).toBe("ingest");
     expect(resolveSettingsTab("account")).toBe("account");
     expect(resolveReportTab("networth")).toBe("networth");
+    expect(resolveReportTab("montecarlo")).toBe("montecarlo");
     expect(resolvePortfolioSection("gold")).toBe("gold");
     expect(resolveBillsTab("recurring")).toBe("recurring");
   });
