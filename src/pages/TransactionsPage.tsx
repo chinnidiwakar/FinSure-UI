@@ -109,13 +109,16 @@ export function TransactionsPage() {
   const [needsReview, setNeedsReview] = useState(
     searchParams.get("needs_review") === "true"
   );
+  const [reconciledFilter, setReconciledFilter] = useState<"all" | "yes" | "no">(
+    (searchParams.get("reconciled") as "yes" | "no" | null) ?? "all"
+  );
   const [period, setPeriod] = useState<PeriodId>(() => {
     const explicit = searchParams.get("period") as PeriodId | null;
     if (explicit) return explicit;
     // A deep link to a specific txn/category/search has its own implicit scope;
     // silently clipping it to "this month" would show an empty ledger for older
     // data. Show all time in that case, otherwise land on the current month.
-    const hasFilter = ["txn_id", "category", "search", "account_id", "needs_review"].some(
+    const hasFilter = ["txn_id", "category", "search", "account_id", "needs_review", "reconciled"].some(
       (k) => searchParams.get(k)
     );
     return hasFilter ? "all" : DEFAULT_PERIOD;
@@ -132,8 +135,11 @@ export function TransactionsPage() {
   const [bulkCategory, setBulkCategory] = useState("");
   const [bulkNotes, setBulkNotes] = useState("");
   const [bulkMerchant, setBulkMerchant] = useState("");
-  const [bulkTagMode, setBulkTagMode] = useState<"keep" | "replace" | "clear">("keep");
+  const [bulkTagMode, setBulkTagMode] = useState<"keep" | "replace" | "add" | "remove" | "clear">("keep");
   const [bulkTagId, setBulkTagId] = useState("");
+  const [bulkClearNotes, setBulkClearNotes] = useState(false);
+  const [bulkClearMerchant, setBulkClearMerchant] = useState(false);
+  const [bulkReconciled, setBulkReconciled] = useState(false);
 
   const canCompact = preview.compactTransactions;
   const effectiveDensity: TransactionDensity = canCompact ? density : "comfortable";
@@ -176,7 +182,7 @@ export function TransactionsPage() {
   const { data: txnsPage, isLoading } = useQuery({
     queryKey: [
       "transactions",
-      { txnIdFilter, search, categoryFilter, accountFilter, needsReview, period, page, typeFilter, merchantFilter, tagFilter, amountMin, amountMax, customFrom, customTo },
+      { txnIdFilter, search, categoryFilter, accountFilter, needsReview, reconciledFilter, period, page, typeFilter, merchantFilter, tagFilter, amountMin, amountMax, customFrom, customTo },
     ],
     queryFn: () =>
       finosApi.transactions({
@@ -185,6 +191,7 @@ export function TransactionsPage() {
         categories: categoryFilter ? [categoryFilter] : undefined,
         account_id: accountFilter || undefined,
         needs_review: needsReview || undefined,
+        reconciled: reconciledFilter === "all" ? undefined : reconciledFilter === "yes",
         txn_type: typeFilter || undefined,
         merchant: merchantFilter || undefined,
         tag_id: tagFilter || undefined,
@@ -308,6 +315,10 @@ export function TransactionsPage() {
     setBulkCategory("");
     setBulkNotes("");
     setBulkMerchant("");
+    setBulkClearNotes(false);
+    setBulkClearMerchant(false);
+    setBulkReconciled(false);
+    setBulkTagMode("keep");
   };
 
   const invalidateAfterBulk = () => {
@@ -320,15 +331,20 @@ export function TransactionsPage() {
   const bulkCategoryMut = useMutation({
     mutationFn: async (category: string) => {
       const ids = Array.from(selected.keys());
-      await finosApi.bulkUpdateTransactions({
+      const body: Parameters<typeof finosApi.bulkUpdateTransactions>[0] = {
         ids,
         ...bulkEditFields({
           category,
-          merchant: bulkMerchant,
-          notes: bulkNotes,
+          merchant: bulkClearMerchant ? "" : bulkMerchant,
+          notes: bulkClearNotes ? "" : bulkNotes,
           tagIds: bulkTagMode === "keep" ? null : bulkTagMode === "clear" ? [] : bulkTagId ? [bulkTagId] : null,
         }),
-      });
+      };
+      if (bulkClearNotes) body.notes = null;
+      if (bulkClearMerchant) body.merchant = null;
+      if (bulkTagMode === "replace" || bulkTagMode === "add" || bulkTagMode === "remove") body.tag_op = bulkTagMode;
+      if (bulkReconciled) body.reconciled = true;
+      await finosApi.bulkUpdateTransactions(body);
       return ids.length;
     },
     onSuccess: (count) => {
@@ -446,11 +462,11 @@ export function TransactionsPage() {
       autoWidenedPeriodRef.current = false;
       setPeriod(DEFAULT_PERIOD);
     }
-  }, [searchParams.get("txn_id"), searchParams.get("category"), searchParams.get("search"), searchParams.get("account_id"), searchParams.get("needs_review"), searchParams.get("period")]);
+  }, [searchParams.get("txn_id"), searchParams.get("category"), searchParams.get("search"), searchParams.get("account_id"), searchParams.get("needs_review"), searchParams.get("reconciled"), searchParams.get("period")]);
 
   useEffect(() => {
     clearSelection();
-  }, [search, categoryFilter, accountFilter, needsReview, period]);
+  }, [search, categoryFilter, accountFilter, needsReview, reconciledFilter, period]);
 
   const items = txnsPage?.items ?? [];
   const total = txnsPage?.total ?? 0;
@@ -585,6 +601,7 @@ export function TransactionsPage() {
                 categories: categoryFilter ? [categoryFilter] : undefined,
                 account_id: accountFilter || undefined,
                 needs_review: needsReview || undefined,
+                reconciled: reconciledFilter === "all" ? undefined : reconciledFilter === "yes",
                 txn_type: typeFilter || undefined,
                 merchant: merchantFilter || undefined,
                 tag_id: tagFilter || undefined,
@@ -788,8 +805,24 @@ export function TransactionsPage() {
             <Filter className="w-3.5 h-3.5" />
             Needs review
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              setReconciledFilter((v) => (v === "all" ? "yes" : v === "yes" ? "no" : "all"));
+              setPage(1);
+            }}
+            className={cn(
+              "inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap",
+              reconciledFilter !== "all"
+                ? "bg-success/10 border-success/30 text-success"
+                : "bg-container border-border-secondary text-secondary hover:text-primary"
+            )}
+          >
+            <Filter className="w-3.5 h-3.5" />
+            Reconciled{reconciledFilter === "yes" ? ": yes" : reconciledFilter === "no" ? ": no" : ""}
+          </button>
 
-          {(txnIdFilter || search || categoryFilter || accountFilter || needsReview || period !== DEFAULT_PERIOD || typeFilter || merchantFilter || tagFilter || amountMin || amountMax || customFrom || customTo) && (
+          {(txnIdFilter || search || categoryFilter || accountFilter || needsReview || reconciledFilter !== "all" || period !== DEFAULT_PERIOD || typeFilter || merchantFilter || tagFilter || amountMin || amountMax || customFrom || customTo) && (
             <button
               type="button"
               onClick={() => {
@@ -805,6 +838,7 @@ export function TransactionsPage() {
                 setCustomFrom("");
                 setCustomTo("");
                 setNeedsReview(false);
+                setReconciledFilter("all");
                 setPeriod(DEFAULT_PERIOD);
                 setSearchParams({});
                 setPage(1);
@@ -1247,19 +1281,29 @@ export function TransactionsPage() {
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-secondary">Merchant</label>
             <Input value={bulkMerchant} onChange={(e) => setBulkMerchant(e.target.value)} placeholder="Optional merchant" />
+            <label className="inline-flex items-center gap-1.5 text-mini text-secondary">
+              <input type="checkbox" checked={bulkClearMerchant} onChange={(e) => setBulkClearMerchant(e.target.checked)} />
+              Clear merchant on selected
+            </label>
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-secondary">Notes</label>
             <Input value={bulkNotes} onChange={(e) => setBulkNotes(e.target.value)} placeholder="Optional note" />
+            <label className="inline-flex items-center gap-1.5 text-mini text-secondary">
+              <input type="checkbox" checked={bulkClearNotes} onChange={(e) => setBulkClearNotes(e.target.checked)} />
+              Clear notes on selected
+            </label>
           </div>
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-secondary">Tags</label>
-            <Select value={bulkTagMode} onChange={(e) => setBulkTagMode(e.target.value as "keep" | "replace" | "clear")}>
+            <Select value={bulkTagMode} onChange={(e) => setBulkTagMode(e.target.value as "keep" | "replace" | "add" | "remove" | "clear")}>
               <option value="keep">Leave tags unchanged</option>
               <option value="replace">Replace with one tag</option>
+              <option value="add">Add one tag</option>
+              <option value="remove">Remove one tag</option>
               <option value="clear">Clear tags</option>
             </Select>
-            {bulkTagMode === "replace" && (
+            {(bulkTagMode === "replace" || bulkTagMode === "add" || bulkTagMode === "remove") && (
               <Select value={bulkTagId} onChange={(e) => setBulkTagId(e.target.value)}>
                 <option value="">Choose a tag</option>
                 {tags.map((tag) => (
@@ -1268,9 +1312,22 @@ export function TransactionsPage() {
               </Select>
             )}
           </div>
+          <label className="inline-flex items-center gap-1.5 text-mini text-secondary">
+            <input type="checkbox" checked={bulkReconciled} onChange={(e) => setBulkReconciled(e.target.checked)} />
+            Mark selected as reconciled
+          </label>
           <button
             type="button"
-            disabled={(!bulkCategory && !bulkMerchant.trim() && !bulkNotes.trim() && bulkTagMode === "keep") || bulkCategoryMut.isPending}
+            disabled={
+              (!bulkCategory &&
+                !bulkMerchant.trim() &&
+                !bulkNotes.trim() &&
+                !bulkClearNotes &&
+                !bulkClearMerchant &&
+                bulkTagMode === "keep" &&
+                !bulkReconciled) ||
+              bulkCategoryMut.isPending
+            }
             onClick={() => bulkCategoryMut.mutate(bulkCategory)}
             className="w-full rounded-lg bg-primary px-3 py-2 text-xs font-medium text-inverse hover:opacity-90 disabled:opacity-50"
           >

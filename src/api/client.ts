@@ -381,6 +381,7 @@ export const finosApi = {
     amount_min?: string;
     amount_max?: string;
     merchant?: string;
+    reconciled?: boolean;
     page?: number;
     page_size?: number;
   }) => request<PaginatedTransactions>(`/transactions${qs(params)}`),
@@ -397,13 +398,16 @@ export const finosApi = {
     amount_min?: string;
     amount_max?: string;
     merchant?: string;
+    reconciled?: boolean;
   }) => `${getApiBase()}/transactions/export${qs(params)}`,
   bulkUpdateTransactions: (body: {
     ids: string[];
     user_category?: string;
-    notes?: string;
-    merchant?: string;
+    notes?: string | null;
+    merchant?: string | null;
     tag_ids?: string[];
+    tag_op?: "replace" | "add" | "remove";
+    reconciled?: boolean;
   }) =>
     request<{ updated: number }>("/transactions/bulk", {
       method: "POST",
@@ -428,10 +432,10 @@ export const finosApi = {
     request<TransactionRead[]>(`/transactions/${txnId}/transfer-candidates`),
   transferMatches: (limit = 50) =>
     request<TransferMatchRead[]>(`/transfer-matches${qs({ limit })}`),
-  confirmTransferMatch: (debit_id: string, credit_id: string, kind?: string) =>
+  confirmTransferMatch: (debit_id: string, credit_id: string, kind?: string, fee_amount?: number) =>
     request<ConfirmTransferMatchResult>("/transfer-matches/confirm", {
       method: "POST",
-      body: JSON.stringify({ debit_id, credit_id, kind }),
+      body: JSON.stringify({ debit_id, credit_id, kind, fee_amount }),
     }),
   rejectTransferMatch: (txn_a_id: string, txn_b_id: string) =>
     request<{ ok: boolean }>("/transfer-matches/reject", {
@@ -459,10 +463,50 @@ export const finosApi = {
     txn_type?: "standard" | "transfer" | "cc_payment" | "refund";
     notes?: string | null;
     counter_account_id?: string | null;
+    fx_currency?: string | null;
+    fx_amount?: number | null;
+    fx_inr_amount?: number | null;
+    fx_rate?: number | null;
+    fee_amount?: number | null;
   }) =>
     request<TransactionRead>("/transactions", {
       method: "POST",
       body: JSON.stringify(body),
+    }),
+  updateTransaction: (
+    txnId: string,
+    body: {
+      txn_date?: string;
+      amount?: number;
+      direction?: "debit" | "credit";
+      description?: string;
+      merchant?: string | null;
+      category?: string | null;
+      notes?: string | null;
+      fee_amount?: number | null;
+      fx_rate?: number | null;
+      fx_currency?: string | null;
+      fx_amount?: number | null;
+      fx_inr_amount?: number | null;
+    }
+  ) =>
+    request<TransactionRead>(`/transactions/${txnId}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  nameSuggestions: (q: string, accountId?: string) =>
+    request<string[]>(`/transactions/name-suggestions${qs({ q, account_id: accountId })}`),
+  markTransactionRecurring: (txnId: string, cadence = "monthly") =>
+    request<TransactionRead>(`/transactions/${txnId}/recurring`, {
+      method: "POST",
+      body: JSON.stringify({ cadence }),
+    }),
+  unmarkTransactionRecurring: (txnId: string) =>
+    request<TransactionRead>(`/transactions/${txnId}/recurring`, { method: "DELETE" }),
+  setTransactionReconciled: (txnId: string, reconciled: boolean) =>
+    request<TransactionRead>(`/transactions/${txnId}/reconciled`, {
+      method: "PATCH",
+      body: JSON.stringify({ reconciled }),
     }),
   deleteTransaction: (txnId: string) =>
     request<{ deleted: number }>(`/transactions/${txnId}`, {

@@ -378,6 +378,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/transactions/name-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Name Suggestions
+         * @description Merchant/name autocomplete from the catalog + historical clean merchants.
+         */
+        get: operations["name_suggestions_v1_transactions_name_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transactions/{txn_id}/recurring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Transaction Recurring
+         * @description Manually mark a transaction as recurring (creates/links its RecurringSeries).
+         */
+        post: operations["mark_transaction_recurring_v1_transactions__txn_id__recurring_post"];
+        /** Unmark Transaction Recurring */
+        delete: operations["unmark_transaction_recurring_v1_transactions__txn_id__recurring_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/transactions/{txn_id}/reconciled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Reconciled */
+        patch: operations["update_reconciled_v1_transactions__txn_id__reconciled_patch"];
+        trace?: never;
+    };
     "/v1/transactions/duplicates": {
         parameters: {
             query?: never;
@@ -4090,6 +4148,14 @@ export interface components {
             merchant?: string | null;
             /** Tag Ids */
             tag_ids?: string[] | null;
+            /**
+             * Tag Op
+             * @default replace
+             * @enum {string}
+             */
+            tag_op: "replace" | "add" | "remove";
+            /** Reconciled */
+            reconciled?: boolean | null;
         };
         /** CalendarEventRead */
         CalendarEventRead: {
@@ -4358,6 +4424,8 @@ export interface components {
             credit_id: string;
             /** Kind */
             kind?: string | null;
+            /** Fee Amount */
+            fee_amount?: number | string | null;
         };
         /** ConfirmTransferMatchResponse */
         ConfirmTransferMatchResponse: {
@@ -6828,6 +6896,11 @@ export interface components {
              */
             error_details: string[];
         };
+        /** ReconciledUpdate */
+        ReconciledUpdate: {
+            /** Reconciled */
+            reconciled: boolean;
+        };
         /** ReconciliationSummary */
         ReconciliationSummary: {
             /**
@@ -6867,6 +6940,15 @@ export interface components {
             accounts: components["schemas"]["AccountReconciliation"][];
             /** Suspicious Transfers */
             suspicious_transfers: components["schemas"]["SuspiciousTransfer"][];
+        };
+        /** RecurringLinkRequest */
+        RecurringLinkRequest: {
+            /**
+             * Cadence
+             * @default monthly
+             * @enum {string}
+             */
+            cadence: "monthly" | "quarterly" | "annual" | "irregular";
         };
         /** RecurringList */
         RecurringList: {
@@ -7843,6 +7925,16 @@ export interface components {
             notes?: string | null;
             /** Counter Account Id */
             counter_account_id?: string | null;
+            /** Fx Currency */
+            fx_currency?: string | null;
+            /** Fx Amount */
+            fx_amount?: number | string | null;
+            /** Fx Inr Amount */
+            fx_inr_amount?: number | string | null;
+            /** Fx Rate */
+            fx_rate?: number | string | null;
+            /** Fee Amount */
+            fee_amount?: number | string | null;
         };
         /** TransactionRead */
         TransactionRead: {
@@ -7904,6 +7996,16 @@ export interface components {
             needs_review: boolean;
             /** Tags */
             tags?: components["schemas"]["TagBrief"][];
+            /** Recurring Series Id */
+            recurring_series_id?: string | null;
+            /** Reconciled At */
+            reconciled_at?: string | null;
+            /** Fx Rate */
+            fx_rate?: string | null;
+            /** Fee Amount */
+            fee_amount?: string | null;
+            /** Locked Fields */
+            locked_fields?: string[];
         };
         /** TransactionUpdate */
         TransactionUpdate: {
@@ -7924,6 +8026,16 @@ export interface components {
             txn_type?: components["schemas"]["TxnType"] | null;
             /** Notes */
             notes?: string | null;
+            /** Fx Currency */
+            fx_currency?: string | null;
+            /** Fx Amount */
+            fx_amount?: number | string | null;
+            /** Fx Inr Amount */
+            fx_inr_amount?: number | string | null;
+            /** Fx Rate */
+            fx_rate?: number | string | null;
+            /** Fee Amount */
+            fee_amount?: number | string | null;
         };
         /** TransferLeg */
         TransferLeg: {
@@ -7943,6 +8055,8 @@ export interface components {
             description_raw: string;
             /** Merchant Clean */
             merchant_clean?: string | null;
+            /** Fee Amount */
+            fee_amount?: string | null;
             /**
              * Account Id
              * Format: uuid
@@ -9001,6 +9115,7 @@ export interface operations {
                 amount_min?: number | string | null;
                 amount_max?: number | string | null;
                 merchant?: string | null;
+                reconciled?: boolean | null;
                 page?: number;
                 page_size?: number;
             };
@@ -9049,6 +9164,147 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    name_suggestions_v1_transactions_name_suggestions_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                account_id?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_transaction_recurring_v1_transactions__txn_id__recurring_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmark_transaction_recurring_v1_transactions__txn_id__recurring_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_reconciled_v1_transactions__txn_id__reconciled_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                txn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReconciledUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9187,6 +9443,7 @@ export interface operations {
                 amount_min?: number | string | null;
                 amount_max?: number | string | null;
                 merchant?: string | null;
+                reconciled?: boolean | null;
             };
             header?: {
                 authorization?: string | null;

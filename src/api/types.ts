@@ -70,6 +70,11 @@ export interface TransactionRead {
   observation_count: number;
   needs_review: boolean;
   tags?: TagBrief[];
+  recurring_series_id?: string | null;
+  reconciled_at?: string | null;
+  fx_rate?: string | null;
+  fee_amount?: string | null;
+  locked_fields?: string[];
 }
 
 export interface PaginatedTransactions {
@@ -86,6 +91,7 @@ export interface TransferLeg {
   amount: string;
   description_raw: string;
   merchant_clean?: string | null;
+  fee_amount?: string | null;
   account_id: string;
   account_label: string;
   txn_type: string;
