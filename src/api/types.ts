@@ -407,6 +407,7 @@ export interface BillDigest {
 export interface RecurringSeriesRead {
   id: string;
   merchant_label: string;
+  direction: "expense" | "income" | string;
   kind: string;
   cadence: string;
   confidence: "high" | "medium" | "uncertain" | string;

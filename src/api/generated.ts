@@ -6718,6 +6718,11 @@ export interface components {
             id: string;
             /** Merchant Label */
             merchant_label: string;
+            /**
+             * Direction
+             * @default expense
+             */
+            direction: string;
             /** Kind */
             kind: string;
             /** Cadence */

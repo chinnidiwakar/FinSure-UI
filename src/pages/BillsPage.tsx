@@ -754,6 +754,7 @@ export function BillsPage() {
                         <div className="min-w-0">
                           <div className="text-sm font-medium truncate flex items-center gap-1.5">
                             {r.merchant_label}
+                            {r.direction === "income" && <Badge variant="success">Income</Badge>}
                             {r.suggested_category && (
                               <Badge variant="neutral">AI: {r.suggested_category}</Badge>
                             )}
@@ -766,7 +767,12 @@ export function BillsPage() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-sm font-semibold tabular-nums text-destructive" data-privacy>
+                          <span
+                            className={`text-sm font-semibold tabular-nums ${
+                              r.direction === "income" ? "text-success" : "text-destructive"
+                            }`}
+                            data-privacy
+                          >
                             {formatCurrency(r.typical_amount)}
                           </span>
                           <Button
@@ -806,6 +812,7 @@ export function BillsPage() {
                           <div className="text-sm font-medium truncate flex items-center gap-1.5">
                             {r.merchant_label}
                             <Badge variant="neutral" className="capitalize">{r.cadence}</Badge>
+                            {r.direction === "income" && <Badge variant="success">Income</Badge>}
                             {r.status === "confirmed" && <Badge variant="success">confirmed</Badge>}
                             {r.confidence === "high" && r.status !== "confirmed" && (
                               <Badge variant="neutral">auto</Badge>
@@ -819,7 +826,12 @@ export function BillsPage() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-sm font-semibold tabular-nums text-destructive" data-privacy>
+                          <span
+                            className={`text-sm font-semibold tabular-nums ${
+                              r.direction === "income" ? "text-success" : "text-destructive"
+                            }`}
+                            data-privacy
+                          >
                             {formatCurrency(r.typical_amount)}
                           </span>
                           <button
