@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CategorySpend } from "@/api/types";
-import { buildSankeyFlow } from "./SankeyCashflow";
+import { buildSankeyFlow, buildSankeyGraphLayout } from "./SankeyCashflow";
 
 function cat(category: string, total: number): CategorySpend {
   return {
@@ -73,5 +73,29 @@ describe("buildSankeyFlow", () => {
     expect(model.totalFlow).toBe(0);
     expect(model.left).toEqual([]);
     expect(model.right).toEqual([]);
+  });
+
+  it("lays out a central Cash Flow spine with inward labels and link strokes", () => {
+    const model = buildSankeyFlow(
+      [cat("Salary", 120000), cat("Freelance", 20000)],
+      [cat("Rent", 45000), cat("Food", 25000)],
+      140000,
+      70000
+    );
+    const layout = buildSankeyGraphLayout(model, 880);
+    const center = layout.nodes.find((n) => n.id === "cash-flow-node");
+    expect(center?.side).toBe("center");
+    expect(layout.barW).toBe(15);
+    expect(layout.nodes.filter((n) => n.side === "left").every((n) => n.labelRight)).toBe(true);
+    expect(layout.nodes.filter((n) => n.side === "right").every((n) => !n.labelRight)).toBe(true);
+    expect(layout.links).toHaveLength(model.left.length + model.right.length);
+    for (const link of layout.links) {
+      const source = layout.nodes.find((n) => n.id === link.sourceId);
+      const target = layout.nodes.find((n) => n.id === link.targetId);
+      expect(source).toBeDefined();
+      expect(target).toBeDefined();
+      expect(link.width).toBeGreaterThan(0);
+      expect(link.x2).toBeGreaterThan(link.x1);
+    }
   });
 });
