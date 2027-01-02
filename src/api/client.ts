@@ -9,6 +9,12 @@ import type {
   CashflowSummary,
   CategoryApplyResult,
   CategoryRuleRead,
+  RuleAction,
+  RuleConditionGroup,
+  RuleGroupRead,
+  RuleHealthResponse,
+  RuleImportResult,
+  RuleRunRead,
   Connection,
   Counterparty,
   DashboardSummary,
@@ -495,19 +501,54 @@ export const finosApi = {
   usedCategories: () => request<string[]>("/categories/used"),
   categoryRules: () => request<CategoryRuleRead[]>("/categories/rules"),
   createCategoryRule: (payload: {
-    pattern: string;
-    pattern_type: string;
-    category: string;
+    pattern?: string;
+    pattern_type?: string;
+    category?: string | null;
     subcategory?: string | null;
     merchant_clean?: string | null;
     amount_min?: string | null;
     amount_max?: string | null;
     amount_exact?: string | null;
     priority?: number;
+    is_active?: boolean;
+    label?: string | null;
+    group_id?: string | null;
+    position?: number;
+    conditions?: RuleConditionGroup | null;
+    actions?: RuleAction[] | null;
   }) =>
     request<CategoryRuleRead>("/categories/rules", {
       method: "POST",
       body: JSON.stringify(payload),
+    }),
+  categoryRuleGroups: () => request<RuleGroupRead[]>("/categories/rule-groups"),
+  createCategoryRuleGroup: (name: string, position = 0) =>
+    request<RuleGroupRead>("/categories/rule-groups", {
+      method: "POST",
+      body: JSON.stringify({ name, position }),
+    }),
+  updateCategoryRuleGroup: (id: string, body: { name?: string; position?: number; is_active?: boolean }) =>
+    request<RuleGroupRead>(`/categories/rule-groups/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteCategoryRuleGroup: (id: string) =>
+    request<void>(`/categories/rule-groups/${id}`, { method: "DELETE" }),
+  reorderCategoryRules: (items: Array<{ id: string; group_id?: string | null; position?: number }>) =>
+    request<CategoryRuleRead[]>("/categories/rules/reorder", {
+      method: "PUT",
+      body: JSON.stringify({ items }),
+    }),
+  categoryRuleRuns: (ruleId?: string, limit = 50) =>
+    request<RuleRunRead[]>(
+      ruleId ? `/categories/rules/${ruleId}/runs${qs({ limit })}` : `/categories/rules/runs${qs({ limit })}`
+    ),
+  categoryRuleHealth: () => request<RuleHealthResponse>("/categories/rules/health"),
+  exportCategoryRules: () => request<CategoryRuleRead[]>("/categories/rules/export"),
+  importCategoryRules: (rules: unknown[], dryRun = false) =>
+    request<RuleImportResult>(`/categories/rules/import${qs({ dry_run: dryRun })}`, {
+      method: "POST",
+      body: JSON.stringify({ rules, dry_run: dryRun }),
     }),
   customCategories: () => request<Array<{ id: string; name: string }>>("/categories/custom"),
   createCustomCategory: (name: string) =>
@@ -1018,7 +1059,7 @@ export const finosApi = {
     body: {
       is_active?: boolean;
       priority?: number;
-      category?: string;
+      category?: string | null;
       subcategory?: string | null;
       merchant_clean?: string | null;
       pattern?: string;
@@ -1026,6 +1067,11 @@ export const finosApi = {
       amount_min?: string | null;
       amount_max?: string | null;
       amount_exact?: string | null;
+      label?: string | null;
+      group_id?: string | null;
+      position?: number;
+      conditions?: RuleConditionGroup | null;
+      actions?: RuleAction[] | null;
     }
   ) =>
     request<CategoryRuleRead>(`/categories/rules/${id}`, {
@@ -1098,13 +1144,20 @@ export const finosApi = {
 
   // #11 Category Rule Dry-Run Preview
   previewCategoryRule: (body: {
-    pattern: string;
-    pattern_type: string;
+    pattern?: string;
+    pattern_type?: string;
     merchant_clean?: string | null;
+    category?: string | null;
+    subcategory?: string | null;
     amount_min?: string | null;
     amount_max?: string | null;
     amount_exact?: string | null;
     limit?: number;
+    rule_id?: string | null;
+    conditions?: RuleConditionGroup | null;
+    actions?: RuleAction[] | null;
+    priority?: number;
+    position?: number;
   }) =>
     request<RulePreviewResult>("/categories/rules/preview", {
       method: "POST",

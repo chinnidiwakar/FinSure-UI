@@ -18,6 +18,7 @@ import { SegmentedTabs } from "@/components/ds/Tabs";
 import { DuplicatesBanner } from "@/components/DuplicatesBanner";
 import { TransferMatchesBanner } from "@/components/transactions/TransferMatchesBanner";
 import { TxnAmount } from "@/components/ds/TxnAmount";
+import { TagChip } from "@/components/ds/TagChip";
 import { useToast } from "@/components/ds/Toast";
 import { MasterDetail } from "@/components/layout/MasterDetail";
 import {
@@ -704,19 +705,36 @@ export function TransactionsPage() {
             placeholder="Merchant"
             className="md:w-32"
           />
-          <Select
-            value={tagFilter}
-            onChange={(e) => {
-              setTagFilter(e.target.value);
-              setPage(1);
-            }}
-            className="md:w-auto"
-          >
-            <option value="">All tags</option>
+          <div className="flex flex-wrap items-center gap-1.5 md:max-w-[300px]" role="group" aria-label="Filter by tag">
+            <button
+              type="button"
+              onClick={() => {
+                setTagFilter("");
+                setPage(1);
+              }}
+              className={cn(
+                "px-2 py-0.5 rounded-full text-micro border transition-colors",
+                !tagFilter
+                  ? "bg-primary/10 border-primary/40 text-primary"
+                  : "bg-container-inset border-divider text-secondary hover:text-primary"
+              )}
+            >
+              All tags
+            </button>
             {tags.map((tag) => (
-              <option key={tag.id} value={tag.id}>{tag.name}</option>
+              <TagChip
+                key={tag.id}
+                name={tag.name}
+                color={tag.color}
+                active={tagFilter === tag.id}
+                interactive
+                onClick={() => {
+                  setTagFilter(tagFilter === tag.id ? "" : tag.id);
+                  setPage(1);
+                }}
+              />
             ))}
-          </Select>
+          </div>
           <Input
             value={amountMin}
             onChange={(e) => {
@@ -1001,6 +1019,9 @@ export function TransactionsPage() {
                                   {txn.nature.replace("_", " ")}
                                 </Badge>
                               )}
+                              {(txn.tags ?? []).slice(0, 2).map((t) => (
+                                <TagChip key={t.id} name={t.name} color={t.color} className="py-0" />
+                              ))}
                             </div>
                             <div className="flex items-center gap-1.5 text-mini text-subdued truncate mt-0.5">
                               <span className="truncate">{accountName(txn.account_id)}</span>
@@ -1103,6 +1124,9 @@ export function TransactionsPage() {
                               {txn.observation_count} sources
                             </Badge>
                           )}
+                          {(txn.tags ?? []).map((t) => (
+                            <TagChip key={t.id} name={t.name} color={t.color} className="py-0" />
+                          ))}
                         </div>
                       </div>
 

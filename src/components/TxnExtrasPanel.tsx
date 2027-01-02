@@ -4,8 +4,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { finosApi } from "@/api/client";
 import type { TransactionRead } from "@/api/types";
 import { Button } from "@/components/ds/Button";
+import { TagChip } from "@/components/ds/TagChip";
 import { useToast } from "@/components/ds/Toast";
+import { cn } from "@/lib/cn";
 import { toNumber } from "@/lib/format";
+import { TAG_COLOR_OPTIONS } from "@/lib/tagColor";
 
 export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
   const qc = useQueryClient();
@@ -14,6 +17,7 @@ export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
 
   // #3 Tags
   const [newTagName, setNewTagName] = useState("");
+  const [newTagColor, setNewTagColor] = useState<string | null>(TAG_COLOR_OPTIONS[0].hex);
   const { data: allTags = [] } = useQuery({ queryKey: ["tags"], queryFn: finosApi.tags });
   const { data: txnTags = [] } = useQuery({
     queryKey: ["txn-tags", txn.id],
@@ -21,13 +25,14 @@ export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
   });
 
   const createTagMut = useMutation({
-    mutationFn: () => finosApi.createTag({ name: newTagName }),
+    mutationFn: () => finosApi.createTag({ name: newTagName, color: newTagColor }),
     onSuccess: async (created) => {
       setNewTagName("");
       qc.invalidateQueries({ queryKey: ["tags"] });
       const nextIds = Array.from(new Set([...txnTags.map((t) => t.id), created.id]));
       await finosApi.setTransactionTags(txn.id, nextIds);
       qc.invalidateQueries({ queryKey: ["txn-tags", txn.id] });
+      qc.invalidateQueries({ queryKey: ["transactions"] });
       toast(`Tagged #${created.name}`, "success");
     },
     onError: (err: Error) => toast(err.message || "Failed to add tag", "error"),
@@ -41,7 +46,10 @@ export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
         : [...txnTags.map((t) => t.id), tagId];
       return finosApi.setTransactionTags(txn.id, nextIds);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["txn-tags", txn.id] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["txn-tags", txn.id] });
+      qc.invalidateQueries({ queryKey: ["transactions"] });
+    },
   });
 
   // #4 Splits
@@ -108,49 +116,63 @@ export function TxnExtrasPanel({ txn }: { txn: TransactionRead }) {
           {allTags.map((t) => {
             const active = txnTags.some((x) => x.id === t.id);
             return (
-              <button
+              <TagChip
                 key={t.id}
-                type="button"
+                name={t.name}
+                color={t.color}
+                active={active}
+                interactive
                 onClick={() => toggleTagMut.mutate(t.id)}
-                className={`px-2.5 py-0.5 rounded-full text-micro border transition-colors ${
-                  active
-                    ? "bg-primary text-inverse border-primary"
-                    : "bg-container-inset border-divider text-secondary hover:text-primary"
-                }`}
-              >
-                #{t.name}
-              </button>
+              />
             );
           })}
         </div>
         {txnTags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {txnTags.map((t) => (
-              <button
-                key={`rename-${t.id}`}
-                type="button"
-                className="text-micro text-secondary hover:text-primary"
-                onClick={() => {
-                  const next = window.prompt("Rename tag", t.name)?.trim();
-                  if (!next || next === t.name) return;
-                  void finosApi.updateTag(t.id, { name: next }).then(() => {
-                    qc.invalidateQueries({ queryKey: ["tags"] });
-                    qc.invalidateQueries({ queryKey: ["txn-tags", txn.id] });
-                  }).catch((err: Error) => toast(err.message || "Could not rename tag", "error"));
-                }}
-              >
-                Rename #{t.name}
-              </button>
+              <TagChip
+                key={`selected-${t.id}`}
+                name={t.name}
+                color={t.color}
+                active
+                interactive
+                onRemove={() => toggleTagMut.mutate(t.id)}
+                title="Click × to remove · rename in Settings → Categories → Tags"
+              />
             ))}
           </div>
         )}
-        <div className="flex gap-1.5">
+        <div className="flex gap-1.5 items-center">
           <input
             value={newTagName}
             onChange={(e) => setNewTagName(e.target.value)}
             placeholder="New tag (e.g. trip, reimbursable)"
             className="flex-1 px-2.5 py-1 rounded-lg text-xs bg-container-inset border border-divider"
           />
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              title="No colour"
+              onClick={() => setNewTagColor(null)}
+              className={cn(
+                "w-4 h-4 rounded-full border border-divider bg-container-inset",
+                !newTagColor && "ring-2 ring-primary/50"
+              )}
+            />
+            {TAG_COLOR_OPTIONS.map((c) => (
+              <button
+                key={c.hex}
+                type="button"
+                title={c.name}
+                onClick={() => setNewTagColor(c.hex)}
+                className={cn(
+                  "w-4 h-4 rounded-full border border-transparent",
+                  newTagColor === c.hex && "ring-2 ring-primary/60"
+                )}
+                style={{ backgroundColor: c.hex }}
+              />
+            ))}
+          </div>
           <Button
             size="sm"
             variant="secondary"

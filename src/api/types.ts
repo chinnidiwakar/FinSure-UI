@@ -69,6 +69,7 @@ export interface TransactionRead {
   is_pending: boolean;
   observation_count: number;
   needs_review: boolean;
+  tags?: TagBrief[];
 }
 
 export interface PaginatedTransactions {
@@ -226,6 +227,37 @@ export interface SpendingVsNormal {
   coverage_note: string | null;
 }
 
+export interface RuleCondition {
+  field: string;
+  operator: string;
+  value: unknown;
+}
+
+export interface RuleConditionGroup {
+  op: "and" | "or";
+  children: Array<RuleCondition | RuleConditionGroup>;
+}
+
+export interface SplitAllocation {
+  category: string;
+  amount?: string | null;
+  pct?: number | null;
+  subcategory?: string | null;
+  notes?: string | null;
+}
+
+export interface RuleAction {
+  type: string;
+  category?: string | null;
+  subcategory?: string | null;
+  merchant?: string | null;
+  notes?: string | null;
+  tags?: string[];
+  tag_ids?: string[];
+  kind?: string | null;
+  allocations?: SplitAllocation[];
+}
+
 export interface CategoryRuleRead {
   id: string;
   person_id: string | null;
@@ -243,6 +275,57 @@ export interface CategoryRuleRead {
   hit_count: number;
   last_matched_at: string | null;
   created_at: string;
+  group_id?: string | null;
+  position?: number;
+  label?: string | null;
+  conditions?: RuleConditionGroup | null;
+  actions?: RuleAction[] | null;
+}
+
+export interface RuleGroupRead {
+  id: string;
+  name: string;
+  position: number;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface RuleRunRead {
+  id: string;
+  person_id: string;
+  rule_id: string | null;
+  trigger: string;
+  scanned: number;
+  matched: number;
+  changed: number;
+  error: string | null;
+  started_at: string;
+  finished_at: string | null;
+  duration_ms: number | null;
+}
+
+export interface RuleHealthItem {
+  id: string;
+  label: string | null;
+  category: string;
+  source: string;
+  is_active: boolean;
+  hit_count: number;
+  last_matched_at: string | null;
+  reason: string;
+}
+
+export interface RuleHealthResponse {
+  never_matched: RuleHealthItem[];
+  recent_errors: RuleHealthItem[];
+  similar: RuleHealthItem[];
+}
+
+export interface RuleImportResult {
+  dry_run: boolean;
+  would_create: number;
+  created: number;
+  skipped_duplicates: number;
 }
 
 export interface BillRead {
@@ -1097,6 +1180,13 @@ export interface RulePreviewSample {
   merchant_clean: string | null;
   amount: string;
   current_category: string | null;
+  result_category?: string | null;
+  result_merchant?: string | null;
+  result_notes?: string | null;
+  result_txn_type?: string | null;
+  result_tags?: string[] | null;
+  winning_rule_id?: string | null;
+  winning_rule_label?: string | null;
 }
 
 export interface RulePreviewResult {
@@ -1140,6 +1230,12 @@ export interface GoalRead {
   pct_complete: number;
   pledges: GoalPledgeRead[];
   created_at: string;
+}
+
+export interface TagBrief {
+  id: string;
+  name: string;
+  color: string | null;
 }
 
 export interface TagRead {

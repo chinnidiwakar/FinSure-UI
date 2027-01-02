@@ -778,10 +778,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Standard Categories
-         * @description Return the built-in list of categories (used by UI dropdowns).
-         */
+        /** Get Standard Categories */
         get: operations["get_standard_categories_v1_categories_standard_get"];
         put?: never;
         post?: never;
@@ -798,10 +795,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Used Categories
-         * @description Return distinct categories the user has previously assigned.
-         */
+        /** Get Used Categories */
         get: operations["get_used_categories_v1_categories_used_get"];
         put?: never;
         post?: never;
@@ -883,6 +877,59 @@ export interface paths {
         patch: operations["patch_rule_v1_categories_rules__rule_id__patch"];
         trace?: never;
     };
+    "/v1/categories/rules/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder Rules */
+        put: operations["reorder_rules_v1_categories_rules_reorder_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/categories/rule-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rule Groups */
+        get: operations["get_rule_groups_v1_categories_rule_groups_get"];
+        put?: never;
+        /** Post Rule Group */
+        post: operations["post_rule_group_v1_categories_rule_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/categories/rule-groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Rule Group */
+        delete: operations["delete_rule_group_v1_categories_rule_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        /** Patch Rule Group */
+        patch: operations["patch_rule_group_v1_categories_rule_groups__group_id__patch"];
+        trace?: never;
+    };
     "/v1/categories/rules/preview": {
         parameters: {
             query?: never;
@@ -894,9 +941,98 @@ export interface paths {
         put?: never;
         /**
          * Preview Rule
-         * @description Dry-run a candidate category rule against this person's transactions.
+         * @description Dry-run a draft rule (or an edit of an existing rule) against this
+         *     person's transactions, simulating the full ordered rule set.
          */
         post: operations["preview_rule_v1_categories_rules_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/categories/rules/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rule Runs */
+        get: operations["get_rule_runs_v1_categories_rules_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/categories/rules/{rule_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Single Rule Runs */
+        get: operations["get_single_rule_runs_v1_categories_rules__rule_id__runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/categories/rules/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Rules Health */
+        get: operations["get_rules_health_v1_categories_rules_health_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/categories/rules/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Rules
+         * @description Export this person's own rules (not the shared seed catalog) as JSON.
+         */
+        get: operations["export_rules_v1_categories_rules_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/categories/rules/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Rules */
+        post: operations["import_rules_v1_categories_rules_import_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -912,10 +1048,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Apply Categorization
-         * @description Manually trigger categorization for all transactions. Safe to call anytime.
-         */
+        /** Apply Categorization */
         post: operations["apply_categorization_v1_categories_apply_post"];
         delete?: never;
         options?: never;
@@ -4024,7 +4157,7 @@ export interface components {
             /** Merchant Clean */
             merchant_clean?: string | null;
             /** Category */
-            category: string;
+            category?: string | null;
             /** Subcategory */
             subcategory?: string | null;
             /** Amount Min */
@@ -4043,6 +4176,18 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+            /** Label */
+            label?: string | null;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            conditions?: components["schemas"]["RuleConditionGroup-Input"] | null;
+            /** Actions */
+            actions?: components["schemas"]["RuleAction-Input"][] | null;
         };
         /** CategoryRuleRead */
         CategoryRuleRead: {
@@ -4084,6 +4229,18 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Group Id */
+            group_id?: string | null;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /** Label */
+            label?: string | null;
+            conditions?: components["schemas"]["RuleConditionGroup-Output"] | null;
+            /** Actions */
+            actions?: components["schemas"]["RuleAction-Output"][] | null;
         };
         /** CategoryRuleUpdate */
         CategoryRuleUpdate: {
@@ -4107,6 +4264,15 @@ export interface components {
             priority?: number | null;
             /** Is Active */
             is_active?: boolean | null;
+            /** Label */
+            label?: string | null;
+            /** Group Id */
+            group_id?: string | null;
+            /** Position */
+            position?: number | null;
+            conditions?: components["schemas"]["RuleConditionGroup-Input"] | null;
+            /** Actions */
+            actions?: components["schemas"]["RuleAction-Input"][] | null;
         };
         /** CategorySpend */
         CategorySpend: {
@@ -6972,6 +7138,172 @@ export interface components {
              */
             observations: number;
         };
+        /** RuleAction */
+        "RuleAction-Input": {
+            /** Type */
+            type: string;
+            /** Category */
+            category?: string | null;
+            /** Subcategory */
+            subcategory?: string | null;
+            /** Merchant */
+            merchant?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Tags */
+            tags?: string[];
+            /** Tag Ids */
+            tag_ids?: string[];
+            /** Kind */
+            kind?: string | null;
+            /** Allocations */
+            allocations?: components["schemas"]["SplitAllocation-Input"][];
+        };
+        /** RuleAction */
+        "RuleAction-Output": {
+            /** Type */
+            type: string;
+            /** Category */
+            category?: string | null;
+            /** Subcategory */
+            subcategory?: string | null;
+            /** Merchant */
+            merchant?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Tags */
+            tags?: string[];
+            /** Tag Ids */
+            tag_ids?: string[];
+            /** Kind */
+            kind?: string | null;
+            /** Allocations */
+            allocations?: components["schemas"]["SplitAllocation-Output"][];
+        };
+        /** RuleCondition */
+        RuleCondition: {
+            /** Field */
+            field: string;
+            /**
+             * Operator
+             * @default contains
+             */
+            operator: string;
+            /** Value */
+            value?: unknown;
+        };
+        /** RuleConditionGroup */
+        "RuleConditionGroup-Input": {
+            /**
+             * Op
+             * @default and
+             * @enum {string}
+             */
+            op: "and" | "or";
+            /** Children */
+            children?: (components["schemas"]["RuleCondition"] | components["schemas"]["RuleConditionGroup-Input"])[];
+        };
+        /** RuleConditionGroup */
+        "RuleConditionGroup-Output": {
+            /**
+             * Op
+             * @default and
+             * @enum {string}
+             */
+            op: "and" | "or";
+            /** Children */
+            children?: (components["schemas"]["RuleCondition"] | components["schemas"]["RuleConditionGroup-Output"])[];
+        };
+        /** RuleGroupCreate */
+        RuleGroupCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+        };
+        /** RuleGroupRead */
+        RuleGroupRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Position */
+            position: number;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** RuleGroupUpdate */
+        RuleGroupUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Position */
+            position?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
+        };
+        /** RuleHealthItem */
+        RuleHealthItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string | null;
+            /** Category */
+            category: string;
+            /** Source */
+            source: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Hit Count */
+            hit_count: number;
+            /** Last Matched At */
+            last_matched_at: string | null;
+            /** Reason */
+            reason: string;
+        };
+        /** RuleHealthResponse */
+        RuleHealthResponse: {
+            /** Never Matched */
+            never_matched?: components["schemas"]["RuleHealthItem"][];
+            /** Recent Errors */
+            recent_errors?: components["schemas"]["RuleHealthItem"][];
+            /** Similar */
+            similar?: components["schemas"]["RuleHealthItem"][];
+        };
+        /** RuleImportRequest */
+        RuleImportRequest: {
+            /** Rules */
+            rules: components["schemas"]["CategoryRuleCreate"][];
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+        };
+        /** RuleImportResult */
+        RuleImportResult: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Would Create */
+            would_create: number;
+            /** Created */
+            created: number;
+            /** Skipped Duplicates */
+            skipped_duplicates: number;
+        };
         /** RulePreviewRequest */
         RulePreviewRequest: {
             /**
@@ -6986,6 +7318,10 @@ export interface components {
             pattern_type: string;
             /** Merchant Clean */
             merchant_clean?: string | null;
+            /** Category */
+            category?: string | null;
+            /** Subcategory */
+            subcategory?: string | null;
             /** Amount Min */
             amount_min?: number | string | null;
             /** Amount Max */
@@ -6997,6 +7333,21 @@ export interface components {
              * @default 10
              */
             limit: number;
+            /** Rule Id */
+            rule_id?: string | null;
+            conditions?: components["schemas"]["RuleConditionGroup-Input"] | null;
+            /** Actions */
+            actions?: components["schemas"]["RuleAction-Input"][] | null;
+            /**
+             * Priority
+             * @default 0
+             */
+            priority: number;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
         };
         /** RulePreviewResult */
         RulePreviewResult: {
@@ -7022,6 +7373,71 @@ export interface components {
             amount: string;
             /** Current Category */
             current_category: string | null;
+            /** Result Category */
+            result_category?: string | null;
+            /** Result Merchant */
+            result_merchant?: string | null;
+            /** Result Notes */
+            result_notes?: string | null;
+            /** Result Txn Type */
+            result_txn_type?: string | null;
+            /** Result Tags */
+            result_tags?: string[] | null;
+            /** Winning Rule Id */
+            winning_rule_id?: string | null;
+            /** Winning Rule Label */
+            winning_rule_label?: string | null;
+        };
+        /** RuleReorderItem */
+        RuleReorderItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Group Id */
+            group_id?: string | null;
+            /** Position */
+            position?: number | null;
+        };
+        /** RuleReorderRequest */
+        RuleReorderRequest: {
+            /** Items */
+            items: components["schemas"]["RuleReorderItem"][];
+        };
+        /** RuleRunRead */
+        RuleRunRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Person Id
+             * Format: uuid
+             */
+            person_id: string;
+            /** Rule Id */
+            rule_id: string | null;
+            /** Trigger */
+            trigger: string;
+            /** Scanned */
+            scanned: number;
+            /** Matched */
+            matched: number;
+            /** Changed */
+            changed: number;
+            /** Error */
+            error: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Duration Ms */
+            duration_ms: number | null;
         };
         /** SMSIngestRequest */
         SMSIngestRequest: {
@@ -7186,6 +7602,32 @@ export interface components {
             /** Coverage Note */
             coverage_note?: string | null;
         };
+        /** SplitAllocation */
+        "SplitAllocation-Input": {
+            /** Category */
+            category: string;
+            /** Amount */
+            amount?: number | string | null;
+            /** Pct */
+            pct?: number | null;
+            /** Subcategory */
+            subcategory?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** SplitAllocation */
+        "SplitAllocation-Output": {
+            /** Category */
+            category: string;
+            /** Amount */
+            amount?: string | null;
+            /** Pct */
+            pct?: number | null;
+            /** Subcategory */
+            subcategory?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** SplitItemInput */
         SplitItemInput: {
             /** Amount */
@@ -7305,6 +7747,18 @@ export interface components {
             total_current: number;
             /** Total Pnl */
             total_pnl: number;
+        };
+        /** TagBrief */
+        TagBrief: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color?: string | null;
         };
         /** TagCreate */
         TagCreate: {
@@ -7448,6 +7902,8 @@ export interface components {
             observation_count: number;
             /** Needs Review */
             needs_review: boolean;
+            /** Tags */
+            tags?: components["schemas"]["TagBrief"][];
         };
         /** TransactionUpdate */
         TransactionUpdate: {
@@ -9772,6 +10228,175 @@ export interface operations {
             };
         };
     };
+    reorder_rules_v1_categories_rules_reorder_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleReorderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rule_groups_v1_categories_rule_groups_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleGroupRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_rule_group_v1_categories_rule_groups_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleGroupCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleGroupRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_rule_group_v1_categories_rule_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_rule_group_v1_categories_rule_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleGroupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleGroupRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     preview_rule_v1_categories_rules_preview_post: {
         parameters: {
             query?: never;
@@ -9794,6 +10419,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RulePreviewResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rule_runs_v1_categories_rules_runs_get: {
+        parameters: {
+            query?: {
+                rule_id?: string | null;
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleRunRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_single_rule_runs_v1_categories_rules__rule_id__runs_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleRunRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_rules_health_v1_categories_rules_health_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleHealthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_rules_v1_categories_rules_export_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryRuleRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_rules_v1_categories_rules_import_post: {
+        parameters: {
+            query?: {
+                dry_run?: boolean;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleImportResult"];
                 };
             };
             /** @description Validation Error */
